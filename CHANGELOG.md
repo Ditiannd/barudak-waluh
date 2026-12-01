@@ -1,0 +1,9 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+## [Unreleased]
+
+### Added
+- **T-001:** Monorepo scaffold (`apps/web` Astro static + Preact, `apps/api` Hono Worker with static assets, `packages/shared` Zod contracts), strict TypeScript config, ESLint, Prettier, Vitest unit + Cloudflare Worker integration tests, secret scan script, and workspace commands (`pnpm dev`, `pnpm verify`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm db:migrate:local`, `pnpm db:migrate:remote`, `pnpm deploy:preview`).
+- Confirmed ADR-1 (single Cloudflare Worker with static assets) and ADR-3 (Astro static-first with Preact islands) in `docs/DECISIONS.md`, and re-verified Cloudflare/Astro limits in `docs/FACTS.md`.

@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "barudak-waluh-hub",
+  "main": "apps/api/src/index.ts",
+  "compatibility_date": "2026-11-16",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/auth/*", "/discord/*", "/join", "/join/*", "/internal/*"],
+  },
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@barudak-waluh/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "typecheck": "astro check",
+    "build": "astro build"
+  },
+  "dependencies": {
+    "@astrojs/preact": "6.1.6",
+    "@barudak-waluh/shared": "workspace:*",
+    "astro": "7.4.12",
+    "preact": "11.2.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "typescript": "6.0.3"
+  }
+}
