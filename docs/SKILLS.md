@@ -78,7 +78,22 @@ Stop and ask when a source is not in section 2, a name does not match, a review 
 
 | Date | Skill | Source | Commit or version | Review result | Conflict notes |
 |---|---|---|---|---|---|
+| 2026-12-01 | tdd | vault (`skills/skills-1.3.2/engineering/tdd`) | skills-1.3.2 | passed | `docs/WORKFLOW.md` loop wins on conflict |
+| 2026-12-01 | code-review | vault (`skills/skills-1.3.2/engineering/code-review`) | skills-1.3.2 | passed | Ignore `/setup-matt-pocock-skills` mention |
+| 2026-12-01 | diagnosing-bugs | vault (`skills/skills-1.3.2/engineering/diagnosing-bugs`) | skills-1.3.2 | passed | None (`hitl-loop.template.sh` interactive prompt only) |
+| 2026-12-01 | design-system | vault (`skills/anti-slop-3.2.28/design-system`, `SKILL.md` + `references/` only) | anti-slop-3.2.28 | passed | ignore the cdn.jsdelivr.net Chart.js origin and the light/dark switching |
+| 2026-12-01 | ui-styling | vault (`skills/anti-slop-3.2.28/ui-styling`) | anti-slop-3.2.28 | skipped (not used) | Stack uses plain CSS (`DESIGN.md`), not Tailwind |
+| 2026-12-01 | design-taste-frontend | vault (`skills/taste-skill-2.5.1`) | taste-skill-2.5.1 | rejected | `SKILL.md:14-20` has `hooks: Stop` shell command probing `$HOME` |
 | 2026-12-01 | insecure-defaults | trailofbits/skills | - | not found upstream | Removed from allow-list |
+| 2026-12-01 | differential-review | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` frontmatter `allowed-tools: Read Write Grep Glob Bash` |
+| 2026-12-01 | sharp-edges | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` frontmatter `allowed-tools: Read Grep Glob` |
+| 2026-12-01 | supply-chain-risk-auditor | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` `allowed-tools`; `scripts/sources.py` network calls & `gh auth token` |
+| 2026-12-01 | accessibility-engineering | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | rejected | `scripts/audit-a11y.sh:33,40,49` downloads packages via `npx --yes` |
+| 2026-12-01 | web-design-guidelines | vercel-labs/agent-skills | `5a37a6329fbad3666c3207392a6a7c0110e92efb` | rejected | `SKILL.md:39` contains `curl -fsSL` download instruction |
+| 2026-12-01 | security-and-hardening | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed | Ignore Express/React/CORS `*` examples (`SECURITY.md` rules apply) |
+| 2026-12-01 | performance-optimization | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed | Ignore `console.log` snippets and 200 KB budget (`PRD.md` 60 KB gzip JS applies) |
+| 2026-12-01 | browser-testing-with-devtools | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed | Ignore `.mcp.json` install snippet (`docs/SKILLS.md` §2.3 human-only) |
+| 2026-12-01 | frontend-design | anthropics/skills | `e4bb5d960d87126ff3b3a8af1a104b7db67560ba` | passed (Apache-2.0) | Ignore placeholder copy (`AGENTS.md` R15) and non-Dark-Red theme suggestions |
 
 ## 6. Prompt to give the agent
 
