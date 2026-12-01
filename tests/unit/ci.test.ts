@@ -1,0 +1,74 @@
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { checkBundleBudget, MAX_PAGE_JS_GZIP_BYTES } from '../../scripts/bundle-budget.mjs';
+
+const tempDirs: string[] = [];
+
+afterEach(() => {
+  while (tempDirs.length > 0) {
+    const dir = tempDirs.pop();
+    if (dir) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+describe('CI workflow security and gates', () => {
+  it('enforces pinned SHAs, read-only default permissions, and no pull_request_target', () => {
+    const yml = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+    expect(yml).not.toContain('pull_request_target');
+    expect(yml).toMatch(/^permissions:\s*\n\s+contents:\s*read\b/m);
+    expect(yml).toContain('pnpm install --frozen-lockfile');
+    expect(yml).toContain('pnpm verify');
+    expect(yml).toContain('pnpm audit');
+    expect(yml).toContain('github.event.pull_request.head.repo.fork == false');
+
+    const usesMatches = [...yml.matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);
+    expect(usesMatches.length).toBeGreaterThanOrEqual(3);
+    for (const ref of usesMatches) {
+      expect(ref).toMatch(/^[^@]+@[0-9a-f]{40}$/);
+    }
+  });
+});
+
+describe('bundle budget check', () => {
+  it('passes when page JS gzip size is within the 60 KB budget', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bw-budget-ok-'));
+    tempDirs.push(dir);
+    mkdirSync(join(dir, '_astro'), { recursive: true });
+    writeFileSync(join(dir, '_astro', 'app.js'), 'export const ok = 1;\n');
+    writeFileSync(
+      join(dir, 'index.html'),
+      '<!doctype html><html><head><script type="module" src="/_astro/app.js"></script></head><body></body></html>',
+    );
+
+    const result = checkBundleBudget(dir, MAX_PAGE_JS_GZIP_BYTES);
+    expect(result.ok).toBe(true);
+    expect(result.pages).toHaveLength(1);
+    expect(result.pages[0]?.gzipBytes).toBeLessThanOrEqual(MAX_PAGE_JS_GZIP_BYTES);
+  });
+
+  it('fails when page JS gzip size exceeds the 60 KB budget', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bw-budget-over-'));
+    tempDirs.push(dir);
+    mkdirSync(join(dir, '_astro'), { recursive: true });
+    // Non-periodic pseudo-random payload so gzip size exceeds the 512 B limit in test
+    let big = '';
+    let seed = 123456789;
+    for (let i = 0; i < 2000; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      big += String.fromCharCode(65 + (seed % 26));
+    }
+    writeFileSync(join(dir, '_astro', 'heavy.js'), `const x = ${JSON.stringify(big)};`);
+    writeFileSync(
+      join(dir, 'index.html'),
+      '<!doctype html><html><head><script type="module" src="/_astro/heavy.js"></script></head><body></body></html>',
+    );
+
+    const result = checkBundleBudget(dir, 512);
+    expect(result.ok).toBe(false);
+    expect(result.violations).toHaveLength(1);
+  });
+});

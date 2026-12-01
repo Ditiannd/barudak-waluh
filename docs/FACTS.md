@@ -47,3 +47,4 @@ Researched in November 2026. Confidence: **Official** (Discord or platform docum
 | 41 | Discord has a server setting that requires two-factor authentication for moderation actions | Unverified | Server Settings in Discord |
 | 42 | Cloudflare provides encryption at rest for D1 and R2 | Unverified | Cloudflare D1 and R2 docs |
 | 43 | Cloudflare free-plan edge protections (bot protection, rate limiting rules, managed rules) and their limits | Unverified | Cloudflare dashboard and docs |
+| 44 | `wrangler versions upload --preview-alias <alias>` uploads an isolated Cloudflare Worker preview version URL without promoting to production; `cloudflare/wrangler-action@v4.1.3` supports custom `command` and `deployments: write` (verified 1 Dec 2026) | Official | developers.cloudflare.com/workers/wrangler/commands and github.com/cloudflare/wrangler-action |

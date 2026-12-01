@@ -27,6 +27,11 @@ const SECRET_PATTERNS = [
   },
 ];
 
+/**
+ * @param {string} targetPath
+ * @param {string[]} out
+ * @returns {void}
+ */
 function collectFiles(targetPath, out) {
   let stats;
   try {
@@ -49,11 +54,13 @@ function collectFiles(targetPath, out) {
   }
 }
 
+/** @type {string[]} */
 const files = [];
 for (const rootEntry of SCAN_ROOTS) {
   collectFiles(join(ROOT, rootEntry), files);
 }
 
+/** @type {string[]} */
 const findings = [];
 for (const filePath of files) {
   const rel = relative(ROOT, filePath).replaceAll('\\', '/');
