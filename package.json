@@ -1,0 +1,36 @@
+{
+  "name": "barudak-waluh-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev": "node scripts/run-with-env.mjs concurrently -n web,api -c cyan,red \"pnpm --filter @barudak-waluh/web dev\" \"pnpm --filter @barudak-waluh/api dev\"",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "node scripts/run-with-env.mjs pnpm -r typecheck && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "e2e": "node scripts/e2e-check.mjs",
+    "build": "node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/shared build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/web build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/api build",
+    "secret-scan": "node scripts/secret-scan.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm secret-scan",
+    "db:migrate:local": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --remote",
+    "deploy:preview": "pnpm build && node scripts/run-with-env.mjs wrangler versions upload"
+  },
+  "devDependencies": {
+    "@barudak-waluh/shared": "workspace:*",
+    "@cloudflare/vitest-plugin": "1.8.3",
+    "@cloudflare/workers-types": "5.20261117.1",
+    "@eslint/js": "10.0.1",
+    "concurrently": "10.0.7",
+    "eslint": "10.15.0",
+    "eslint-plugin-astro": "3.2.1",
+    "prettier": "3.10.1",
+    "prettier-plugin-astro": "1.1.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.73.0",
+    "vitest": "5.1.0",
+    "wrangler": "4.163.0"
+  }
+}

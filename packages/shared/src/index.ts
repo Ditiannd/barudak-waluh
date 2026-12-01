@@ -1,0 +1,44 @@
+import { z } from 'zod';
+
+/** Standard API error codes defined in docs/DESIGN.md section 6. */
+export const ErrorCodeSchema = z.enum([
+  'BAD_REQUEST',
+  'UNAUTHENTICATED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'RATE_LIMITED',
+  'UPSTREAM_ERROR',
+  'UNAVAILABLE',
+  'INTERNAL',
+]);
+
+export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
+
+/** Standard error response envelope. */
+export const ApiErrorSchema = z.object({
+  error: z.object({
+    code: ErrorCodeSchema,
+    message: z.string().min(1),
+    retryAfter: z.number().int().nonnegative().optional(),
+  }),
+});
+
+export type ApiError = z.infer<typeof ApiErrorSchema>;
+
+/** Health endpoint response schema. */
+export const HealthResponseSchema = z.object({
+  ok: z.literal(true),
+  version: z.string().min(1),
+  time: z.string().datetime(),
+});
+
+export type HealthResponse = z.infer<typeof HealthResponseSchema>;
+
+/** Builds a validated health payload with an ISO 8601 UTC timestamp. */
+export function createHealthPayload(version: string, now: Date = new Date()): HealthResponse {
+  return {
+    ok: true,
+    version,
+    time: now.toISOString(),
+  };
+}

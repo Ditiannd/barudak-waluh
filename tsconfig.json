@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
+    "paths": {
+      "@barudak-waluh/shared": ["./packages/shared/src/index.ts"]
+    }
+  },
+  "include": ["tests/**/*.ts", "scripts/**/*.mjs", "vitest.config.ts"]
+}
