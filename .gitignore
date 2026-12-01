@@ -3,7 +3,7 @@ dist/
 .astro/
 .wrangler/
 coverage/
-skills/
+/skills/
 .dev.vars
 .env
 .env.*
