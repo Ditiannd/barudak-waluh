@@ -25,16 +25,15 @@ Copy the folder into `.agents/skills/<name>/`. Do not copy anything else from th
 | Lifecycle | `code-review` | `skills/skills-1.3.2/engineering/code-review` | Review against the section 11 Definition of Done |
 | Lifecycle | `diagnosing-bugs` | `skills/skills-1.3.2/engineering/diagnosing-bugs` | Fix root causes (AGENTS.md section 8) |
 | Tokens | `design-system` | `skills/anti-slop-3.2.28/design-system` | Copy `SKILL.md` and `references/` only. Never run its `scripts/` (they call the network) |
-| UI | `ui-styling` | `skills/anti-slop-3.2.28/ui-styling` | Tailwind and component patterns only if the stack uses them (DESIGN.md). Otherwise skip |
-| Visual quality | `design-taste-frontend` | `skills/taste-skill-2.5.1` | Copy `SKILL.md`, `references/`, `library/` only. Not `assets/` (38 MB) or `scripts/`. Use for layout, type scale and copy only. Never use its stand-in photos, shader effects or hero effects (R15, section 4) |
+| UI | `ui-styling` | `skills/anti-slop-3.2.28/ui-styling` | **not used** — Tailwind and component patterns only if the stack uses them (DESIGN.md); our stack uses plain CSS |
 
-Not allowed from the vault: `skills/ui-ux-pro-max-skill-2.15.0` (identical copy of `anti-slop-3.2.28`, same names), the `design`, `brand`, `slides` and `banner-design` skills (logo, image and slide generation through external AI services), GSAP presets (ADR-12), and every other Matt Pocock skill (`in-progress`, `deprecated`, `misc`, and the rest of `engineering`).
+Not allowed from the vault: `design-taste-frontend` (`skills/taste-skill-2.5.1`, rejected: a `hooks: Stop` shell command that probes `$HOME`), `skills/ui-ux-pro-max-skill-2.15.0` (identical copy of `anti-slop-3.2.28`, same names), the `design`, `brand`, `slides` and `banner-design` skills (logo, image and slide generation through external AI services), GSAP presets (ADR-12), and every other Matt Pocock skill (`in-progress`, `deprecated`, `misc`, and the rest of `engineering`).
 
 ### 2.2 Install from outside
 
 | Need | Skill | Source | Use when |
 |---|---|---|---|
-| Security | `insecure-defaults`, `differential-review`, `sharp-edges` | `trailofbits/skills` | Auth, sessions, cookies, CSRF, CSP, headers, secrets, bot permissions, the interactions endpoint, any Worker route (R18) |
+| Security | `differential-review`, `sharp-edges` | `trailofbits/skills` | Auth, sessions, cookies, CSRF, CSP, headers, secrets, bot permissions, the interactions endpoint, any Worker route (R18) |
 | Dependencies | `supply-chain-risk-auditor` | `trailofbits/skills` | Adding or upgrading a package (section 7) |
 | Hardening | `security-and-hardening` | `addyosmani/agent-skills` | Same triggers as Security |
 | Accessibility | `accessibility-engineering` | `addyosmani/agent-skills` | Every component: contrast on Dark Red tokens, keyboard, focus, reduced motion |
@@ -79,7 +78,7 @@ Stop and ask when a source is not in section 2, a name does not match, a review 
 
 | Date | Skill | Source | Commit or version | Review result | Conflict notes |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-01 | insecure-defaults | trailofbits/skills | - | not found upstream | Removed from allow-list |
 
 ## 6. Prompt to give the agent
 
