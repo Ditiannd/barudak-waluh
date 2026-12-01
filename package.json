@@ -13,7 +13,8 @@
     "e2e": "node scripts/e2e-check.mjs",
     "build": "node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/shared build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/web build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/api build",
     "secret-scan": "node scripts/secret-scan.mjs",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm secret-scan",
+    "budget": "node scripts/bundle-budget.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm secret-scan",
     "db:migrate:local": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --remote",
     "deploy:preview": "pnpm build && node scripts/run-with-env.mjs wrangler versions upload"
@@ -23,6 +24,7 @@
     "@cloudflare/vitest-plugin": "1.8.3",
     "@cloudflare/workers-types": "5.20261117.1",
     "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
     "concurrently": "10.0.7",
     "eslint": "10.15.0",
     "eslint-plugin-astro": "3.2.1",
