@@ -84,11 +84,11 @@ Stop and ask when a source is not in section 2, a name does not match, a review 
 | 2026-12-01 | ui-styling | vault (`skills/anti-slop-3.2.28/ui-styling`) | anti-slop-3.2.28 | skipped (not used) | Stack uses plain CSS (`DESIGN.md`), not Tailwind |
 | 2026-12-01 | design-taste-frontend | vault (`skills/taste-skill-2.5.1`) | taste-skill-2.5.1 | rejected | `SKILL.md:14-20` has `hooks: Stop` shell command probing `$HOME` |
 | 2026-12-01 | insecure-defaults | trailofbits/skills | - | not found upstream | Removed from allow-list |
-| 2026-12-01 | differential-review | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` frontmatter `allowed-tools: Read Write Grep Glob Bash` |
-| 2026-12-01 | sharp-edges | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` frontmatter `allowed-tools: Read Grep Glob` |
-| 2026-12-01 | supply-chain-risk-auditor | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` `allowed-tools`; `scripts/sources.py` network calls & `gh auth token` |
-| 2026-12-01 | accessibility-engineering | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | rejected | `scripts/audit-a11y.sh:33,40,49` downloads packages via `npx --yes` |
-| 2026-12-01 | web-design-guidelines | vercel-labs/agent-skills | `5a37a6329fbad3666c3207392a6a7c0110e92efb` | rejected | `SKILL.md:39` contains `curl -fsSL` download instruction |
+| 2026-12-01 | differential-review | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` pre-approves `Bash` and `Write` in `allowed-tools`; dependencies are covered by CI `pnpm audit`, Dependabot (T-083) and gitleaks (T-081) |
+| 2026-12-01 | sharp-edges | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | passed | Read-only `allowed-tools: Read Grep Glob`, no `scripts/`, no `hooks:` |
+| 2026-12-01 | supply-chain-risk-auditor | trailofbits/skills | `149d7b21f4067765b82e67029730b42d228ef4b4` | rejected | `SKILL.md:4` pre-approves `Bash`/`Write` and `scripts/sources.py` calls network/`gh auth token`; dependencies are covered by CI `pnpm audit`, Dependabot (T-083) and gitleaks (T-081) |
+| 2026-12-01 | accessibility-engineering | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed (`SKILL.md` + `references/` only; `scripts/` excluded) | Never run the `npx --yes` commands in it; use the project axe and Playwright checks (`pnpm e2e`) instead |
+| 2026-12-01 | web-design-guidelines | vercel-labs/agent-skills | `5a37a6329fbad3666c3207392a6a7c0110e92efb` | passed | Ignore the `Updating the Guidelines` section (`curl`/`gh` commands); normal workflow uses bundled `references/command.md` |
 | 2026-12-01 | security-and-hardening | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed | Ignore Express/React/CORS `*` examples (`SECURITY.md` rules apply) |
 | 2026-12-01 | performance-optimization | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed | Ignore `console.log` snippets and 200 KB budget (`PRD.md` 60 KB gzip JS applies) |
 | 2026-12-01 | browser-testing-with-devtools | addyosmani/agent-skills | `e997ac5b9a74eab332d5e9793bb38a38c8cfdd74` | passed | Ignore `.mcp.json` install snippet (`docs/SKILLS.md` §2.3 human-only) |
