@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+coverage/
+skills/
+.dev.vars
+.env
+.env.*
+!.env.example
+!.dev.vars.example
+*.tsbuildinfo
+playwright-report/
+test-results/
