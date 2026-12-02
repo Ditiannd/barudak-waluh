@@ -2,9 +2,6 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
-overrides:
-  ws: 8.23.0
-
 allowBuilds:
   esbuild: false
   workerd: false
