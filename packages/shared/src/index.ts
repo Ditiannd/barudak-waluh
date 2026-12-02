@@ -21,6 +21,20 @@ export {
 } from './config';
 
 export {
+  CachedStatusDataSchema,
+  DiscordInviteGuildSchema,
+  DiscordInviteResponseSchema,
+  StatusResponseSchema,
+  buildGuildAssetUrl,
+  buildInviteStatusData,
+  extractInviteCode,
+  type BuildInviteStatusOptions,
+  type CachedStatusData,
+  type DiscordInviteResponse,
+  type StatusResponse,
+} from './status';
+
+export {
   DiscordWidgetChannelSchema,
   DiscordWidgetMemberSchema,
   DiscordWidgetResponseSchema,
