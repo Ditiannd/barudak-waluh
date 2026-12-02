@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+
+# 1. Always run the zero-dependency staged diff scanner (works on Windows/macOS/Linux).
+node scripts/secret-scan.mjs --staged
+
+# 2. Also run gitleaks protect when installed locally (docs/SECURITY.md section 3.2).
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact --config .gitleaks.toml
+fi

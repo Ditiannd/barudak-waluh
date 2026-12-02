@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -35,6 +37,20 @@ jobs:
 
       - name: Run verify suite
         run: pnpm verify
+
+      - name: Scan CI git diff for secrets
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ -n "$PR_BASE_SHA" ]; then
+            node scripts/secret-scan.mjs --diff "${PR_BASE_SHA}..${HEAD_SHA}"
+          elif [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            node scripts/secret-scan.mjs --diff "${PUSH_BEFORE_SHA}..${HEAD_SHA}"
+          else
+            node scripts/secret-scan.mjs --history
+          fi
 
       - name: Audit dependencies
         run: pnpm audit --audit-level high

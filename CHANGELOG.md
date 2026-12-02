@@ -13,6 +13,7 @@ All notable changes to this project will be documented in this file.
 - Rename `.github/CODEOWNER` to `.github/CODEOWNERS` so GitHub enforces code owner review on protected paths (`H-33`, `H-50`).
 
 ### Security
+- **T-081:** 4-point secret hygiene (`scripts/secret-scan.mjs` with `--staged`, `--diff`, `--history`, `--dist`, Shannon high-entropy detection, and `apps/web` public-only env policy enforcement), `.gitleaks.toml`, `.githooks/pre-commit` (`pnpm hooks:install`), hardened `.gitignore` (`*.pem`, `*.key`, `*.p12`, `.dev.vars.*`), CI diff scan in `.github/workflows/ci.yml`, weekly full-history scan in `.github/workflows/secret-scan-weekly.yml`, and 4-point planted-secret unit tests (`tests/unit/secret-hygiene.test.ts`).
 - **T-080:** Strict CSP SHA-256 hash automation (`packages/shared/src/csp.ts`, `scripts/sync-csp.mjs`) rejecting author inline scripts/styles/event handlers and hashing verified Astro hydration bootstrap blocks into `apps/web/dist/_headers`; strict `__Host-` cookie serializer/parser (`apps/api/src/lib/cookies.ts`); explicit `OPTIONS` cross-origin preflight denial (`403`) with zero `Access-Control-Allow-*` headers; Playwright Chromium CSP hydration & header verification (`tests/e2e/security-headers.spec.ts`).
 - Override transitive `ws` dependency to patched `8.23.0` (`GHSA-37g9-w4hg-h9qr`) via `pnpm-workspace.yaml`.
 

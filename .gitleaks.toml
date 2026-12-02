@@ -1,0 +1,35 @@
+title = "Barudak Waluh Gitleaks Policy (T-081)"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "discord-bot-token"
+description = "Discord Bot or User Token"
+regex = '''[MN][A-Za-z\d]{23,27}\.[A-Za-z\d_-]{6}\.[A-Za-z\d_-]{27,}'''
+keywords = ["discord", "bot", "token"]
+
+[[rules]]
+id = "discord-webhook-url"
+description = "Discord Webhook URL"
+regex = '''https://(?:canary\.|ptb\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]{10,}'''
+keywords = ["discord", "webhooks"]
+
+[[rules]]
+id = "cloudflare-api-token"
+description = "Cloudflare API Token Assignment"
+regex = '''CLOUDFLARE_API_TOKEN\s*[:=]\s*["']?[A-Za-z0-9_-]{20,}'''
+keywords = ["CLOUDFLARE_API_TOKEN"]
+
+[[rules]]
+id = "dev-vars-non-empty-secret"
+description = "Non-empty Worker Secret Assignment"
+regex = '''(?m)^(?:DISCORD_BOT_TOKEN|DISCORD_CLIENT_SECRET|SESSION_PEPPER|TOKEN_ENC_KEY|TURNSTILE_SECRET|INGEST_SECRET|WEBHOOK_[A-Z0-9_]+)=.+$'''
+keywords = ["DISCORD_BOT_TOKEN", "SESSION_PEPPER", "TURNSTILE_SECRET", "WEBHOOK_"]
+
+[allowlist]
+description = "Ignore build outputs, lockfiles, and vendor directories"
+paths = [
+  '''^pnpm-lock\.yaml$''',
+  '''^skills/''',
+]
