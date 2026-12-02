@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Barudak Waluh">
+  <rect width="64" height="64" rx="16" fill="#C81E27" />
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="none" stroke="#1C0809" stroke-width="3" />
+  <text
+    x="32"
+    y="41"
+    text-anchor="middle"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-weight="800"
+    font-size="26"
+    letter-spacing="-1"
+    fill="#FFEFE8"
+  >BW</text>
+</svg>

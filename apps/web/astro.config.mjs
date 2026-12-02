@@ -9,6 +9,7 @@ const validatedConfig = assertValidHubConfig(hubConfig, {
 });
 
 export default defineConfig({
+  site: validatedConfig.site.url,
   output: 'static',
   build: {
     inlineStylesheets: 'never',
