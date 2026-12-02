@@ -76,7 +76,7 @@ PR size: under about 400 changed lines. A larger task is split into stacked PRs,
 | `.github/CODEOWNERS` | Review required for protected paths (`SECURITY.md` section 11). Needs the real GitHub handle of the owner | T-083, H-33 |
 | `.github/workflows/` | CI with pinned actions and read-only default permissions | T-002, T-083 |
 | `.github/dependabot.yml` | Update PRs with a waiting period | T-083 |
-| `.gitignore` | Must list `.dev.vars`, `.env*` (except examples), `node_modules/`, `dist/`, `.wrangler/`, `skills/` | T-001 |
+| `.gitignore` | Must list `.dev.vars`, `.env*` (except examples), `node_modules/`, `dist/`, `.wrangler/`, `/skills/` | T-001 |
 | `.gitattributes`, `.editorconfig` | Line endings (LF) and formatting | T-001 |
 | `CHANGELOG.md`, `LICENSE`, `SECURITY.md` (root, short, points to `docs/SECURITY.md`) | Standard project files | T-001 |
 
