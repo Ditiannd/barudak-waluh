@@ -1,5 +1,10 @@
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { cloudflareTest, readD1Migrations } from '@cloudflare/vitest-plugin';
+
+const ROOT_DIR = dirname(fileURLToPath(import.meta.url));
+const migrations = await readD1Migrations(join(ROOT_DIR, 'migrations'));
 
 export default defineConfig({
   test: {
@@ -14,6 +19,12 @@ export default defineConfig({
         plugins: [
           cloudflareTest({
             wrangler: { configPath: './wrangler.jsonc' },
+            miniflare: {
+              d1Databases: ['DB'],
+              bindings: {
+                TEST_MIGRATIONS: migrations,
+              },
+            },
           }),
         ],
         test: {

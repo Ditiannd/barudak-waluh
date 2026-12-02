@@ -9,6 +9,7 @@ import hubConfig from '../../../hub.config';
 
 export interface WorkerBindings {
   ASSETS?: Fetcher;
+  DB?: D1Database;
   ENVIRONMENT?: string;
   DISCORD_BOT_TOKEN?: string;
   DISCORD_CLIENT_ID?: string;
