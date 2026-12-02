@@ -71,4 +71,41 @@ describe('bundle budget check', () => {
     expect(result.ok).toBe(false);
     expect(result.violations).toHaveLength(1);
   });
+
+  it('counts Astro island component-url, renderer-url, modulepreload, and dynamic imports', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bw-budget-island-'));
+    tempDirs.push(dir);
+    mkdirSync(join(dir, '_astro'), { recursive: true });
+
+    let big = '';
+    let seed = 987654321;
+    for (let i = 0; i < 1600; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      big += String.fromCharCode(65 + (seed % 26));
+    }
+
+    writeFileSync(
+      join(dir, '_astro', 'StatusPanel.js'),
+      `import { x } from './chunk.js'; export const load = () => import('./lazy.js'); console.log(x);`,
+    );
+    writeFileSync(join(dir, '_astro', 'client.js'), 'export function hydrate() { return 1; }\n');
+    writeFileSync(join(dir, '_astro', 'chunk.js'), `export const x = ${JSON.stringify(big)};`);
+    writeFileSync(join(dir, '_astro', 'lazy.js'), 'export const lazy = true;\n');
+    writeFileSync(join(dir, '_astro', 'preload.js'), 'export const p = 1;\n');
+    writeFileSync(
+      join(dir, 'index.html'),
+      [
+        '<!doctype html><html><head>',
+        '<link rel="modulepreload" href="/_astro/preload.js">',
+        '</head><body>',
+        '<astro-island component-url="/_astro/StatusPanel.js" renderer-url="/_astro/client.js"></astro-island>',
+        '</body></html>',
+      ].join(''),
+    );
+
+    const result = checkBundleBudget(dir, 512);
+    expect(result.ok).toBe(false);
+    expect(result.pages[0]?.scripts).toBe(5);
+    expect(result.violations).toHaveLength(1);
+  });
 });
