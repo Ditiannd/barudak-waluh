@@ -11,6 +11,7 @@ import hubConfig from '../../../hub.config';
 import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { createLogger } from './lib/logger';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
+import { handleFormSubmission } from './routes/forms';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 
 export interface WorkerBindings {
@@ -36,6 +37,7 @@ export interface WorkerBindings {
 export interface CreateAppOptions {
   hubConfig?: HubConfig | undefined;
   fetchFn?: typeof fetch | undefined;
+  sleepFn?: ((ms: number) => Promise<void>) | undefined;
   nowSeconds?: (() => number) | undefined;
 }
 
@@ -161,6 +163,25 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
     });
   }
+
+  app.post('/api/forms/:type', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const result = await handleFormSubmission({
+      request: c.req.raw,
+      rawType: c.req.param('type'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(result, 202, {
+      'Cache-Control': 'no-store',
+    });
+  });
 
   app.all('/api/*', (c) => {
     const payload: ApiError = {

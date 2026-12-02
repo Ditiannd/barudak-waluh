@@ -189,6 +189,15 @@ export const HubConfigSchema = z
             forumThread: z.boolean(),
           })
           .strict(),
+        ticket: z.object({ webhook: NonEmptyTextSchema }).strict().optional(),
+        suggestion: z
+          .object({
+            webhook: NonEmptyTextSchema,
+            forumThread: z.boolean().optional(),
+          })
+          .strict()
+          .optional(),
+        'staff-application': z.object({ webhook: NonEmptyTextSchema }).strict().optional(),
       })
       .strict(),
     presence: z
@@ -237,8 +246,11 @@ export const HubConfigSchema = z
   })
   .strict()
   .superRefine((config, ctx) => {
-    for (const formKey of ['contact', 'bug'] as const) {
-      const target = config.forms[formKey].webhook;
+    for (const [formKey, formEntry] of Object.entries(config.forms)) {
+      if (!formEntry) {
+        continue;
+      }
+      const target = formEntry.webhook;
       if (!(target in config.webhooks)) {
         ctx.addIssue({
           code: 'custom',

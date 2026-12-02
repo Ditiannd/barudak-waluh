@@ -58,7 +58,10 @@ export default defineConfig({
   },
   forms: {
     contact: { webhook: 'staff' },
+    ticket: { webhook: 'staff' },
     bug: { webhook: 'bugs', forumThread: true },
+    suggestion: { webhook: 'staff' },
+    'staff-application': { webhook: 'staff' },
   },
   presence: {
     lanyardUsers: {},
