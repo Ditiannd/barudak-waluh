@@ -10,7 +10,8 @@ import {
 import hubConfig from '../../../hub.config';
 import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { createLogger } from './lib/logger';
-import { applySecurityHeaders, securityHeadersMiddleware } from './middleware/security-headers';
+import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
+import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 
 export interface WorkerBindings {
   ASSETS?: Fetcher;
@@ -32,24 +33,19 @@ export interface WorkerBindings {
   WEBHOOK_BUGS?: string;
 }
 
+export interface CreateAppOptions {
+  hubConfig?: HubConfig | undefined;
+  fetchFn?: typeof fetch | undefined;
+  nowSeconds?: (() => number) | undefined;
+}
+
 const APP_VERSION = '0.1.0';
 const WORKER_PROTECTED_PREFIXES = ['/api', '/auth', '/discord', '/join', '/internal'] as const;
-const configValidationCache = new Map<string, ConfigValidationResult<HubConfig>>();
 
 function getEnvironmentName(envRecord: Record<string, unknown>): string {
   return typeof envRecord.ENVIRONMENT === 'string' && envRecord.ENVIRONMENT.trim().length > 0
     ? envRecord.ENVIRONMENT.trim()
     : 'local';
-}
-
-function getCachedHubConfig(environment: string): ConfigValidationResult<HubConfig> {
-  const existing = configValidationCache.get(environment);
-  if (existing) {
-    return existing;
-  }
-  const result = validateHubConfig(hubConfig, { environment });
-  configValidationCache.set(environment, result);
-  return result;
 }
 
 function isProtectedWorkerPath(pathname: string): boolean {
@@ -62,111 +58,146 @@ function isTokensPath(pathname: string): boolean {
   return pathname === '/tokens' || pathname.startsWith('/tokens/');
 }
 
-const app = new Hono<{ Bindings: WorkerBindings }>();
+/** Builds the Hono Worker application with optional dependency overrides for testing. */
+export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: WorkerBindings }> {
+  const activeHubConfig = options.hubConfig ?? hubConfig;
+  const configValidationCache = new Map<string, ConfigValidationResult<HubConfig>>();
 
-app.use('*', securityHeadersMiddleware);
+  function getCachedHubConfig(environment: string): ConfigValidationResult<HubConfig> {
+    const existing = configValidationCache.get(environment);
+    if (existing) {
+      return existing;
+    }
+    const result = validateHubConfig(activeHubConfig, { environment });
+    configValidationCache.set(environment, result);
+    return result;
+  }
 
-app.use('*', async (c, next) => {
-  const pathname = new URL(c.req.url).pathname;
-  const envRecord = (c.env ?? {}) as Record<string, unknown>;
-  const rawEnvironment = getEnvironmentName(envRecord);
+  const app = new Hono<{ Bindings: WorkerBindings }>();
 
-  if (rawEnvironment === 'production' && isTokensPath(pathname)) {
-    throw new AppError({
-      status: 404,
-      code: 'NOT_FOUND',
-      message: 'Resource not found',
+  app.use('*', securityHeadersMiddleware);
+
+  app.use('*', async (c, next) => {
+    const pathname = new URL(c.req.url).pathname;
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const rawEnvironment = getEnvironmentName(envRecord);
+
+    if (rawEnvironment === 'production' && isTokensPath(pathname)) {
+      throw new AppError({
+        status: 404,
+        code: 'NOT_FOUND',
+        message: 'Resource not found',
+      });
+    }
+
+    if (isProtectedWorkerPath(pathname)) {
+      const configResult = getCachedHubConfig(rawEnvironment);
+      if (!configResult.success) {
+        throw new AppError({
+          status: 503,
+          code: 'UNAVAILABLE',
+          message: 'Service configuration is invalid',
+        });
+      }
+
+      const envResult = validateWorkerEnv(envRecord, configResult.data);
+      if (!envResult.success) {
+        throw new AppError({
+          status: 503,
+          code: 'UNAVAILABLE',
+          message: 'Service environment is incomplete',
+        });
+      }
+    }
+
+    await next();
+  });
+
+  app.onError((error, c) => {
+    const pathname = new URL(c.req.url).pathname;
+    const mapped = mapErrorToEnvelope(error);
+    const logger = createLogger({ requestId: c.req.header('cf-ray') ?? undefined });
+
+    logger.error('worker_request_error', {
+      method: c.req.method,
+      path: pathname,
+      status: mapped.status,
+      code: mapped.body.error.code,
+      reason: error instanceof Error ? error.message : 'unknown_error',
+    });
+
+    const headers = new Headers({
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    if (mapped.retryAfter !== undefined) {
+      headers.set('Retry-After', String(mapped.retryAfter));
+    }
+
+    const rawResponse = new Response(JSON.stringify(mapped.body), {
+      status: mapped.status,
+      headers,
+    });
+    return applySecurityHeaders(rawResponse, pathname);
+  });
+
+  app.get('/api/health', (c) => {
+    return c.json(createHealthPayload(APP_VERSION), 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  if (activeHubConfig.modules.live) {
+    app.get('/api/status', async (c) => {
+      const statusPayload = await fetchInviteStatus({
+        config: activeHubConfig,
+        db: c.env?.DB,
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(statusPayload, 200, {
+        'Cache-Control': STATUS_CACHE_CONTROL,
+      });
     });
   }
 
-  if (isProtectedWorkerPath(pathname)) {
-    const configResult = getCachedHubConfig(rawEnvironment);
-    if (!configResult.success) {
-      throw new AppError({
-        status: 503,
-        code: 'UNAVAILABLE',
-        message: 'Service configuration is invalid',
-      });
+  app.all('/api/*', (c) => {
+    const payload: ApiError = {
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Endpoint not found',
+      },
+    };
+    return c.json(payload, 404, { 'Cache-Control': 'no-store' });
+  });
+
+  app.all('/auth/*', (c) => {
+    const payload: ApiError = {
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Auth endpoint not found',
+      },
+    };
+    return c.json(payload, 404, { 'Cache-Control': 'no-store' });
+  });
+
+  app.all('*', async (c) => {
+    if (c.env?.ASSETS) {
+      return c.env.ASSETS.fetch(c.req.raw);
     }
-
-    const envResult = validateWorkerEnv(envRecord, configResult.data);
-    if (!envResult.success) {
-      throw new AppError({
-        status: 503,
-        code: 'UNAVAILABLE',
-        message: 'Service environment is incomplete',
-      });
-    }
-  }
-
-  await next();
-});
-
-app.onError((error, c) => {
-  const pathname = new URL(c.req.url).pathname;
-  const mapped = mapErrorToEnvelope(error);
-  const logger = createLogger({ requestId: c.req.header('cf-ray') ?? undefined });
-
-  logger.error('worker_request_error', {
-    method: c.req.method,
-    path: pathname,
-    status: mapped.status,
-    code: mapped.body.error.code,
-    reason: error instanceof Error ? error.message : 'unknown_error',
+    const payload: ApiError = {
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Resource not found',
+      },
+    };
+    return c.json(payload, 404, { 'Cache-Control': 'no-store' });
   });
 
-  const headers = new Headers({
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-  });
-  if (mapped.retryAfter !== undefined) {
-    headers.set('Retry-After', String(mapped.retryAfter));
-  }
+  return app;
+}
 
-  const rawResponse = new Response(JSON.stringify(mapped.body), {
-    status: mapped.status,
-    headers,
-  });
-  return applySecurityHeaders(rawResponse, pathname);
-});
-
-app.get('/api/health', (c) => {
-  return c.json(createHealthPayload(APP_VERSION), 200, {
-    'Cache-Control': 'no-store',
-  });
-});
-
-app.all('/api/*', (c) => {
-  const payload: ApiError = {
-    error: {
-      code: 'NOT_FOUND',
-      message: 'Endpoint not found',
-    },
-  };
-  return c.json(payload, 404, { 'Cache-Control': 'no-store' });
-});
-
-app.all('/auth/*', (c) => {
-  const payload: ApiError = {
-    error: {
-      code: 'NOT_FOUND',
-      message: 'Auth endpoint not found',
-    },
-  };
-  return c.json(payload, 404, { 'Cache-Control': 'no-store' });
-});
-
-app.all('*', async (c) => {
-  if (c.env?.ASSETS) {
-    return c.env.ASSETS.fetch(c.req.raw);
-  }
-  const payload: ApiError = {
-    error: {
-      code: 'NOT_FOUND',
-      message: 'Resource not found',
-    },
-  };
-  return c.json(payload, 404, { 'Cache-Control': 'no-store' });
-});
+const app = createApp();
 
 export default app;
