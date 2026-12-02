@@ -16,6 +16,7 @@
     "secret-scan:staged": "node scripts/secret-scan.mjs --staged",
     "secret-scan:history": "node scripts/secret-scan.mjs --history",
     "secret-scan:dist": "node scripts/secret-scan.mjs --dist",
+    "sbom:generate": "node scripts/generate-sbom.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "budget": "node scripts/bundle-budget.mjs",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm secret-scan",

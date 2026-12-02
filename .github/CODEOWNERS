@@ -13,5 +13,7 @@
 # Database migrations
 /migrations/                  @Ditiannd
 
-# Security policy
+# Security policy and automated security scripts
 /docs/SECURITY.md             @Ditiannd
+/scripts/secret-scan.mjs      @Ditiannd
+/scripts/sync-csp.mjs         @Ditiannd
