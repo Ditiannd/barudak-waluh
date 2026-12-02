@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - Override transitive `ws` dependency to patched `8.23.0` (`GHSA-37g9-w4hg-h9qr`) via `pnpm-workspace.yaml`.
 
 ### Added
+- **T-005:** Centralized `discordFetch()` REST client (`apps/api/src/discord/client.ts`) with Bot auth, `DiscordBot` User-Agent, default `allowed_mentions` none (`R7`), 5 s timeout, 10-subrequest budget, HTTP 429 / 5xx retry with bounded jitter, and secret/webhook redaction; shared D1 cache (`apps/api/src/cache/d1-cache.ts`) with single-flight deduplication, 24 h stale-while-error fallback, and retention purge; base D1 schema migration (`migrations/0001_init.sql`); unit and Workers-pool D1 integration tests.
 - **T-004:** Fixed Dark Red CSS design tokens (`apps/web/src/styles/tokens.css`), self-hosted WOFF2 Latin font subsets (`Bricolage Grotesque` and `DM Sans` in `apps/web/public/fonts/` with `docs/ASSETS.md`), accessible base styles, `/tokens` reference page, strict external stylesheet build (`build.inlineStylesheets: 'never'`), and WCAG 2.2 AA contrast unit tests.
 - **T-003:** Strict Zod configuration schema and module/environment validator in `packages/shared/src/config.ts` (`N1`), Barudak Waluh `hub.config.ts` and `hub.config.example.ts`, build-time validation in `apps/web/astro.config.mjs`, Worker `/api/*` startup boundary validation in `apps/api/src/index.ts`, and unit/integration tests.
 - Install and review 11 allow-listed agent skills in `.agents/skills/` with `.claude/skills` symlinked and `skills-lock.json` pinned (`docs/SKILLS.md`, `H-41`).
