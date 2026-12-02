@@ -1,8 +1,9 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "barudak-waluh-hub",
+  "name": "barudak-waluh",
   "main": "apps/api/src/index.ts",
   "compatibility_date": "2026-11-16",
+  "previews": {},
   "assets": {
     "directory": "./apps/web/dist",
     "binding": "ASSETS",
