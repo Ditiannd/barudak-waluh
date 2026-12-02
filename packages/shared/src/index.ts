@@ -20,6 +20,19 @@ export {
   type ValidatedWorkerEnv,
 } from './config';
 
+export {
+  DiscordWidgetChannelSchema,
+  DiscordWidgetMemberSchema,
+  DiscordWidgetResponseSchema,
+  compareSnowflakes,
+  isHiddenBot,
+  normalizeMemberName,
+  transformWidgetSnapshot,
+  type LiveWidgetSnapshot,
+  type WidgetMemberView,
+  type WidgetVoiceChannelView,
+} from './widget';
+
 /** Standard API error codes defined in docs/DESIGN.md section 6. */
 export const ErrorCodeSchema = z.enum([
   'BAD_REQUEST',
