@@ -13,6 +13,7 @@
     "hub.config.example.ts",
     "tests/**/*.ts",
     "scripts/**/*.mjs",
+    "playwright.config.ts",
     "vitest.config.ts"
   ]
 }

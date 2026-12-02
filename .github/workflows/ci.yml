@@ -39,6 +39,12 @@ jobs:
       - name: Audit dependencies
         run: pnpm audit --audit-level high
 
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run accessibility E2E suite (Playwright + axe)
+        run: pnpm e2e
+
   preview:
     name: Preview deploy
     needs: verify

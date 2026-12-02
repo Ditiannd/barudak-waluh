@@ -11,6 +11,8 @@ export default tseslint.config(
       '**/.astro/**',
       '**/.wrangler/**',
       '**/coverage/**',
+      '**/playwright-report/**',
+      '**/test-results/**',
       'skills/**',
       'docs/**',
     ],
