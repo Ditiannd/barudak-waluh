@@ -4,8 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
+
 ### Fixed
 - Rename `.github/CODEOWNER` to `.github/CODEOWNERS` so GitHub enforces code owner review on protected paths (`H-33`, `H-50`).
+
+### Security
+- Override transitive `ws` dependency to patched `8.23.0` (`GHSA-37g9-w4hg-h9qr`) via `pnpm-workspace.yaml`.
 
 ### Added
 - **T-002:** GitHub Actions CI workflow (`.github/workflows/ci.yml`) with full-SHA pinned actions, least-privilege `contents: read` permissions, `pnpm verify`, `pnpm audit --audit-level high`, 60 KB gzip per-page JS bundle budget checker (`scripts/bundle-budget.mjs`), and non-fork PR preview upload via `wrangler versions upload --preview-alias`.
