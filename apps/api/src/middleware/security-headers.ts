@@ -1,20 +1,15 @@
 import type { MiddlewareHandler } from 'hono';
+import { BASE_CSP } from '@barudak-waluh/shared';
 
-/** Strict baseline CSP from docs/SECURITY.md section 7. */
-export const BASE_CSP = [
-  "default-src 'self'",
-  "script-src 'self' https://challenges.cloudflare.com",
-  "style-src 'self'",
-  "img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net",
-  "font-src 'self'",
-  "connect-src 'self' https://discord.com https://api.lanyard.rest",
-  'frame-src https://challenges.cloudflare.com',
-  "frame-ancestors 'none'",
-  "form-action 'self'",
-  "base-uri 'none'",
-  "object-src 'none'",
-  'upgrade-insecure-requests',
-].join('; ');
+export { BASE_CSP };
+
+const FORBIDDEN_CORS_HEADERS = [
+  'Access-Control-Allow-Origin',
+  'Access-Control-Allow-Credentials',
+  'Access-Control-Allow-Methods',
+  'Access-Control-Allow-Headers',
+  'Access-Control-Expose-Headers',
+] as const;
 
 /** Mandatory HTTP security headers applied on every Worker response (docs/SECURITY.md section 7). */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
@@ -74,8 +69,10 @@ export function applySecurityHeaders(response: Response, pathname: string): Resp
     mutable.headers.set('Cache-Control', 'no-store');
   }
 
-  // Enforce same-origin policy: never emit wildcard CORS.
-  mutable.headers.delete('Access-Control-Allow-Origin');
+  // Enforce same-origin policy: never emit CORS headers (docs/SECURITY.md §4.3).
+  for (const header of FORBIDDEN_CORS_HEADERS) {
+    mutable.headers.delete(header);
+  }
   return mutable;
 }
 

@@ -11,7 +11,7 @@
     "typecheck": "node scripts/run-with-env.mjs pnpm -r typecheck && tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "build": "node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/shared build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/web build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/api build",
+    "build": "node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/shared build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/web build && node scripts/sync-csp.mjs && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/api build",
     "secret-scan": "node scripts/secret-scan.mjs",
     "budget": "node scripts/bundle-budget.mjs",
     "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm secret-scan",
