@@ -199,4 +199,35 @@ describe('hub config schema and validator (T-003)', () => {
     );
     expect(validProd.success).toBe(true);
   });
+
+  it('rejects embedded bracket placeholders, localhost site.url in production, non-Discord webhook URLs, and unknown form webhooks', () => {
+    const embeddedPlaceholder = createFullyConfiguredHubConfig();
+    embeddedPlaceholder.site.name = 'Welcome to [SERVER NAME]';
+    expect(validateHubConfig(embeddedPlaceholder, { environment: 'local' }).success).toBe(false);
+
+    const localhostSite = createFullyConfiguredHubConfig();
+    localhostSite.site.url = 'http://localhost:4321';
+    expect(validateHubConfig(localhostSite, { environment: 'local' }).success).toBe(true);
+    const localhostProd = validateHubConfig(localhostSite, { environment: 'production' });
+    expect(localhostProd.success).toBe(false);
+    if (!localhostProd.success) {
+      expect(localhostProd.message).toContain('site.url');
+    }
+
+    const unknownFormWebhook = createFullyConfiguredHubConfig();
+    unknownFormWebhook.forms.contact.webhook = 'nonexistent';
+    expect(validateHubConfig(unknownFormWebhook, { environment: 'local' }).success).toBe(false);
+
+    const nonDiscordWebhookEnv = validateWorkerEnv(
+      {
+        ENVIRONMENT: 'local',
+        WEBHOOK_TAMU: 'https://evil.example/steal-messages',
+      },
+      createFullyConfiguredHubConfig(),
+    );
+    expect(nonDiscordWebhookEnv.success).toBe(false);
+    if (!nonDiscordWebhookEnv.success) {
+      expect(nonDiscordWebhookEnv.message).toContain('WEBHOOK_TAMU');
+    }
+  });
 });
