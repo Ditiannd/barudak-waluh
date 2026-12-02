@@ -180,8 +180,9 @@ lockfileVersion: '9.0'
 settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
-  overrides:
-    ws: 8.23.0
+
+overrides:
+  ws: 8.23.0
 
 importers:
 
