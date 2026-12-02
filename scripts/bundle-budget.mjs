@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, posix, relative, resolve } from 'node:path';
+import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -24,34 +24,59 @@ function collectHtmlFiles(dir, out = []) {
 }
 
 /**
- * @param {string} html
- * @returns {string[]}
+ * @param {string} rootDir
+ * @param {string} candidate
+ * @returns {boolean}
  */
-function extractScriptSrcs(html) {
-  /** @type {string[]} */
-  const srcs = [];
-  const regex = /<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi;
-  let match;
-  while ((match = regex.exec(html)) !== null) {
-    if (match[1]) {
-      srcs.push(match[1]);
-    }
-  }
-  return srcs;
+function isInsideDir(rootDir, candidate) {
+  const prefix = rootDir.endsWith(sep) ? rootDir : `${rootDir}${sep}`;
+  return candidate.startsWith(prefix);
 }
 
 /**
+ * Extracts local script entrypoints from script tags, astro-island attributes, and modulepreload links.
+ * @param {string} html
+ * @returns {string[]}
+ */
+function extractScriptRefs(html) {
+  /** @type {string[]} */
+  const refs = [];
+  const patterns = [
+    /<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi,
+    /<astro-island\b[^>]*\bcomponent-url=["']([^"']+)["'][^>]*>/gi,
+    /<astro-island\b[^>]*\brenderer-url=["']([^"']+)["'][^>]*>/gi,
+    /<link\b[^>]*\brel=["']modulepreload["'][^>]*\bhref=["']([^"']+)["'][^>]*>/gi,
+    /<link\b[^>]*\bhref=["']([^"']+)["'][^>]*\brel=["']modulepreload["'][^>]*>/gi,
+  ];
+  for (const regex of patterns) {
+    let match;
+    while ((match = regex.exec(html)) !== null) {
+      if (match[1]) {
+        refs.push(match[1]);
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * Extracts static and dynamic relative JS/MJS module specifiers from a bundle chunk.
  * @param {string} jsContent
  * @returns {string[]}
  */
 function extractJsImports(jsContent) {
   /** @type {string[]} */
   const imports = [];
-  const regex = /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?["'](\.[^"']+\.js)["']/g;
-  let match;
-  while ((match = regex.exec(jsContent)) !== null) {
-    if (match[1]) {
-      imports.push(match[1]);
+  const patterns = [
+    /\b(?:import|export)\s+(?:[^'"]*?\s+from\s+)?["'](\.[^"']+\.m?js)["']/g,
+    /\bimport\s*\(\s*["'](\.[^"']+\.m?js)["']\s*\)/g,
+  ];
+  for (const regex of patterns) {
+    let match;
+    while ((match = regex.exec(jsContent)) !== null) {
+      if (match[1]) {
+        imports.push(match[1]);
+      }
     }
   }
   return imports;
@@ -75,7 +100,7 @@ function resolveLocalAsset(distDir, htmlRelDir, src) {
     ? cleanSrc.slice(1)
     : posix.normalize(posix.join(htmlRelDir, cleanSrc));
   const candidate = resolve(distDir, relPosix);
-  return candidate.startsWith(resolve(distDir)) ? candidate : null;
+  return isInsideDir(distDir, candidate) ? candidate : null;
 }
 
 /**
@@ -109,7 +134,7 @@ export function checkBundleBudget(distDir, maxBytes = MAX_PAGE_JS_GZIP_BYTES) {
     /** @type {string[]} */
     const queue = [];
 
-    for (const src of extractScriptSrcs(html)) {
+    for (const src of extractScriptRefs(html)) {
       const assetPath = resolveLocalAsset(resolvedDist, htmlRelDir, src);
       if (assetPath && existsSync(assetPath)) {
         queue.push(assetPath);
@@ -129,7 +154,7 @@ export function checkBundleBudget(distDir, maxBytes = MAX_PAGE_JS_GZIP_BYTES) {
       const fileDir = dirname(filePath);
       for (const spec of extractJsImports(jsBuf.toString('utf8'))) {
         const depPath = resolve(fileDir, spec);
-        if (depPath.startsWith(resolvedDist) && existsSync(depPath)) {
+        if (isInsideDir(resolvedDist, depPath) && existsSync(depPath)) {
           queue.push(depPath);
         }
       }
