@@ -34,5 +34,10 @@
     "typescript-eslint": "8.73.0",
     "vitest": "5.1.0",
     "wrangler": "4.163.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "ws": "8.23.0"
+    }
   }
 }
