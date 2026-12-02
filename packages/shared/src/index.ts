@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod-setup';
 
 export { z };
 
@@ -19,6 +19,8 @@ export {
   type ModuleKey,
   type ValidatedWorkerEnv,
 } from './config';
+
+export { BASE_CSP, buildCspHeader, type BuildCspOptions } from './csp';
 
 export {
   BugFormSchema,

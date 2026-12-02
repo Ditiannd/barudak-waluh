@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from './zod-setup';
 import { normalizeMemberName } from './widget';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;

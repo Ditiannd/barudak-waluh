@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, resolve, sep } from 'node:path';
 
 const DIST_ROOT = resolve(process.cwd(), 'apps/web/dist');
+const DIST_HEADERS_FILE = join(DIST_ROOT, '_headers');
 const PORT = Number(process.env.E2E_PORT ?? '4321');
 const HOST = '127.0.0.1';
 
@@ -18,7 +19,60 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
+
+/**
+ * Parses Cloudflare Static Assets `_headers` rules so local E2E serves identical security headers.
+ * @returns {Array<{ pattern: string; headers: Array<[string, string]> }>}
+ */
+function loadHeaderRules() {
+  if (!existsSync(DIST_HEADERS_FILE)) {
+    return [];
+  }
+  const lines = readFileSync(DIST_HEADERS_FILE, 'utf8').split(/\r?\n/);
+  /** @type {Array<{ pattern: string; headers: Array<[string, string]> }>} */
+  const rules = [];
+  /** @type {{ pattern: string; headers: Array<[string, string]> } | null} */
+  let current = null;
+
+  for (const line of lines) {
+    if (!line.trim() || line.trim().startsWith('#')) {
+      continue;
+    }
+    if (!/^\s/.test(line)) {
+      current = { pattern: line.trim(), headers: [] };
+      rules.push(current);
+      continue;
+    }
+    if (current) {
+      const colonIdx = line.indexOf(':');
+      if (colonIdx > 0) {
+        const key = line.slice(0, colonIdx).trim();
+        const value = line.slice(colonIdx + 1).trim();
+        current.headers.push([key, value]);
+      }
+    }
+  }
+  return rules;
+}
+
+/**
+ * @param {string} pattern
+ * @param {string} pathname
+ * @returns {boolean}
+ */
+function matchesHeaderPattern(pattern, pathname) {
+  if (pattern === '/*') {
+    return true;
+  }
+  if (pattern.endsWith('/*')) {
+    const prefix = pattern.slice(0, -1);
+    return pathname.startsWith(prefix);
+  }
+  return pathname === pattern;
+}
 
 /**
  * Resolves a request pathname to a file inside apps/web/dist without leaving DIST_ROOT.
@@ -45,6 +99,8 @@ function resolveDistFile(rawPath) {
   return null;
 }
 
+const headerRules = loadHeaderRules();
+
 const server = createServer((req, res) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -52,7 +108,8 @@ const server = createServer((req, res) => {
     return;
   }
 
-  const filePath = resolveDistFile(req.url ?? '/');
+  const pathname = (req.url ?? '/').split('?')[0] ?? '/';
+  const filePath = resolveDistFile(pathname);
   if (!filePath) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not Found');
@@ -62,11 +119,23 @@ const server = createServer((req, res) => {
   const ext = extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
   const body = readFileSync(filePath);
-  res.writeHead(200, {
+
+  /** @type {Record<string, string>} */
+  const headers = {
     'Content-Type': contentType,
     'Content-Length': String(body.byteLength),
     'X-Content-Type-Options': 'nosniff',
-  });
+  };
+
+  for (const rule of headerRules) {
+    if (matchesHeaderPattern(rule.pattern, pathname)) {
+      for (const [k, v] of rule.headers) {
+        headers[k] = v;
+      }
+    }
+  }
+
+  res.writeHead(200, headers);
   res.end(req.method === 'HEAD' ? undefined : body);
 });
 

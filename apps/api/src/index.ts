@@ -149,6 +149,23 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     });
   });
 
+  // Explicitly deny cross-origin CORS preflight probes without emitting CORS headers (SECURITY.md §4.3).
+  app.options('/api/*', () => {
+    throw new AppError({
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Cross-origin requests are not allowed',
+    });
+  });
+
+  app.options('/auth/*', () => {
+    throw new AppError({
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Cross-origin requests are not allowed',
+    });
+  });
+
   if (activeHubConfig.modules.live) {
     app.get('/api/status', async (c) => {
       const statusPayload = await fetchInviteStatus({

@@ -66,4 +66,28 @@ describe('worker api scaffold and security headers (T-006)', () => {
     expect(tokensProd.status).toBe(404);
     expect(tokensProd.headers.get('x-robots-tag')).toBe('noindex');
   });
+
+  it('denies cross-origin CORS preflight probes and never emits Access-Control-Allow-* headers (T-080)', async () => {
+    const preflightApi = await SELF.fetch('https://example.com/api/health', {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://evil.example',
+        'Access-Control-Request-Method': 'POST',
+      },
+    });
+    expect(preflightApi.status).toBe(403);
+    expect(preflightApi.headers.get('access-control-allow-origin')).toBeNull();
+    expect(preflightApi.headers.get('access-control-allow-credentials')).toBeNull();
+    expect(preflightApi.headers.get('access-control-allow-methods')).toBeNull();
+    expect(preflightApi.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(ApiErrorSchema.parse(await preflightApi.json()).error.code).toBe('FORBIDDEN');
+
+    const preflightAuth = await SELF.fetch('https://example.com/auth/login', {
+      method: 'OPTIONS',
+      headers: { Origin: 'https://evil.example' },
+    });
+    expect(preflightAuth.status).toBe(403);
+    expect(preflightAuth.headers.get('access-control-allow-origin')).toBeNull();
+    expect(preflightAuth.headers.get('referrer-policy')).toBe('no-referrer');
+  });
 });
