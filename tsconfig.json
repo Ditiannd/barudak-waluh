@@ -8,5 +8,11 @@
       "@barudak-waluh/shared": ["./packages/shared/src/index.ts"]
     }
   },
-  "include": ["tests/**/*.ts", "scripts/**/*.mjs", "vitest.config.ts"]
+  "include": [
+    "hub.config.ts",
+    "hub.config.example.ts",
+    "tests/**/*.ts",
+    "scripts/**/*.mjs",
+    "vitest.config.ts"
+  ]
 }
