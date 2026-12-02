@@ -1,6 +1,9 @@
 ---
+import { createTranslator, DEFAULT_LOCALE } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/tokens-page.css';
+
+const t = createTranslator(DEFAULT_LOCALE);
 
 const surfaceTokens = [
   { name: '--bg', hex: '#1C0809', role: 'Latar halaman utama', cls: 'swatch-bg' },
@@ -26,21 +29,18 @@ const accentTokens = [
 ];
 ---
 
-<BaseLayout title="Token Desain — Barudak Waluh" lang="id" noIndex={true}>
+<BaseLayout title={t('tokens.pageTitle')} lang={DEFAULT_LOCALE} noIndex={true}>
   <main class="tokens-page">
     <div class="container">
       <header class="tokens-header">
-        <h1>Palet Dark Red</h1>
-        <p>
-          Token warna, tipografi Bricolage Grotesque dan DM Sans, serta komponen dasar untuk
-          antarmuka Barudak Waluh.
-        </p>
+        <h1>{t('tokens.heading')}</h1>
+        <p>{t('tokens.intro')}</p>
       </header>
     </div>
 
     <section class="tokens-section" aria-labelledby="heading-permukaan">
       <div class="container">
-        <h2 id="heading-permukaan">Permukaan dan Teks</h2>
+        <h2 id="heading-permukaan">{t('tokens.surfaceHeading')}</h2>
         <div class="swatch-grid">
           {surfaceTokens.map((item) => (
             <article class="card swatch-card">
@@ -58,7 +58,7 @@ const accentTokens = [
 
     <section class="tokens-section tokens-section-alt" aria-labelledby="heading-aksen">
       <div class="container">
-        <h2 id="heading-aksen">Aksen dan Status</h2>
+        <h2 id="heading-aksen">{t('tokens.accentHeading')}</h2>
         <div class="swatch-grid">
           {accentTokens.map((item) => (
             <article class="card swatch-card">
@@ -76,37 +76,39 @@ const accentTokens = [
 
     <section class="tokens-section" aria-labelledby="heading-komponen">
       <div class="container">
-        <h2 id="heading-komponen">Komponen Dasar</h2>
+        <h2 id="heading-komponen">{t('tokens.componentsHeading')}</h2>
         <div class="component-row">
           <a href="#heading-komponen" class="btn btn-primary">
-            Tombol Utama
+            {t('tokens.primaryButton')}
           </a>
           <a href="#heading-komponen" class="btn btn-secondary">
-            Tombol Sekunder
+            {t('tokens.secondaryButton')}
           </a>
-          <span class="chip">Label Aksen</span>
-          <span class="chip chip-success">Aktif</span>
-          <span class="chip chip-neutral">Netral</span>
+          <span class="chip">{t('tokens.accentChip')}</span>
+          <span class="chip chip-success">{t('tokens.successChip')}</span>
+          <span class="chip chip-neutral">{t('tokens.neutralChip')}</span>
         </div>
 
         <div class="input-stack">
           <label class="input-label" for="kolom-nama">
-            Nama Panggilan
+            {t('tokens.nicknameLabel')}
           </label>
-          <input id="kolom-nama" class="input" type="text" placeholder="Tulis nama di sini" />
+          <input
+            id="kolom-nama"
+            class="input"
+            type="text"
+            placeholder={t('tokens.nicknamePlaceholder')}
+          />
         </div>
       </div>
     </section>
 
     <section class="tokens-section band-dark" aria-labelledby="heading-pita">
       <div class="container">
-        <h2 id="heading-pita">Pita Kontras Gelap</h2>
+        <h2 id="heading-pita">{t('tokens.darkBandHeading')}</h2>
         <article class="card band-card">
-          <h3>Kartu pada Pita Gelap</h3>
-          <p>
-            Permukaan kartu tetap terbaca jelas dengan rasio kontras tinggi di atas latar pita
-            gelap.
-          </p>
+          <h3>{t('tokens.darkBandCardTitle')}</h3>
+          <p>{t('tokens.darkBandCardBody')}</p>
         </article>
       </div>
     </section>

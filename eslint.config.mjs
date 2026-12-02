@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import astro from 'eslint-plugin-astro';
+import barudakI18nPlugin from './scripts/eslint-plugin-i18n.mjs';
 
 export default tseslint.config(
   {
@@ -55,6 +56,20 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  {
+    files: [
+      'apps/web/src/pages/**/*.astro',
+      'apps/web/src/layouts/**/*.astro',
+      'apps/web/src/components/**/*.{astro,tsx}',
+      'apps/web/src/islands/**/*.tsx',
+    ],
+    plugins: {
+      'barudak-i18n': barudakI18nPlugin,
+    },
+    rules: {
+      'barudak-i18n/no-hardcoded-strings': 'error',
     },
   },
 );

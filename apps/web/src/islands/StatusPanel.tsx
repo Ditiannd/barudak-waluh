@@ -4,65 +4,24 @@ import {
   type LiveWidgetSnapshot,
   type WidgetMemberView,
 } from '@barudak-waluh/shared';
+import { createTranslator, type Locale, type MessageKey } from '../i18n';
 
 export interface StatusPanelProps {
   guildId: string;
   inviteUrl: string;
   hiddenMembers: readonly string[];
-  locale?: 'id' | 'en';
+  locale?: Locale;
 }
 
 const POLL_INTERVAL_MS = 60_000;
 const MAX_MINI_AVATARS = 4;
 
-const COPY = {
-  id: {
-    heading: 'Lagi ngapain di server?',
-    sub: 'Update langsung dari Discord.',
-    onlineLine: (n: number) => `${n} orang online sekarang`,
-    voiceTitle: 'Voice',
-    membersTitle: 'Sedang online',
-    emptyVoice: 'Belum ada channel voice yang terbuka.',
-    emptyMembers: 'Belum ada penghuni yang online sekarang.',
-    emptyRoom: 'Kosong',
-    inRoom: (n: number) => `${n} orang di dalam`,
-    playing: (game: string) => `Main ${game}`,
-    unavailable: 'Data sementara tidak tersedia. Coba lagi sebentar lagi.',
-    stale: (mins: number) => `Terakhir diperbarui ${mins} menit lalu`,
-    retry: 'Coba lagi',
-    join: 'Join Discord',
-    loadingLabel: 'Memuat status server Discord',
-    statusLabel: {
-      online: 'Online',
-      idle: 'Diam',
-      dnd: 'Sibuk',
-      offline: 'Offline',
-    },
-  },
-  en: {
-    heading: 'What is going on in the server?',
-    sub: 'Live from Discord.',
-    onlineLine: (n: number) => `${n} people online now`,
-    voiceTitle: 'Voice',
-    membersTitle: 'Online now',
-    emptyVoice: 'No open voice channels right now.',
-    emptyMembers: 'No members online right now.',
-    emptyRoom: 'Empty',
-    inRoom: (n: number) => `${n} inside`,
-    playing: (game: string) => `Playing ${game}`,
-    unavailable: 'Data is temporarily unavailable. Please try again shortly.',
-    stale: (mins: number) => `Last updated ${mins} minutes ago`,
-    retry: 'Try again',
-    join: 'Join Discord',
-    loadingLabel: 'Loading Discord server status',
-    statusLabel: {
-      online: 'Online',
-      idle: 'Idle',
-      dnd: 'Busy',
-      offline: 'Offline',
-    },
-  },
-} as const;
+const STATUS_LABEL_KEY: Record<WidgetMemberView['status'], MessageKey> = {
+  online: 'live.status.online',
+  idle: 'live.status.idle',
+  dnd: 'live.status.dnd',
+  offline: 'live.status.offline',
+};
 
 type PanelState =
   | { kind: 'loading' }
@@ -95,7 +54,7 @@ export default function StatusPanel({
   hiddenMembers,
   locale = 'id',
 }: StatusPanelProps) {
-  const t = COPY[locale];
+  const t = createTranslator(locale);
   const [state, setState] = useState<PanelState>({ kind: 'loading' });
   const lastSnapshotRef = useRef<LiveWidgetSnapshot | null>(null);
   const lastFetchAtRef = useRef<number>(0);
@@ -160,16 +119,16 @@ export default function StatusPanel({
     <div class="status-panel">
       <div class="status-header">
         <div>
-          <h2>{t.heading}</h2>
-          <p>{t.sub}</p>
+          <h2>{t('live.heading')}</h2>
+          <p>{t('live.sub')}</p>
         </div>
         <a class="btn btn-primary" href={inviteUrl} target="_blank" rel="noopener noreferrer">
-          {t.join}
+          {t('nav.join')}
         </a>
       </div>
 
       {state.kind === 'loading' && (
-        <div class="card" role="status" aria-label={t.loadingLabel}>
+        <div class="card" role="status" aria-label={t('live.loadingLabel')}>
           <div class="skeleton-stack">
             <div class="skeleton-line" />
             <div class="skeleton-line" />
@@ -180,9 +139,9 @@ export default function StatusPanel({
 
       {state.kind === 'unavailable' && (
         <div class="card status-error-card" role="status">
-          <p>{t.unavailable}</p>
+          <p>{t('state.unavailable')}</p>
           <button type="button" class="btn btn-secondary" onClick={() => void loadWidget()}>
-            {t.retry}
+            {t('live.retry')}
           </button>
         </div>
       )}
@@ -191,23 +150,23 @@ export default function StatusPanel({
         <>
           <div class="status-count" aria-live="polite">
             <span class="status-live-dot" aria-hidden="true" />
-            <span>{t.onlineLine(state.snapshot.onlineHumans)}</span>
+            <span>{t('hero.onlineLine', { n: state.snapshot.onlineHumans })}</span>
           </div>
 
           {state.stale && (
             <div class="status-stale-banner" role="status">
-              <span>{t.stale(getMinutesSince(state.snapshot.fetchedAt))}</span>
+              <span>{t('state.outdated', { n: getMinutesSince(state.snapshot.fetchedAt) })}</span>
               <button type="button" class="btn btn-secondary" onClick={() => void loadWidget()}>
-                {t.retry}
+                {t('live.retry')}
               </button>
             </div>
           )}
 
           <div class="status-grid">
             <article class="card">
-              <h3>{t.voiceTitle}</h3>
+              <h3>{t('live.tab.voice')}</h3>
               {state.snapshot.voiceChannels.length === 0 ? (
-                <p class="status-empty">{t.emptyVoice}</p>
+                <p class="status-empty">{t('live.emptyVoice')}</p>
               ) : (
                 <ul class="status-list">
                   {state.snapshot.voiceChannels.map((channel) => {
@@ -219,8 +178,8 @@ export default function StatusPanel({
                           <div class="voice-name">{channel.name}</div>
                           <div class="voice-meta">
                             {channel.members.length === 0
-                              ? t.emptyRoom
-                              : t.inRoom(channel.members.length)}
+                              ? t('live.emptyRoom')
+                              : t('live.inRoom', { n: channel.members.length })}
                           </div>
                         </div>
                         {channel.members.length > 0 && (
@@ -241,9 +200,9 @@ export default function StatusPanel({
             </article>
 
             <article class="card">
-              <h3>{t.membersTitle}</h3>
+              <h3>{t('live.membersTitle')}</h3>
               {state.snapshot.members.length === 0 ? (
-                <p class="status-empty">{t.emptyMembers}</p>
+                <p class="status-empty">{t('live.emptyMembers')}</p>
               ) : (
                 <ul class="status-list">
                   {state.snapshot.members.map((member) => (
@@ -252,12 +211,14 @@ export default function StatusPanel({
                       <div class="member-info">
                         <span class="member-name">{member.name}</span>
                         {member.gameName && (
-                          <span class="member-game">{t.playing(member.gameName)}</span>
+                          <span class="member-game">
+                            {t('live.playing', { game: member.gameName })}
+                          </span>
                         )}
                       </div>
                       <span class="member-status-badge">
                         <span class={`status-dot status-dot-${member.status}`} aria-hidden="true" />
-                        <span>{t.statusLabel[member.status]}</span>
+                        <span>{t(STATUS_LABEL_KEY[member.status])}</span>
                       </span>
                     </li>
                   ))}
