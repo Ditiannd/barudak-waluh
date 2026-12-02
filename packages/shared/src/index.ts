@@ -46,6 +46,21 @@ export {
 } from './forms';
 
 export {
+  DetectableAppListSchema,
+  DetectableAppSchema,
+  LanyardResponseSchema,
+  buildDetectableIconMap,
+  matchLanyardUserId,
+  normalizeGameKey,
+  parseLanyardSong,
+  resolveGameIconUrl,
+  sanitizeGameIconUrl,
+  type DetectableApp,
+  type LanyardSong,
+  type ResolveGameIconOptions,
+} from './presence';
+
+export {
   CachedStatusDataSchema,
   DiscordInviteGuildSchema,
   DiscordInviteResponseSchema,

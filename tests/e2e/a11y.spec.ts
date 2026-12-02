@@ -41,6 +41,13 @@ async function mockDiscordWidget(page: Page): Promise<void> {
       body: JSON.stringify(SYNTHETIC_WIDGET_PAYLOAD),
     });
   });
+  await page.route('https://discord.com/api/v10/applications/detectable', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([]),
+    });
+  });
 }
 
 async function assertZeroSeriousOrCriticalA11yViolations(page: Page, label: string): Promise<void> {

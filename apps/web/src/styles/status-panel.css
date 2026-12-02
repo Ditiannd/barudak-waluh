@@ -126,9 +126,65 @@
   overflow-wrap: anywhere;
 }
 
-.member-game {
+.member-game,
+.member-song {
   font-size: 0.875rem;
   color: var(--bm);
+}
+
+.game-row,
+.song-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.game-icon,
+.game-fallback-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.game-fallback-icon {
+  color: var(--rt);
+}
+
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.eq-bar {
+  width: 2px;
+  height: 8px;
+  border-radius: 1px;
+  background-color: var(--dot-live);
+  animation: eq-bounce 1.2s ease-in-out infinite;
+}
+
+.eq-bar:nth-child(2) {
+  height: 12px;
+  animation-delay: 0.2s;
+}
+
+.eq-bar:nth-child(3) {
+  height: 6px;
+  animation-delay: 0.4s;
+}
+
+@keyframes eq-bounce {
+  0%,
+  100% {
+    transform: scaleY(0.5);
+  }
+  50% {
+    transform: scaleY(1);
+  }
 }
 
 .member-status-badge {
@@ -197,8 +253,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-line {
+  .skeleton-line,
+  .eq-bar {
     animation: none;
+  }
+
+  .skeleton-line {
     opacity: 0.65;
   }
 }

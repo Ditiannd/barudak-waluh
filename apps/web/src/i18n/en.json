@@ -43,6 +43,7 @@
   "live.emptyRoom": "Empty",
   "live.inRoom": "{n} inside",
   "live.playing": "Playing {game}",
+  "live.listening": "Listening to {title} — {artist}",
   "live.badge.busy": "Busy",
   "live.badge.quiet": "Quiet",
   "live.badge.open": "Open",

@@ -43,6 +43,7 @@
   "live.emptyRoom": "Kosong",
   "live.inRoom": "{n} orang di dalam",
   "live.playing": "Main {game}",
+  "live.listening": "Mendengarkan {title} — {artist}",
   "live.badge.busy": "Ramai",
   "live.badge.quiet": "Sepi",
   "live.badge.open": "Buka",
