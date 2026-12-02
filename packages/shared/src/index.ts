@@ -1,5 +1,23 @@
 import { z } from 'zod';
 
+export {
+  EnvironmentSchema,
+  HubConfigSchema,
+  ModuleKeySchema,
+  assertValidHubConfig,
+  defineConfig,
+  formatConfigIssues,
+  isModuleEnabled,
+  validateHubConfig,
+  validateWorkerEnv,
+  type ConfigIssue,
+  type ConfigValidationResult,
+  type Environment,
+  type HubConfig,
+  type ModuleKey,
+  type ValidatedWorkerEnv,
+} from './config';
+
 /** Standard API error codes defined in docs/DESIGN.md section 6. */
 export const ErrorCodeSchema = z.enum([
   'BAD_REQUEST',

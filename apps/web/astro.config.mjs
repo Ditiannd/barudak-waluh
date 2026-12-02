@@ -1,5 +1,12 @@
+import { env } from 'node:process';
 import { defineConfig, envField } from 'astro/config';
 import preact from '@astrojs/preact';
+import { assertValidHubConfig } from '@barudak-waluh/shared';
+import hubConfig from '../../hub.config.ts';
+
+const validatedConfig = assertValidHubConfig(hubConfig, {
+  environment: env.ENVIRONMENT,
+});
 
 export default defineConfig({
   output: 'static',
@@ -9,7 +16,7 @@ export default defineConfig({
       PUBLIC_SITE_NAME: envField.string({
         context: 'client',
         access: 'public',
-        default: 'Barudak Waluh',
+        default: validatedConfig.site.name,
       }),
     },
   },
