@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
+### Fixed
+- Rename `.github/CODEOWNER` to `.github/CODEOWNERS` so GitHub enforces code owner review on protected paths (`H-33`, `H-50`).
+
 ### Security
 - Override transitive `ws` dependency to patched `8.23.0` (`GHSA-37g9-w4hg-h9qr`) via `pnpm-workspace.yaml`.
 
