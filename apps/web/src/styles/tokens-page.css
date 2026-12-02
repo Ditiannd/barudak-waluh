@@ -1,0 +1,131 @@
+.tokens-page {
+  padding-block: 40px 64px;
+}
+
+.tokens-header {
+  margin-bottom: 32px;
+}
+
+.tokens-header h1 {
+  font-size: var(--text-section);
+}
+
+.tokens-section {
+  padding-block: 32px;
+  border-top: 1px solid var(--ln);
+}
+
+.tokens-section-alt {
+  background-color: var(--alt);
+}
+
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.swatch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.swatch-color {
+  height: 64px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+}
+
+.swatch-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.swatch-name {
+  color: var(--tx);
+  font-weight: 700;
+}
+
+.swatch-hex {
+  color: var(--mu);
+  font-size: 0.875rem;
+}
+
+.swatch-bg {
+  background-color: var(--bg);
+}
+.swatch-alt {
+  background-color: var(--alt);
+}
+.swatch-card-bg {
+  background-color: var(--card);
+}
+.swatch-tx {
+  background-color: var(--tx);
+}
+.swatch-mu {
+  background-color: var(--mu);
+}
+.swatch-ln {
+  background-color: var(--ln);
+}
+.swatch-rd {
+  background-color: var(--rd);
+}
+.swatch-rt {
+  background-color: var(--rt);
+}
+.swatch-dp {
+  background-color: var(--dp);
+}
+.swatch-tn {
+  background-color: var(--tn);
+}
+.swatch-tt {
+  background-color: var(--tt);
+}
+.swatch-bd {
+  background-color: var(--bd);
+}
+.swatch-b2 {
+  background-color: var(--b2);
+}
+.swatch-cb {
+  background-color: var(--cb);
+}
+.swatch-tr {
+  background-color: var(--tr);
+}
+.swatch-gb {
+  background-color: var(--gb);
+}
+.swatch-gt {
+  background-color: var(--gt);
+}
+
+.component-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.input-stack {
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.input-label {
+  color: var(--tx);
+  font-weight: 500;
+}
+
+.band-card {
+  margin-top: 16px;
+}

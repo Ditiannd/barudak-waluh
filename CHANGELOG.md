@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - Override transitive `ws` dependency to patched `8.23.0` (`GHSA-37g9-w4hg-h9qr`) via `pnpm-workspace.yaml`.
 
 ### Added
+- **T-004:** Fixed Dark Red CSS design tokens (`apps/web/src/styles/tokens.css`), self-hosted WOFF2 Latin font subsets (`Bricolage Grotesque` and `DM Sans` in `apps/web/public/fonts/` with `docs/ASSETS.md`), accessible base styles, `/tokens` reference page, strict external stylesheet build (`build.inlineStylesheets: 'never'`), and WCAG 2.2 AA contrast unit tests.
 - **T-003:** Strict Zod configuration schema and module/environment validator in `packages/shared/src/config.ts` (`N1`), Barudak Waluh `hub.config.ts` and `hub.config.example.ts`, build-time validation in `apps/web/astro.config.mjs`, Worker `/api/*` startup boundary validation in `apps/api/src/index.ts`, and unit/integration tests.
 - Install and review 11 allow-listed agent skills in `.agents/skills/` with `.claude/skills` symlinked and `skills-lock.json` pinned (`docs/SKILLS.md`, `H-41`).
 - **T-002:** GitHub Actions CI workflow (`.github/workflows/ci.yml`) with full-SHA pinned actions, least-privilege `contents: read` permissions, `pnpm verify`, `pnpm audit --audit-level high`, 60 KB gzip per-page JS bundle budget checker (`scripts/bundle-budget.mjs`), and non-fork PR preview upload via `wrangler versions upload --preview-alias`.

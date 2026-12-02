@@ -1,0 +1,25 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import '../styles/tokens.css';
+import '../styles/fonts.css';
+import '../styles/base.css';
+
+interface Props {
+  title?: string;
+  lang?: 'id' | 'en';
+}
+
+const { title = PUBLIC_SITE_NAME, lang = 'id' } = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -10,6 +10,9 @@ const validatedConfig = assertValidHubConfig(hubConfig, {
 
 export default defineConfig({
   output: 'static',
+  build: {
+    inlineStylesheets: 'never',
+  },
   integrations: [preact()],
   env: {
     schema: {

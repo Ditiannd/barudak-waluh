@@ -1,0 +1,63 @@
+/* Fixed Dark Red design tokens (docs/DESIGN.md section 11.1, ADR-13). */
+:root {
+  color-scheme: dark;
+
+  /* Surface & text tokens */
+  --bg: #1c0809;
+  --alt: #240c0e;
+  --card: #301216;
+  --tx: #ffefe8;
+  --mu: #d2aea8;
+  --ln: #4a1d22;
+
+  /* Brand & interactive red tokens */
+  --rd: #c81e27;
+  --rt: #ff5a61;
+  --dp: #e03640;
+  --tn: #4a1a20;
+  --tt: #ffc2c6;
+
+  /* Contrast band (Live section & footer) */
+  --bd: #0e0304;
+  --b2: #25090c;
+  --bt: #ffefe8;
+  --bm: #d2aea8;
+
+  /* Neutral, switch & semantic tags */
+  --cb: #3f1a1f;
+  --tr: #5b2a30;
+  --gb: #123d26;
+  --gt: #9be8b8;
+
+  /* Fixed extras */
+  --dot-live: #1f9d55;
+  --banner-outline: #000000;
+  --on-rd: #ffffff;
+  --profile-red: #d7252c;
+  --profile-charcoal: #17110f;
+  --profile-amber: #f2a900;
+  --profile-green: #1f9d55;
+  --on-bright-profile: #17110f;
+
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --text-hero: clamp(2.5rem, 6vw, 5.5rem);
+  --text-section: clamp(2rem, 4vw, 3.5rem);
+  --text-card: clamp(1.375rem, 2vw, 1.875rem);
+  --text-body: clamp(1rem, 1.2vw, 1.125rem);
+
+  /* Shape & layout */
+  --radius-card: 24px;
+  --radius-pill: 99px;
+  --radius-input: 14px;
+  --container-max: 1200px;
+  --container-pad: clamp(16px, 4vw, 32px);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.28);
+  --shadow-lift: 0 18px 40px rgba(0, 0, 0, 0.36);
+
+  /* Motion */
+  --ease-out-expo: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 200ms;
+  --dur-swap: 450ms;
+}

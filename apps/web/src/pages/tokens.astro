@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/tokens-page.css';
+
+const surfaceTokens = [
+  { name: '--bg', hex: '#1C0809', role: 'Latar halaman utama', cls: 'swatch-bg' },
+  { name: '--alt', hex: '#240C0E', role: 'Latar seksi selang-seling', cls: 'swatch-alt' },
+  { name: '--card', hex: '#301216', role: 'Kartu, chip, dan input', cls: 'swatch-card-bg' },
+  { name: '--tx', hex: '#FFEFE8', role: 'Teks utama', cls: 'swatch-tx' },
+  { name: '--mu', hex: '#D2AEA8', role: 'Teks sekunder', cls: 'swatch-mu' },
+  { name: '--ln', hex: '#4A1D22', role: 'Garis dan pembatas', cls: 'swatch-ln' },
+];
+
+const accentTokens = [
+  { name: '--rd', hex: '#C81E27', role: 'Isian tombol dan seksi merah', cls: 'swatch-rd' },
+  { name: '--rt', hex: '#FF5A61', role: 'Teks merah, ikon, dan cincin fokus', cls: 'swatch-rt' },
+  { name: '--dp', hex: '#E03640', role: 'Status hover merah', cls: 'swatch-dp' },
+  { name: '--tn', hex: '#4A1A20', role: 'Latar aksen lembut', cls: 'swatch-tn' },
+  { name: '--tt', hex: '#FFC2C6', role: 'Teks di atas aksen lembut', cls: 'swatch-tt' },
+  { name: '--bd', hex: '#0E0304', role: 'Latar pita gelap', cls: 'swatch-bd' },
+  { name: '--b2', hex: '#25090C', role: 'Kartu di atas pita gelap', cls: 'swatch-b2' },
+  { name: '--cb', hex: '#3F1A1F', role: 'Latar label netral', cls: 'swatch-cb' },
+  { name: '--tr', hex: '#5B2A30', role: 'Jalur sakelar nonaktif', cls: 'swatch-tr' },
+  { name: '--gb', hex: '#123D26', role: 'Latar status berhasil', cls: 'swatch-gb' },
+  { name: '--gt', hex: '#9BE8B8', role: 'Teks status berhasil', cls: 'swatch-gt' },
+];
+---
+
+<BaseLayout title="Token Desain — Barudak Waluh" lang="id">
+  <main class="tokens-page">
+    <div class="container">
+      <header class="tokens-header">
+        <h1>Palet Dark Red</h1>
+        <p>
+          Token warna, tipografi Bricolage Grotesque dan DM Sans, serta komponen dasar untuk
+          antarmuka Barudak Waluh.
+        </p>
+      </header>
+    </div>
+
+    <section class="tokens-section" aria-labelledby="heading-permukaan">
+      <div class="container">
+        <h2 id="heading-permukaan">Permukaan dan Teks</h2>
+        <div class="swatch-grid">
+          {surfaceTokens.map((item) => (
+            <article class="card swatch-card">
+              <div class={`swatch-color ${item.cls}`} aria-hidden="true" />
+              <div class="swatch-meta">
+                <span class="swatch-name">{item.name}</span>
+                <span class="swatch-hex">{item.hex}</span>
+                <span>{item.role}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="tokens-section tokens-section-alt" aria-labelledby="heading-aksen">
+      <div class="container">
+        <h2 id="heading-aksen">Aksen dan Status</h2>
+        <div class="swatch-grid">
+          {accentTokens.map((item) => (
+            <article class="card swatch-card">
+              <div class={`swatch-color ${item.cls}`} aria-hidden="true" />
+              <div class="swatch-meta">
+                <span class="swatch-name">{item.name}</span>
+                <span class="swatch-hex">{item.hex}</span>
+                <span>{item.role}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="tokens-section" aria-labelledby="heading-komponen">
+      <div class="container">
+        <h2 id="heading-komponen">Komponen Dasar</h2>
+        <div class="component-row">
+          <a href="#heading-komponen" class="btn btn-primary">
+            Tombol Utama
+          </a>
+          <a href="#heading-komponen" class="btn btn-secondary">
+            Tombol Sekunder
+          </a>
+          <span class="chip">Label Aksen</span>
+          <span class="chip chip-success">Aktif</span>
+          <span class="chip chip-neutral">Netral</span>
+        </div>
+
+        <div class="input-stack">
+          <label class="input-label" for="kolom-nama">
+            Nama Panggilan
+          </label>
+          <input id="kolom-nama" class="input" type="text" placeholder="Tulis nama di sini" />
+        </div>
+      </div>
+    </section>
+
+    <section class="tokens-section band-dark" aria-labelledby="heading-pita">
+      <div class="container">
+        <h2 id="heading-pita">Pita Kontras Gelap</h2>
+        <article class="card band-card">
+          <h3>Kartu pada Pita Gelap</h3>
+          <p>
+            Permukaan kartu tetap terbaca jelas dengan rasio kontras tinggi di atas latar pita
+            gelap.
+          </p>
+        </article>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
