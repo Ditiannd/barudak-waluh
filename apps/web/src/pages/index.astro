@@ -1,10 +1,28 @@
 ---
 import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import StatusPanel from '../islands/StatusPanel';
+import '../styles/status-panel.css';
 ---
 
-<BaseLayout title={PUBLIC_SITE_NAME} lang="id">
-  <main class="container">
-    <h1>{PUBLIC_SITE_NAME}</h1>
+<BaseLayout title={PUBLIC_SITE_NAME} lang={hubConfig.site.defaultLocale}>
+  <main>
+    <div class="container">
+      <h1>{PUBLIC_SITE_NAME}</h1>
+    </div>
+    {hubConfig.modules.live && (
+      <section id="live" class="band-dark status-band" aria-label="Status langsung server">
+        <div class="container">
+          <StatusPanel
+            client:visible
+            guildId={hubConfig.discord.guildId}
+            inviteUrl={hubConfig.discord.inviteUrl}
+            hiddenMembers={hubConfig.discord.hiddenMembers}
+            locale={hubConfig.site.defaultLocale}
+          />
+        </div>
+      </section>
+    )}
   </main>
 </BaseLayout>
