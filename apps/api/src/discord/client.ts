@@ -1,6 +1,17 @@
-import type { ErrorCode } from '@barudak-waluh/shared';
+import { z, type ErrorCode } from '@barudak-waluh/shared';
 
 const DISCORD_API_BASE = 'https://discord.com/api/v10';
+const DISCORD_WEBHOOK_HOSTS = new Set([
+  'discord.com',
+  'discordapp.com',
+  'canary.discord.com',
+  'ptb.discord.com',
+]);
+const DISCORD_WEBHOOK_PATH_RE =
+  /^\/api(?:\/v\d+)?\/webhooks\/(\d{17,20})\/([A-Za-z0-9_-]{10,200})$/;
+const DiscordWebhookMessageResponseSchema = z.object({
+  id: z.string().regex(/^\d{17,20}$/),
+});
 const DEFAULT_USER_AGENT_URL = 'https://barudakwaluh.netlify.app';
 const DEFAULT_APP_VERSION = '0.1.0';
 const DEFAULT_TIMEOUT_MS = 5_000;
@@ -359,4 +370,83 @@ export async function discordFetch<T>(
     status: 502,
     code: 'UPSTREAM_ERROR',
   });
+}
+
+/** Validates an official Discord webhook URL and extracts its safe API v10 path. */
+export function parseDiscordWebhookPath(webhookUrl: string): string | null {
+  const trimmed = webhookUrl.trim();
+  if (trimmed.includes('..') || trimmed.includes('\\')) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol !== 'https:' ||
+      !DISCORD_WEBHOOK_HOSTS.has(parsed.hostname) ||
+      parsed.search.length > 0 ||
+      parsed.hash.length > 0
+    ) {
+      return null;
+    }
+    const match = DISCORD_WEBHOOK_PATH_RE.exec(parsed.pathname);
+    if (!match) {
+      return null;
+    }
+    return `/webhooks/${match[1]}/${match[2]}`;
+  } catch {
+    return null;
+  }
+}
+
+export interface PostDiscordWebhookOptions {
+  webhookUrl: string;
+  payload: Record<string, unknown>;
+  userAgentUrl?: string | undefined;
+  appVersion?: string | undefined;
+  timeoutMs?: number | undefined;
+  maxRetries?: number | undefined;
+  budget?: RequestBudget | undefined;
+  fetchFn?: typeof fetch | undefined;
+  sleepFn?: ((ms: number) => Promise<void>) | undefined;
+  randomFn?: (() => number) | undefined;
+}
+
+/**
+ * Posts a payload to an official Discord webhook via discordFetch() (AGENTS.md R7 & R8).
+ * Forces allowed_mentions: { parse: [] } and never exposes the webhook URL in errors.
+ */
+export async function postDiscordWebhook(
+  options: PostDiscordWebhookOptions,
+): Promise<{ messageId: string }> {
+  const webhookPath = parseDiscordWebhookPath(options.webhookUrl);
+  if (!webhookPath) {
+    throw new DiscordApiError({
+      message: 'Configured Discord webhook URL is invalid',
+      status: 503,
+      code: 'UNAVAILABLE',
+    });
+  }
+
+  const safeBody: Record<string, unknown> = {
+    ...options.payload,
+    allowed_mentions: { parse: [] },
+  };
+
+  const result = await discordFetch({
+    path: `${webhookPath}?wait=true`,
+    method: 'POST',
+    auth: 'none',
+    body: safeBody,
+    schema: DiscordWebhookMessageResponseSchema,
+    userAgentUrl: options.userAgentUrl,
+    appVersion: options.appVersion,
+    timeoutMs: options.timeoutMs,
+    maxRetries: options.maxRetries,
+    budget: options.budget,
+    fetchFn: options.fetchFn,
+    sleepFn: options.sleepFn,
+    randomFn: options.randomFn,
+  });
+
+  return { messageId: result.data.id };
 }
