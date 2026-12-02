@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
+### Security
+- Override transitive `ws` dependency to patched `8.23.0` (`GHSA-37g9-w4hg-h9qr`) via `pnpm-workspace.yaml`.
+
 ### Added
 - **T-002:** GitHub Actions CI workflow (`.github/workflows/ci.yml`) with full-SHA pinned actions, least-privilege `contents: read` permissions, `pnpm verify`, `pnpm audit --audit-level high`, 60 KB gzip per-page JS bundle budget checker (`scripts/bundle-budget.mjs`), and non-fork PR preview upload via `wrangler versions upload --preview-alias`.
 - **T-001:** Monorepo scaffold (`apps/web` Astro static + Preact, `apps/api` Hono Worker with static assets, `packages/shared` Zod contracts), strict TypeScript config, ESLint, Prettier, Vitest unit + Cloudflare Worker integration tests, secret scan script, and workspace commands (`pnpm dev`, `pnpm verify`, `pnpm test`, `pnpm e2e`, `pnpm build`, `pnpm db:migrate:local`, `pnpm db:migrate:remote`, `pnpm deploy:preview`).
