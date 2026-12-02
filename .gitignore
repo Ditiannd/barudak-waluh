@@ -5,10 +5,14 @@ dist/
 coverage/
 /skills/
 .dev.vars
+.dev.vars.*
 .env
 .env.*
 !.env.example
 !.dev.vars.example
+*.pem
+*.key
+*.p12
 *.tsbuildinfo
 playwright-report/
 test-results/

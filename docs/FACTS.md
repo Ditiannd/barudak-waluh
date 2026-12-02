@@ -42,7 +42,7 @@ Researched in November 2026. Confidence: **Official** (Discord or platform docum
 | 36 | RFC 9207 defines the `iss` authorization response parameter as a defence against mix-up attacks | Official (IETF) | rfc-editor.org/rfc/rfc9207 |
 | 37 | The `__Host-` cookie prefix requires Secure, Path=/ and no Domain attribute | Official | RFC 6265bis |
 | 38 | Cloudflare Worker secrets are encrypted and cannot be read back after being set | Unverified | Cloudflare Workers docs, Secrets |
-| 39 | GitHub push protection and secret scanning on private repositories may need a paid plan. gitleaks is an open-source free alternative | Unverified | GitHub docs, gitleaks repository |
+| 39 | GitHub push protection and secret scanning on private repositories require a paid plan. Core `gitleaks` CLI (`gitleaks/gitleaks`) is open-source MIT and free on public/private repos, whereas `gitleaks-action` uses commercial licensing for multi-repo organizations. Our repo uses `.gitleaks.toml` + `.githooks/pre-commit` + zero-dependency 4-point `scripts/secret-scan.mjs` (staged, CI diff, weekly history, `dist/`) (verified 2 Dec 2026) | Official | github.com/gitleaks/gitleaks and `.gitleaks.toml` |
 | 40 | Cloudflare D1 Time Travel (point-in-time restore): availability and retention on the free plan | Unverified | Cloudflare D1 docs |
 | 41 | Discord has a server setting that requires two-factor authentication for moderation actions | Unverified | Server Settings in Discord |
 | 42 | Cloudflare provides encryption at rest for D1 and R2 | Unverified | Cloudflare D1 and R2 docs |
