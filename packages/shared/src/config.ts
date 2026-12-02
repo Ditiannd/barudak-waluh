@@ -18,10 +18,17 @@ export const ModuleKeySchema = z.enum([
 export type ModuleKey = z.infer<typeof ModuleKeySchema>;
 
 const UNRESOLVED_SENTINEL = ['TO', 'DO'].join('');
-const BRACKET_PLACEHOLDER_RE = /^\[[A-Z0-9 _-]{2,}\]$/;
+const BRACKET_PLACEHOLDER_RE = /\[[A-Z][A-Z0-9 _-]{2,}\]/;
 const SNOWFLAKE_RE = /^\d{17,20}$/;
 const ALL_ZERO_SNOWFLAKE_RE = /^0+$/;
 const WEBHOOK_BINDING_RE = /^WEBHOOK_[A-Z0-9_]+$/;
+const DISCORD_WEBHOOK_HOSTS = new Set([
+  'discord.com',
+  'discordapp.com',
+  'canary.discord.com',
+  'ptb.discord.com',
+]);
+const DISCORD_WEBHOOK_PATH_RE = /^\/api\/webhooks\/\d{17,20}\/[A-Za-z0-9_-]+$/;
 
 function isUnresolvedSentinel(value: string): boolean {
   return value.trim().toUpperCase() === UNRESOLVED_SENTINEL;
@@ -354,6 +361,9 @@ function collectContextualConfigIssues(config: HubConfig, environment: Environme
   }
 
   if (environment === 'production') {
+    if (!isHttpsUrl(config.site.url)) {
+      pushUnique('site.url', 'site.url must use https:// in production');
+    }
     for (const unresolvedPath of collectUnresolvedPaths(config)) {
       pushUnique(unresolvedPath, 'Unresolved or placeholder value is not allowed in production');
     }
@@ -492,6 +502,19 @@ function collectProductionEnvIssues(
   }
 }
 
+function isDiscordWebhookUrl(value: string): boolean {
+  try {
+    const parsed = new URL(value);
+    return (
+      parsed.protocol === 'https:' &&
+      DISCORD_WEBHOOK_HOSTS.has(parsed.hostname) &&
+      DISCORD_WEBHOOK_PATH_RE.test(parsed.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function collectWebhookUrlIssues(
   rawEnv: Record<string, unknown>,
   config: HubConfig,
@@ -502,10 +525,10 @@ function collectWebhookUrlIssues(
       continue;
     }
     const webhookUrl = getNonEmptyString(rawEnv, bindingName);
-    if (webhookUrl && !isHttpsUrl(webhookUrl)) {
+    if (webhookUrl && !isDiscordWebhookUrl(webhookUrl)) {
       issues.push({
         path: bindingName,
-        message: `${bindingName} must be a valid https:// webhook URL`,
+        message: `${bindingName} must be a valid official Discord https:// webhook URL`,
       });
     }
   }
