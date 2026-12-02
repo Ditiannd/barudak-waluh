@@ -10,7 +10,7 @@
     "format": "prettier --write .",
     "typecheck": "node scripts/run-with-env.mjs pnpm -r typecheck && tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "e2e": "node scripts/e2e-check.mjs",
+    "e2e": "playwright test",
     "build": "node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/shared build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/web build && node scripts/run-with-env.mjs pnpm --filter @barudak-waluh/api build",
     "secret-scan": "node scripts/secret-scan.mjs",
     "budget": "node scripts/bundle-budget.mjs",
@@ -20,10 +20,12 @@
     "deploy:preview": "pnpm build && node scripts/run-with-env.mjs wrangler versions upload"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
     "@barudak-waluh/shared": "workspace:*",
     "@cloudflare/vitest-plugin": "1.8.3",
     "@cloudflare/workers-types": "5.20261117.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
     "concurrently": "10.0.7",
     "eslint": "10.15.0",
