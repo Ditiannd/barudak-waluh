@@ -109,6 +109,10 @@ jobs:
         if: steps.creds.outputs.enabled == 'true'
         run: pnpm build
 
+      - name: Run pre-deploy no-demo guard
+        if: steps.creds.outputs.enabled == 'true'
+        run: pnpm no-demo
+
       - name: Upload Cloudflare Worker preview version
         if: steps.creds.outputs.enabled == 'true'
         id: deploy

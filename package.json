@@ -19,13 +19,14 @@
     "sbom:generate": "node scripts/generate-sbom.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "budget": "node scripts/bundle-budget.mjs",
+    "no-demo": "node scripts/no-demo-check.mjs",
     "db:check-migrations": "node scripts/check-migrations.mjs",
-    "verify": "pnpm lint && pnpm typecheck && pnpm db:check-migrations && pnpm test && pnpm build && pnpm budget && pnpm secret-scan",
+    "verify": "pnpm lint && pnpm typecheck && pnpm db:check-migrations && pnpm test && pnpm build && pnpm budget && pnpm secret-scan && pnpm no-demo",
     "db:migrate:local": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --remote",
     "db:export:local": "node scripts/run-with-env.mjs wrangler d1 export DB --local --output=backup-local.sql",
     "db:export:remote": "node scripts/run-with-env.mjs wrangler d1 export DB --remote --output=backup-remote.sql",
-    "deploy:preview": "pnpm build && node scripts/run-with-env.mjs wrangler versions upload"
+    "deploy:preview": "pnpm build && pnpm no-demo && node scripts/run-with-env.mjs wrangler versions upload"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
