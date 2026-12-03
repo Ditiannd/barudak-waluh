@@ -134,6 +134,13 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflowEn).toBe(false);
 
+    // Wait for coordinated hero entrance animations to finish before contrast audit.
+    await page.waitForFunction(() => {
+      const el =
+        document.querySelector('.hero-status-link') ?? document.querySelector('.hero-actions');
+      return !el || Number(getComputedStyle(el).opacity) === 1;
+    });
+
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
