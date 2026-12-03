@@ -13,13 +13,46 @@ async function mockPublicApis(page: Page): Promise<void> {
         name: 'Synthetic Guild',
         instant_invite: 'https://discord.gg/Synthetic1',
         presence_count: 1,
-        channels: [{ id: '100000000000000010', name: 'WALUH', position: 0 }],
-        members: [{ id: '100000000000000101', username: 'member_one', status: 'online' }],
+        channels: [
+          { id: '100000000000000010', name: 'WALUH', position: 0 },
+          { id: '100000000000000011', name: 'Join to Create', position: 1 },
+        ],
+        members: [
+          {
+            id: '100000000000000101',
+            username: 'member_one',
+            status: 'online',
+            channel_id: '100000000000000010',
+            game: { name: 'VALORANT' },
+          },
+        ],
       }),
     });
   });
   await page.route('https://discord.com/api/v10/applications/detectable', async (route) => {
     await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+  await page.route('**/api/events', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        events: [
+          {
+            id: '100000000000000501',
+            name: 'Mabar Malam Minggu',
+            description: 'Nongkrong bareng di voice.',
+            scheduledStartTime: '2026-12-06T13:00:00.000Z',
+            scheduledEndTime: null,
+            status: 'scheduled',
+            location: 'Voice WALUH',
+            userCount: 4,
+          },
+        ],
+        updatedAt: '2026-12-03T04:00:00.000Z',
+        stale: false,
+      }),
+    });
   });
 }
 
@@ -152,5 +185,41 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     await allChip.click();
     await expect(allChip).toHaveAttribute('aria-pressed', 'true');
     await expect(cards).toHaveCount(6);
+  });
+
+  test('switches Live tabs (Voice, Game, Event, Jam ramai) with live data and keyboard navigation (TB-003 / BW-03)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockPublicApis(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const voicePanel = page.locator('#live-panel-voice');
+    await expect(voicePanel).toBeVisible();
+    await expect(voicePanel).toContainText('Ramai');
+    await expect(voicePanel).toContainText('Buka');
+    await expect(voicePanel.locator('.eq-bars')).toHaveCount(1);
+
+    const gameTab = page.locator('#live-tab-game');
+    await gameTab.click();
+    await expect(gameTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#live-panel-game')).toContainText('VALORANT');
+    await expect(page.locator('#live-panel-game')).toContainText('1 pemain sekarang');
+
+    await gameTab.press('ArrowRight');
+    await expect(page.locator('#live-tab-event')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#live-panel-event')).toContainText('Mabar Malam Minggu');
+    await expect(page.locator('#live-panel-event')).toContainText('Segera');
+
+    await page.locator('#live-tab-hours').click();
+    await expect(page.locator('#live-panel-hours')).toContainText(
+      'Data belum cukup untuk menampilkan jam ramai.',
+    );
+
+    const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    const blocking = axe.violations.filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    );
+    expect(blocking).toEqual([]);
   });
 });

@@ -72,8 +72,8 @@
 }
 
 .inside-chip.is-active:hover {
-  background-color: var(--dp);
-  border-color: var(--dp);
+  background-color: var(--rd);
+  border-color: var(--rt);
 }
 
 .inside-grid {
