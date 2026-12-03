@@ -23,6 +23,7 @@ import {
 } from './routes/guest-chat';
 import { handleShortLinkRedirect } from './routes/short-links';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
+import { runScheduledTick } from './scheduler/tick';
 
 export interface WorkerBindings {
   ASSETS?: Fetcher;
@@ -383,4 +384,21 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
 
 const app = createApp();
 
-export default app;
+export default {
+  fetch: app.fetch,
+  async scheduled(
+    controller: ScheduledController,
+    env: WorkerBindings,
+    ctx: ExecutionContext,
+  ): Promise<void> {
+    ctx.waitUntil(
+      runScheduledTick({
+        scheduledTimeMs: controller.scheduledTime,
+        config: hubConfig,
+        env: (env ?? {}) as Record<string, unknown>,
+        db: env?.DB,
+        appVersion: APP_VERSION,
+      }),
+    );
+  },
+};
