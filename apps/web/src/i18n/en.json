@@ -154,8 +154,11 @@
 
   "join.heading": "Ready to join? The door is open.",
   "join.body": "Just a Discord account. Short links to share.",
+  "join.inviteLabel": "Discord invite link",
   "join.copy": "Copy",
   "join.copied": "Copied",
+  "join.copiedStatus": "Invite link copied to clipboard.",
+  "join.copyFailed": "Could not copy automatically. Please copy the link manually.",
   "join.cta": "Join Discord",
 
   "footer.rules": "Rules",

@@ -154,8 +154,11 @@
 
   "join.heading": "Siap masuk? Pintunya terbuka.",
   "join.body": "Cukup akun Discord. Link pendek buat dibagikan.",
+  "join.inviteLabel": "Tautan undangan Discord",
   "join.copy": "Salin",
   "join.copied": "Tersalin",
+  "join.copiedStatus": "Tautan undangan tersalin ke clipboard.",
+  "join.copyFailed": "Tidak bisa menyalin otomatis. Salin tautan secara manual.",
   "join.cta": "Join Discord",
 
   "footer.rules": "Aturan",

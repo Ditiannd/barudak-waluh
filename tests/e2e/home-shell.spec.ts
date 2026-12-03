@@ -261,4 +261,67 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(blocking).toEqual([]);
   });
+
+  test('Join section copies Discord invite link and passes WCAG 2.2 AA on desktop and mobile (TB-008)', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const store: { lastCopied: string | null } = { lastCopied: null };
+      (window as unknown as { __copiedInvite?: typeof store }).__copiedInvite = store;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            store.lastCopied = text;
+          },
+        },
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const joinSection = page.locator('#join');
+    await expect(joinSection).toBeVisible();
+    await expect(joinSection.locator('.join-heading')).toContainText('Siap masuk?');
+
+    const inviteUrl = (await joinSection.locator('.join-invite-url').innerText()).trim();
+    expect(inviteUrl).toMatch(/^https:\/\/discord\.gg\//);
+
+    const copyBtn = joinSection.locator('.join-copy-btn');
+    await expect(copyBtn).toHaveText('Salin');
+    await copyBtn.click();
+    await expect(copyBtn).toHaveText('Tersalin');
+    await expect(copyBtn).toHaveClass(/is-copied/);
+
+    const copiedText = await page.evaluate(
+      () =>
+        (window as unknown as { __copiedInvite?: { lastCopied: string | null } }).__copiedInvite
+          ?.lastCopied ?? null,
+    );
+    expect(copiedText).toBe(inviteUrl);
+
+    const cta = joinSection.locator('.join-cta-btn');
+    await expect(cta).toHaveAttribute('href', inviteUrl);
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/en', { waitUntil: 'networkidle' });
+    const enJoin = page.locator('#join');
+    await expect(enJoin.locator('.join-heading')).toContainText('Ready to join?');
+    const enCopyBtn = enJoin.locator('.join-copy-btn');
+    await expect(enCopyBtn).toHaveText('Copy');
+    await enCopyBtn.click();
+    await expect(enCopyBtn).toHaveText('Copied');
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(hasOverflow).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    const blocking = axe.violations.filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    );
+    expect(blocking).toEqual([]);
+  });
 });
