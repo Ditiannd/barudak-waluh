@@ -1,0 +1,221 @@
+/* Isi server cards and category filter (TB-002 / BW-02) using Dark Red tokens only. */
+
+.inside-section {
+  background-color: var(--alt);
+  padding-block: clamp(56px, 7vw, 96px);
+}
+
+.inside-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.inside-header {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.inside-heading {
+  margin: 0 0 8px;
+  font-size: var(--text-section);
+  color: var(--tx);
+}
+
+.inside-helper {
+  margin: 0;
+  color: var(--mu);
+  font-size: var(--text-body);
+}
+
+.inside-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inside-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--ln);
+  background-color: var(--card);
+  color: var(--tx);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    translate var(--dur-fast) var(--ease-out-expo),
+    scale var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.inside-chip:hover {
+  translate: 0 -2px;
+  border-color: var(--rt);
+}
+
+.inside-chip:active {
+  scale: 0.97;
+}
+
+.inside-chip.is-active {
+  background-color: var(--rd);
+  border-color: var(--rd);
+  color: var(--on-rd);
+}
+
+.inside-chip.is-active:hover {
+  background-color: var(--dp);
+  border-color: var(--dp);
+}
+
+.inside-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* Swap animation alternating identical keyframes per docs/DESIGN.md §12 */
+.inside-swap-a {
+  animation: sa var(--dur-swap) var(--ease-out-expo) both;
+}
+
+.inside-swap-b {
+  animation: sb var(--dur-swap) var(--ease-out-expo) both;
+}
+
+.inside-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.inside-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inside-card-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.inside-card-arrow {
+  width: 18px;
+  height: 18px;
+  color: var(--rt);
+  opacity: 0.55;
+  transition:
+    translate var(--dur-fast) var(--ease-out-expo),
+    opacity var(--dur-fast) var(--ease-out-expo);
+}
+
+.inside-card:hover .inside-card-arrow {
+  translate: 4px 0;
+  opacity: 1;
+}
+
+.inside-card-title {
+  margin: 0;
+  font-size: var(--text-card);
+  color: var(--tx);
+}
+
+.inside-card-body {
+  margin: 0;
+  color: var(--mu);
+  font-size: 0.96875rem;
+  flex-grow: 1;
+}
+
+.inside-channel-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.inside-channel-pill {
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--cb);
+  color: var(--tx);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.inside-empty {
+  padding: 28px 24px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--ln);
+  background-color: var(--card);
+}
+
+.inside-empty p {
+  margin: 0;
+  color: var(--mu);
+}
+
+@keyframes sa {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sb {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 680px) {
+  .inside-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .inside-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inside-swap-a,
+  .inside-swap-b {
+    animation: none;
+  }
+
+  .inside-chip:hover,
+  .inside-chip:active,
+  .inside-card:hover .inside-card-arrow {
+    translate: none;
+    scale: none;
+  }
+}
