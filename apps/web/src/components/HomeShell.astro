@@ -6,11 +6,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import TeamSection from './TeamSection.astro';
 import FaqAccordion from '../islands/FaqAccordion';
 import GuestChat from '../islands/GuestChat';
+import JoinSection from '../islands/JoinSection';
 import ServerSpaces from '../islands/ServerSpaces';
 import StatusPanel from '../islands/StatusPanel';
 import { getConsentedTeamMembers } from '../lib/team-faq';
 import '../styles/home.css';
 import '../styles/guest-chat.css';
+import '../styles/join-section.css';
 import '../styles/server-spaces.css';
 import '../styles/status-panel.css';
 import '../styles/team-faq.css';
@@ -256,6 +258,12 @@ const footerLinks = [
       <div class="container">
         <h2 class="faq-heading">{t('faq.heading')}</h2>
         <FaqAccordion client:idle locale={locale} />
+      </div>
+    </section>
+
+    <section id="join" class="join-section" aria-label={t('join.heading')}>
+      <div class="container">
+        <JoinSection client:idle inviteUrl={inviteUrl} locale={locale} />
       </div>
     </section>
   </main>
