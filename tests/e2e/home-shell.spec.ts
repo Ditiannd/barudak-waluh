@@ -3,6 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/** Waits for hero entrance and revealed scroll sections to reach opacity: 1 before axe contrast checks. */
+async function waitForMotionSettled(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const heroEls = Array.from(document.querySelectorAll('.hero-copy > *'));
+    const revealedEls = Array.from(document.querySelectorAll('[data-reveal].is-revealed'));
+    return [...heroEls, ...revealedEls].every((el) => Number(getComputedStyle(el).opacity) === 1);
+  });
+}
+
 async function mockPublicApis(page: Page): Promise<void> {
   await page.route('https://discord.com/api/guilds/*/widget.json', async (route) => {
     await route.fulfill({
@@ -134,13 +143,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflowEn).toBe(false);
 
-    // Wait for coordinated hero entrance animations to finish before contrast audit.
-    await page.waitForFunction(() => {
-      const el =
-        document.querySelector('.hero-status-link') ?? document.querySelector('.hero-actions');
-      return !el || Number(getComputedStyle(el).opacity) === 1;
-    });
-
+    await waitForMotionSettled(page);
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
@@ -262,6 +265,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflow).toBe(false);
 
+    await waitForMotionSettled(page);
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
@@ -325,6 +329,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflow).toBe(false);
 
+    await waitForMotionSettled(page);
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
