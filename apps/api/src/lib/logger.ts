@@ -3,7 +3,12 @@ import { redactSensitiveText } from '../discord/client';
 export type LogLevel = 'info' | 'warn' | 'error';
 
 const SENSITIVE_KEY_RE =
-  /(?:authorization|cookie|token|secret|password|webhook|pepper|messagecontent|content|body)/i;
+  /(?:authorization|cookie|token|secret|password|webhook|pepper|messagecontent|content|body|email|^ip$|ipaddress|remoteip)/i;
+
+/** Recursively redacts sensitive keys, Discord tokens, and webhook URLs from structured objects. */
+export function sanitizeStructuredFields(fields: Record<string, unknown>): Record<string, unknown> {
+  return sanitizeValue(fields) as Record<string, unknown>;
+}
 
 function sanitizeValue(value: unknown, depth = 0): unknown {
   if (depth > 4) {
