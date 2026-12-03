@@ -1,0 +1,79 @@
+/* Coordinated hero entrance and progressive scroll reveals (TB-030, docs/DESIGN.md §12). */
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-copy .hero-badge {
+  animation: hero-fade-up 560ms var(--ease-out-expo) 0ms both;
+}
+
+.hero-copy .hero-headline {
+  animation: hero-fade-up 620ms var(--ease-out-expo) 80ms both;
+}
+
+.hero-copy .hero-pitch {
+  animation: hero-fade-up 620ms var(--ease-out-expo) 160ms both;
+}
+
+.hero-copy .hero-actions {
+  animation: hero-fade-up 620ms var(--ease-out-expo) 240ms both;
+}
+
+.hero-copy .hero-status-link {
+  animation: hero-fade-up 620ms var(--ease-out-expo) 320ms both;
+}
+
+/*
+ * Scroll reveals are strictly progressive: hidden start states apply ONLY after
+ * motion.ts adds `rvon` to `document.body`, so all content stays visible with JS off.
+ * Never apply `data-reveal` to dynamically created elements (tab panels, list items).
+ */
+body.rvon [data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+body.rvon [data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 600ms var(--ease-out-expo),
+    transform 600ms var(--ease-out-expo);
+}
+
+body.rvon [data-reveal-stagger] > :nth-child(2) {
+  transition-delay: 70ms;
+}
+
+body.rvon [data-reveal-stagger] > :nth-child(3) {
+  transition-delay: 140ms;
+}
+
+body.rvon [data-reveal-stagger] > :nth-child(4) {
+  transition-delay: 210ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy .hero-badge,
+  .hero-copy .hero-headline,
+  .hero-copy .hero-pitch,
+  .hero-copy .hero-actions,
+  .hero-copy .hero-status-link {
+    animation: none;
+  }
+
+  body.rvon [data-reveal],
+  body.rvon [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
