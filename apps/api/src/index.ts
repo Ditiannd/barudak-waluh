@@ -8,6 +8,13 @@ import {
   type HubConfig,
 } from '@barudak-waluh/shared';
 import hubConfig from '../../../hub.config';
+import {
+  handleAuthCallback,
+  handleAuthLogin,
+  handleAuthLogout,
+  handleAuthLogoutAll,
+  handleGetMe,
+} from './auth/oauth';
 import { sendStaffAlert } from './lib/alerts';
 import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { isReadOnlyMode } from './lib/kill-switch';
@@ -362,6 +369,84 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       },
     };
     return c.json(payload, 404, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/auth/login', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    return handleAuthLogin({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+  });
+
+  app.get('/auth/callback', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    return handleAuthCallback({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+  });
+
+  app.post('/auth/logout', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    return handleAuthLogout({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+  });
+
+  app.post('/auth/logout-all', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    return handleAuthLogoutAll({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+  });
+
+  app.get('/api/me', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetMe({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
   });
 
   app.all('/api/*', (c) => {

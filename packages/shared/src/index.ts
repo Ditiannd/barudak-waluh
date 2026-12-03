@@ -28,6 +28,32 @@ export {
   type ValidatedWorkerEnv,
 } from './config';
 
+export {
+  ALLOWED_RETURN_PATHS,
+  AuthMeResponseSchema,
+  AuthMeUserSchema,
+  AuthRoleSchema,
+  DEFAULT_RETURN_PATH,
+  DISCORD_OAUTH_AUTHORIZE_URL,
+  DISCORD_OAUTH_ISSUER,
+  DISCORD_OAUTH_MINIMAL_SCOPES,
+  DiscordGuildMemberMeSchema,
+  DiscordOAuthUserSchema,
+  DiscordTokenResponseSchema,
+  FRESH_LOGIN_MAX_AGE_SECONDS,
+  OAUTH_STATE_TTL_SECONDS,
+  SESSION_LIFETIMES_SECONDS,
+  buildDiscordUserAvatarUrl,
+  resolveMemberRole,
+  resolveSafeReturnPath,
+  type AuthMeResponse,
+  type AuthMeUser,
+  type AuthRole,
+  type DiscordGuildMemberMe,
+  type DiscordOAuthUser,
+  type DiscordTokenResponse,
+} from './auth';
+
 export { BASE_CSP, buildCspHeader, type BuildCspOptions } from './csp';
 
 export {
