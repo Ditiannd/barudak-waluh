@@ -21,6 +21,7 @@ import {
   handleCreateGuestSession,
   handlePostGuestMessage,
 } from './routes/guest-chat';
+import { handleShortLinkRedirect } from './routes/short-links';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 
 export interface WorkerBindings {
@@ -304,6 +305,44 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     return c.json(result, 202, {
       'Cache-Control': 'no-store',
     });
+  });
+
+  app.get('/join', async (c) =>
+    handleShortLinkRedirect({
+      config: activeHubConfig,
+      db: c.env?.DB,
+      nowSeconds: options.nowSeconds,
+      requestId: c.req.header('cf-ray') ?? undefined,
+    }),
+  );
+
+  app.get('/join/', async (c) =>
+    handleShortLinkRedirect({
+      config: activeHubConfig,
+      db: c.env?.DB,
+      nowSeconds: options.nowSeconds,
+      requestId: c.req.header('cf-ray') ?? undefined,
+    }),
+  );
+
+  app.get('/join/:source', async (c) =>
+    handleShortLinkRedirect({
+      rawSource: c.req.param('source'),
+      config: activeHubConfig,
+      db: c.env?.DB,
+      nowSeconds: options.nowSeconds,
+      requestId: c.req.header('cf-ray') ?? undefined,
+    }),
+  );
+
+  app.all('/join/*', (c) => {
+    const payload: ApiError = {
+      error: {
+        code: 'NOT_FOUND',
+        message: 'Short link not found',
+      },
+    };
+    return c.json(payload, 404, { 'Cache-Control': 'no-store' });
   });
 
   app.all('/api/*', (c) => {
