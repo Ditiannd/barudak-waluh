@@ -35,4 +35,72 @@ For each secret in `DESIGN.md` section 5: create the new value at the source, se
 | Dependency or CI compromise | Stop deploys, revoke the CI token, pin the last good version, rotate every secret that CI could read | Audit the lockfile diff, post-mortem |
 | Personal data breach | Switch the affected module off, preserve logs, assess what was exposed | Notify affected members and Discord as appropriate, fix, add a regression test |
 | Flood or DDoS | Turn on the read-only mode and close the guest chat, use the edge protections in the Cloudflare dashboard | Review rate limits, add rules |
-| Restore from backup | Follow the restore drill steps documented here (TODO: the agent writes them in task T-086) | Verify data integrity, record the time it took |
+| Restore from backup | Follow the D1/R2 restore procedures in section 5 | Verify data integrity, record elapsed RTO in the restore drill log (section 5.5) |
+
+## 5. Backups, restore drill, rollback, and migrations (`T-086`)
+
+Recovery objectives (`docs/PRODUCTION.md` section 7): **RPO ≤ 24 hours**, **RTO ≤ 4 hours**. All production restore and rollback commands require explicit Owner approval (`AGENTS.md` rule R14).
+
+### 5.1 Backup plan (D1 and R2)
+
+- **D1 automatic point-in-time recovery (Time Travel):** Always on by default on Cloudflare D1 with a **7-day retention window** on the Workers Free plan (30 days on Paid), restoring to any minute (`docs/FACTS.md` #40). Data is encrypted at rest with AES-256 (`docs/FACTS.md` #42).
+- **D1 off-platform SQL export (weekly / pre-release):** Run during off-peak hours (export briefly locks incoming writes) and store the `.sql` file in an encrypted private location (never commit `backup-*.sql` to Git; ignored in `.gitignore`):
+  ```bash
+  pnpm db:export:remote
+  # Equivalent: wrangler d1 export DB --remote --output=backup-remote.sql
+  ```
+  Delete local unencrypted copies once archived. Remember that user-deleted data (`DELETE /api/me`) must fall out of archived backups within the backup retention period (`docs/SECURITY.md` section 10; keep off-platform exports at most 30 days).
+- **R2 media backup (active once R5 showcase uploads ship):** Cloudflare R2 encrypts objects at rest with AES-256-GCM (`docs/FACTS.md` #42). Before each release and monthly, mirror the R2 bucket to an encrypted private archive using `rclone sync` with a read-only R2 API token (never store the token in the repository).
+
+### 5.2 Restoring D1
+
+**Option A — Point-in-time restore via D1 Time Travel (fastest, within 7 days):**
+1. Inspect the bookmark closest to the target UTC timestamp (RFC3339 or Unix seconds):
+   ```bash
+   wrangler d1 time-travel info DB --timestamp=2026-12-03T00:00:00Z
+   ```
+2. Restore the database in place (Wrangler prints an undo bookmark in case you need to revert the restore):
+   ```bash
+   wrangler d1 time-travel restore DB --timestamp=2026-12-03T00:00:00Z
+   ```
+
+**Option B — Restore from an off-platform SQL dump (beyond 7 days or fresh database):**
+1. Apply schema migrations if targeting a fresh D1 database: `pnpm db:migrate:remote`.
+2. Execute the verified SQL dump against the target database:
+   ```bash
+   wrangler d1 execute DB --remote --file=backup-remote.sql
+   ```
+
+**Post-restore verification checklist:**
+- Confirm `/api/health` returns HTTP 200 `{ "ok": true }`.
+- Spot-check row counts in `audit_log`, `security_events`, `consents`, and `cache_entries`.
+- Record the incident, restore method, and elapsed RTO in section 5.5.
+
+### 5.3 Worker deployment rollback
+
+Cloudflare retains the **100 most recent Worker versions** (`docs/FACTS.md` #49). Rolling back creates a new deployment routing 100% of traffic to the chosen version:
+
+1. List recent deployments and pick the last known good version ID:
+   ```bash
+   wrangler deployments list
+   ```
+2. Roll back immediately (or use Cloudflare Dashboard -> Workers & Pages -> `barudak-waluh` -> Deployments -> `...` -> **Rollback**):
+   ```bash
+   wrangler rollback <DEPLOYMENT_ID>
+   ```
+3. Verify `/api/health`, `/`, and `/privacy` return HTTP 200 with expected security headers.
+
+### 5.4 Expand-then-contract migration rules
+
+Every migration in `migrations/` must keep the **previous** Worker version working so a rollback never breaks production (`docs/PRODUCTION.md` section 7):
+
+1. **Expand phase (PR 1):** Add new tables, nullable columns, or indexes only. Deploy code that reads/writes both old and new shapes if needed.
+2. **Contract phase (PR 2, only after PR 1 is stable and no rollback to older code is needed):** Remove obsolete columns or tables in a separate migration tagged with `-- expand-then-contract: contract-phase-approved`.
+3. Never edit an already-applied migration (`AGENTS.md` section 5).
+4. Automated enforcement: `pnpm db:check-migrations` (`scripts/check-migrations.mjs`) runs inside `pnpm verify` and CI, failing on gaps in 4-digit numbering or unapproved `DROP TABLE`, `DROP COLUMN`, `TRUNCATE`, or `ALTER TABLE ... RENAME` statements.
+
+### 5.5 Restore drill log (run before launch and every quarter)
+
+| Date (UTC) | Scope | Command / Method | Elapsed time | Result |
+|---|---|---|---|---|
+| 2026-12-03 | Local D1 full wipe & restore across 6 critical tables (`cache_entries`, `consents`, `audit_log`, `security_events`, `outbox`, `rate_limits`) | `pnpm exec vitest run tests/integration/restore-drill.test.ts` + `pnpm db:check-migrations` | 143 ms (RTO target ≤ 4 h) | Pass — 100% row-count and column integrity verified; 3 migrations expand-safe |

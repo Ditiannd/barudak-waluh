@@ -19,9 +19,12 @@
     "sbom:generate": "node scripts/generate-sbom.mjs",
     "hooks:install": "git config core.hooksPath .githooks",
     "budget": "node scripts/bundle-budget.mjs",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm budget && pnpm secret-scan",
+    "db:check-migrations": "node scripts/check-migrations.mjs",
+    "verify": "pnpm lint && pnpm typecheck && pnpm db:check-migrations && pnpm test && pnpm build && pnpm budget && pnpm secret-scan",
     "db:migrate:local": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "node scripts/run-with-env.mjs wrangler d1 migrations apply DB --remote",
+    "db:export:local": "node scripts/run-with-env.mjs wrangler d1 export DB --local --output=backup-local.sql",
+    "db:export:remote": "node scripts/run-with-env.mjs wrangler d1 export DB --remote --output=backup-remote.sql",
     "deploy:preview": "pnpm build && node scripts/run-with-env.mjs wrangler versions upload"
   },
   "devDependencies": {
