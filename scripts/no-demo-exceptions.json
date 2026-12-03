@@ -1,0 +1,80 @@
+[
+  {
+    "path": "packages/shared/src/config.ts",
+    "rule": "forbidden-word",
+    "match": "preview",
+    "reason": "Cloudflare deployment environment enum value ('production' | 'preview' | 'local') defined in docs/DESIGN.md section 5."
+  },
+  {
+    "path": "apps/web/dist/",
+    "rule": "forbidden-word",
+    "match": "preview",
+    "reason": "Compiled Cloudflare deployment environment name or third-party bundle identifier inside Astro/Vite static output."
+  },
+  {
+    "path": "apps/api/dist/",
+    "rule": "forbidden-word",
+    "match": "preview",
+    "reason": "Compiled Cloudflare deployment environment enum value ('preview') inside Worker bundle."
+  },
+  {
+    "path": "apps/api/src/discord/client.ts",
+    "rule": "bracket-placeholder",
+    "match": "[REDACTED]",
+    "reason": "Security redaction marker replacing webhook URLs and secrets in structured logs (AGENTS.md R1, R9)."
+  },
+  {
+    "path": "apps/api/src/lib/logger.ts",
+    "rule": "bracket-placeholder",
+    "match": "[REDACTED]",
+    "reason": "Security redaction marker replacing sensitive field values in structured JSON logs (AGENTS.md R1, R9)."
+  },
+  {
+    "path": "apps/api/src/lib/logger.ts",
+    "rule": "bracket-placeholder",
+    "match": "[TRUNCATED]",
+    "reason": "Log truncation marker capping oversized field values in structured JSON logs."
+  },
+  {
+    "path": "apps/api/src/lib/logger.ts",
+    "rule": "bracket-placeholder",
+    "match": "[UNSERIALIZABLE]",
+    "reason": "Fallback marker when structured log field serialization encounters a non-JSON value."
+  },
+  {
+    "path": "apps/api/dist/",
+    "rule": "bracket-placeholder",
+    "match": "[REDACTED]",
+    "reason": "Compiled security redaction marker from apps/api/src/lib/logger.ts and discord/client.ts."
+  },
+  {
+    "path": "apps/api/dist/",
+    "rule": "bracket-placeholder",
+    "match": "[TRUNCATED]",
+    "reason": "Compiled log truncation marker from apps/api/src/lib/logger.ts."
+  },
+  {
+    "path": "apps/api/dist/",
+    "rule": "bracket-placeholder",
+    "match": "[UNSERIALIZABLE]",
+    "reason": "Compiled unserializable field marker from apps/api/src/lib/logger.ts."
+  },
+  {
+    "path": "apps/api/src/lib/alerts.ts",
+    "rule": "unfinished-marker",
+    "match": "TODO",
+    "reason": "Runtime guard checking whether hub.config.ts webhook binding name is still the unresolved sentinel."
+  },
+  {
+    "path": "apps/api/src/routes/forms.ts",
+    "rule": "unfinished-marker",
+    "match": "TODO",
+    "reason": "Runtime guard checking whether hub.config.ts webhook binding name is still the unresolved sentinel."
+  },
+  {
+    "path": "apps/api/dist/",
+    "rule": "unfinished-marker",
+    "match": "TODO",
+    "reason": "Compiled runtime guard checking for unresolved webhook binding sentinel from alerts.ts and forms.ts."
+  }
+]

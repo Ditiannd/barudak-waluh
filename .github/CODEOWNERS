@@ -17,3 +17,5 @@
 /docs/SECURITY.md             @Ditiannd
 /scripts/secret-scan.mjs      @Ditiannd
 /scripts/sync-csp.mjs         @Ditiannd
+/scripts/no-demo-check.mjs    @Ditiannd
+/scripts/no-demo-exceptions.json @Ditiannd
