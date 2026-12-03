@@ -22,6 +22,11 @@ export default defineConfig({
         access: 'public',
         default: validatedConfig.site.name,
       }),
+      PUBLIC_TURNSTILE_SITE_KEY: envField.string({
+        context: 'client',
+        access: 'public',
+        optional: true,
+      }),
     },
   },
 });

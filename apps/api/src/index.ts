@@ -15,6 +15,12 @@ import { checkD1Health } from './lib/monitoring';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
 import { EVENTS_CACHE_CONTROL, fetchScheduledEvents } from './routes/events';
 import { handleFormSubmission } from './routes/forms';
+import {
+  GUEST_THREAD_CACHE_CONTROL,
+  fetchGuestThread,
+  handleCreateGuestSession,
+  handlePostGuestMessage,
+} from './routes/guest-chat';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 
 export interface WorkerBindings {
@@ -222,6 +228,61 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
       return c.json(eventsPayload, 200, {
         'Cache-Control': EVENTS_CACHE_CONTROL,
+      });
+    });
+  }
+
+  if (activeHubConfig.modules.guestChat) {
+    app.post('/api/guest/session', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const result = await handleCreateGuestSession({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(result.body, 201, {
+        'Cache-Control': 'no-store',
+        'Set-Cookie': result.setCookieHeader,
+      });
+    });
+
+    app.post('/api/guest/messages', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const result = await handlePostGuestMessage({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(result, 201, {
+        'Cache-Control': 'no-store',
+      });
+    });
+
+    app.get('/api/guest/thread', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const threadPayload = await fetchGuestThread({
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(threadPayload, 200, {
+        'Cache-Control': GUEST_THREAD_CACHE_CONTROL,
       });
     });
   }

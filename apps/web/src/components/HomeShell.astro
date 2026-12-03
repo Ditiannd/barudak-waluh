@@ -1,11 +1,13 @@
 ---
-import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import { PUBLIC_SITE_NAME, PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 import hubConfig from '../../../../hub.config';
 import { createTranslator, type Locale } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import GuestChat from '../islands/GuestChat';
 import ServerSpaces from '../islands/ServerSpaces';
 import StatusPanel from '../islands/StatusPanel';
 import '../styles/home.css';
+import '../styles/guest-chat.css';
 import '../styles/server-spaces.css';
 import '../styles/status-panel.css';
 
@@ -219,6 +221,21 @@ const footerLinks = [
             lanyardUsers={hubConfig.presence.lanyardUsers}
             timezone={hubConfig.site.timezone}
             locale={locale}
+          />
+        </div>
+      </section>
+    )}
+
+    {hubConfig.modules.guestChat && (
+      <section id="tanya" class="ask-section" aria-label={t('ask.tab.live')}>
+        <div class="container">
+          <GuestChat
+            client:idle
+            locale={locale}
+            rulesHref={`${prefix}/terms`}
+            turnstileSiteKey={PUBLIC_TURNSTILE_SITE_KEY}
+            maxChars={hubConfig.limits.guestChars}
+            timezone={hubConfig.site.timezone}
           />
         </div>
       </section>
