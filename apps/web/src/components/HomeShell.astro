@@ -3,13 +3,17 @@ import { PUBLIC_SITE_NAME, PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 import hubConfig from '../../../../hub.config';
 import { createTranslator, type Locale } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import TeamSection from './TeamSection.astro';
+import FaqAccordion from '../islands/FaqAccordion';
 import GuestChat from '../islands/GuestChat';
 import ServerSpaces from '../islands/ServerSpaces';
 import StatusPanel from '../islands/StatusPanel';
+import { getConsentedTeamMembers } from '../lib/team-faq';
 import '../styles/home.css';
 import '../styles/guest-chat.css';
 import '../styles/server-spaces.css';
 import '../styles/status-panel.css';
+import '../styles/team-faq.css';
 
 interface Props {
   locale: Locale;
@@ -24,6 +28,7 @@ const alternateLang: Locale = locale === 'en' ? 'id' : 'en';
 const inviteUrl = hubConfig.discord.inviteUrl;
 
 const serverSpaces = hubConfig.serverSpaces ?? [];
+const teamMembers = getConsentedTeamMembers(hubConfig.team);
 const navLinks: Array<{ href: string; label: string }> = [];
 if (serverSpaces.length > 0) {
   navLinks.push({ href: '#isi', label: t('nav.inside') });
@@ -37,6 +42,10 @@ if (hubConfig.modules.guestChat) {
 if (hubConfig.modules.community) {
   navLinks.push({ href: '#komunitas', label: t('nav.community') });
 }
+if (teamMembers.length > 0) {
+  navLinks.push({ href: '#tim', label: t('nav.team') });
+}
+navLinks.push({ href: '#faq', label: t('nav.faq') });
 navLinks.push({ href: `${prefix}/terms`, label: t('footer.rules') });
 navLinks.push({ href: `${prefix}/contact`, label: t('footer.contact') });
 
@@ -240,6 +249,15 @@ const footerLinks = [
         </div>
       </section>
     )}
+
+    <TeamSection members={teamMembers} locale={locale} />
+
+    <section id="faq" class="faq-section" aria-label={t('faq.heading')}>
+      <div class="container">
+        <h2 class="faq-heading">{t('faq.heading')}</h2>
+        <FaqAccordion client:idle locale={locale} />
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer band-dark">

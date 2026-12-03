@@ -1,0 +1,194 @@
+/* Team cards and FAQ accordion (TB-007 / BW-07, BW-08) using Dark Red tokens only. */
+
+.team-section {
+  background-color: var(--bg);
+  padding-block: clamp(56px, 7vw, 96px);
+}
+
+.section-heading,
+.faq-heading {
+  margin: 0 0 28px;
+  font-size: var(--text-section);
+  color: var(--tx);
+}
+
+.team-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.team-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.team-avatar,
+.team-avatar-fallback {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--ln);
+  flex-shrink: 0;
+  object-fit: cover;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--tn);
+  color: var(--tt);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.team-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.team-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.team-role-pill.is-owner {
+  background-color: var(--rd);
+  color: var(--on-rd);
+}
+
+.team-name {
+  margin: 0;
+  font-size: var(--text-card);
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.team-bio {
+  margin: 0;
+  color: var(--mu);
+  font-size: 0.96875rem;
+}
+
+/* FAQ section */
+.faq-section {
+  background-color: var(--alt);
+  padding-block: clamp(56px, 7vw, 96px);
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 820px;
+}
+
+.faq-item {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--ln);
+  background-color: var(--card);
+  overflow: hidden;
+}
+
+.faq-question-heading {
+  margin: 0;
+  font-size: inherit;
+}
+
+.faq-trigger {
+  width: 100%;
+  min-height: 56px;
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background-color: transparent;
+  border: 0;
+  color: var(--tx);
+  font-family: var(--font-display);
+  font-size: clamp(1.0625rem, 1.5vw, 1.25rem);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq-trigger:hover {
+  color: var(--rt);
+}
+
+.faq-question-text {
+  min-width: 0;
+}
+
+.faq-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--rt);
+  transition: transform 250ms var(--ease-out-expo);
+}
+
+.faq-trigger[aria-expanded='true'] .faq-icon {
+  transform: rotate(45deg);
+}
+
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 250ms var(--ease-out-expo);
+}
+
+.faq-panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+.faq-panel-inner {
+  overflow: hidden;
+}
+
+.faq-panel:not(.is-open) .faq-panel-inner {
+  visibility: hidden;
+}
+
+.faq-answer {
+  margin: 0;
+  padding: 0 22px 20px;
+  color: var(--mu);
+  font-size: var(--text-body);
+  line-height: 1.6;
+}
+
+@media (min-width: 680px) {
+  .team-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .team-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-icon,
+  .faq-panel {
+    transition: none;
+  }
+}

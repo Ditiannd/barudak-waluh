@@ -113,6 +113,28 @@ const NonEmptyTextSchema = z
     message: 'Placeholder values in brackets are not allowed',
   });
 
+/** Consented team member card configuration (`TB-007` / `BW-07`, written consent required). */
+export const TeamMemberSchema = z
+  .object({
+    name: NonEmptyTextSchema.max(40),
+    role: z.enum(['owner', 'staff']),
+    bio: z
+      .object({
+        id: NonEmptyTextSchema.max(200),
+        en: NonEmptyTextSchema.max(200),
+      })
+      .strict(),
+    avatarUrl: z
+      .string()
+      .url('Avatar URL must be valid')
+      .refine((u) => u.startsWith('https://'), 'Avatar URL must use https://')
+      .optional(),
+    consented: z.literal(true),
+  })
+  .strict();
+
+export type TeamMemberConfig = z.infer<typeof TeamMemberSchema>;
+
 const SnowflakeSchema = z
   .string()
   .regex(SNOWFLAKE_RE, 'Discord ID must be a 17-20 digit snowflake string')
@@ -238,6 +260,7 @@ export const HubConfigSchema = z
       .strict()
       .optional(),
     serverSpaces: z.array(ServerSpaceCardSchema).max(12).optional(),
+    team: z.array(TeamMemberSchema).max(20).optional(),
     welcome: z
       .object({
         autoRole: z.boolean(),

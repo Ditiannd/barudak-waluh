@@ -140,7 +140,17 @@
   "events.empty": "No events yet. Watch for the next announcement.",
 
   "team.heading": "Meet the team",
+  "team.role.owner": "Owner",
+  "team.role.staff": "Staff",
   "faq.heading": "Common questions",
+  "faq.q1": "How do I join?",
+  "faq.a1": "Click Join Discord, log in with your Discord account, then enter. No sign-up on the website.",
+  "faq.q2": "Do I need a Discord account?",
+  "faq.a2": "Yes. If you do not have one, create it for free at discord.com.",
+  "faq.q3": "Can I chat before joining?",
+  "faq.a3": "Yes, through Ask first. Your message appears in a public channel and members reply.",
+  "faq.q4": "What data is stored?",
+  "faq.a4": "Only your nickname and a session ID for 7 days. No IP address and no trackers.",
 
   "join.heading": "Ready to join? The door is open.",
   "join.body": "Just a Discord account. Short links to share.",

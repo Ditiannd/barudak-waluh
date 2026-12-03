@@ -9,6 +9,7 @@ export {
   ServerSpaceCardSchema,
   ServerSpaceCategorySchema,
   ServerSpaceIdSchema,
+  TeamMemberSchema,
   assertValidHubConfig,
   defineConfig,
   formatConfigIssues,
@@ -23,6 +24,7 @@ export {
   type ServerSpaceCardConfig,
   type ServerSpaceCategory,
   type ServerSpaceId,
+  type TeamMemberConfig,
   type ValidatedWorkerEnv,
 } from './config';
 
