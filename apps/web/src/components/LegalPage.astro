@@ -1,0 +1,361 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
+import { createTranslator, type Locale } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/legal.css';
+
+export type LegalSlug = 'privacy' | 'terms' | 'cookies' | 'accessibility' | 'contact';
+
+interface Props {
+  slug: LegalSlug;
+  locale: Locale;
+}
+
+const { slug, locale } = Astro.props;
+const t = createTranslator(locale);
+const prefix = locale === 'en' ? '/en' : '';
+const alternateHref = locale === 'en' ? `/${slug}` : `/en/${slug}`;
+const alternates = { id: `/${slug}`, en: `/en/${slug}` };
+const inviteUrl = hubConfig.discord.inviteUrl;
+const securityEmail = hubConfig.site.securityEmail;
+const cookieNames = {
+  session: '__Host-session',
+  oauth: '__Host-oauth',
+  guest: '__Host-guest',
+} as const;
+
+const navLinks: ReadonlyArray<{ slug: LegalSlug; href: string; label: string }> = [
+  { slug: 'privacy', href: `${prefix}/privacy`, label: t('footer.privacy') },
+  { slug: 'terms', href: `${prefix}/terms`, label: t('footer.rules') },
+  { slug: 'cookies', href: `${prefix}/cookies`, label: t('footer.cookies') },
+  { slug: 'accessibility', href: `${prefix}/accessibility`, label: t('footer.accessibility') },
+  { slug: 'contact', href: `${prefix}/contact`, label: t('footer.contact') },
+];
+
+const pageTitles: Record<LegalSlug, string> = {
+  privacy: t('legal.privacy.title'),
+  terms: t('legal.terms.title'),
+  cookies: t('legal.cookies.title'),
+  accessibility: t('legal.accessibility.title'),
+  contact: t('legal.contact.title'),
+};
+
+const pageDescriptions: Record<LegalSlug, string> = {
+  privacy: t('legal.privacy.intro'),
+  terms: t('legal.terms.intro'),
+  cookies: t('legal.cookies.intro'),
+  accessibility: t('legal.accessibility.intro'),
+  contact: t('legal.contact.intro'),
+};
+
+const retentionRows = [
+  { type: t('legal.privacy.retentionGuest'), period: t('legal.privacy.retentionGuestPeriod') },
+  { type: t('legal.privacy.retentionOauth'), period: t('legal.privacy.retentionOauthPeriod') },
+  {
+    type: t('legal.privacy.retentionRateLimit'),
+    period: t('legal.privacy.retentionRateLimitPeriod'),
+  },
+  { type: t('legal.privacy.retentionCache'), period: t('legal.privacy.retentionCachePeriod') },
+  { type: t('legal.privacy.retentionStats'), period: t('legal.privacy.retentionStatsPeriod') },
+  { type: t('legal.privacy.retentionReports'), period: t('legal.privacy.retentionReportsPeriod') },
+  { type: t('legal.privacy.retentionAudit'), period: t('legal.privacy.retentionAuditPeriod') },
+  { type: t('legal.privacy.retentionMember'), period: t('legal.privacy.retentionMemberPeriod') },
+] as const;
+
+const cookieRows = [
+  {
+    name: cookieNames.session,
+    purpose: t('legal.cookies.sessionPurpose'),
+    attributes: t('legal.cookies.attrsValue'),
+    lifetime: t('legal.cookies.sessionLifetime'),
+  },
+  {
+    name: cookieNames.oauth,
+    purpose: t('legal.cookies.oauthPurpose'),
+    attributes: t('legal.cookies.attrsValue'),
+    lifetime: t('legal.cookies.oauthLifetime'),
+  },
+  {
+    name: cookieNames.guest,
+    purpose: t('legal.cookies.guestPurpose'),
+    attributes: t('legal.cookies.attrsValue'),
+    lifetime: t('legal.cookies.guestLifetime'),
+  },
+] as const;
+---
+
+<BaseLayout
+  title={pageTitles[slug]}
+  description={pageDescriptions[slug]}
+  lang={locale}
+  alternates={alternates}
+>
+  <header class="legal-header">
+    <div class="container legal-header-inner">
+      <a class="legal-brand" href="/">
+        {PUBLIC_SITE_NAME}
+      </a>
+      <nav class="legal-nav" aria-label={t('legal.navLabel')}>
+        {navLinks.map((item) => (
+          <a href={item.href} aria-current={item.slug === slug ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))}
+        <a class="chip" href={alternateHref} hreflang={locale === 'en' ? 'id' : 'en'}>
+          {t('legal.switchLocale')}
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="legal-main" tabindex="-1">
+    <div class="container">
+      <article class="legal-article">
+        {slug === 'privacy' && (
+          <>
+            <h1>{t('legal.privacy.heading')}</h1>
+            <p class="legal-intro">{t('legal.privacy.intro')}</p>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.storedHeading')}</h2>
+              <p>{t('legal.privacy.storedBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.purposeHeading')}</h2>
+              <p>{t('legal.privacy.purposeBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.retentionHeading')}</h2>
+              <div
+                class="table-wrap"
+                tabindex="0"
+                role="region"
+                aria-label={t('legal.privacy.retentionHeading')}
+              >
+                <table class="legal-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('legal.privacy.retentionColType')}</th>
+                      <th scope="col">{t('legal.privacy.retentionColPeriod')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {retentionRows.map((row) => (
+                      <tr>
+                        <td>{row.type}</td>
+                        <td>{row.period}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.accessHeading')}</h2>
+              <p>{t('legal.privacy.accessBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.rightsHeading')}</h2>
+              <p>{t('legal.privacy.rightsBody')}</p>
+              <div class="legal-actions">
+                <a class="btn btn-secondary" href={`${prefix}/contact`}>
+                  {t('footer.contact')}
+                </a>
+              </div>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.cookiesHeading')}</h2>
+              <p>{t('legal.privacy.cookiesBody')}</p>
+              <div class="legal-actions">
+                <a class="btn btn-secondary" href={`${prefix}/cookies`}>
+                  {t('footer.cookies')}
+                </a>
+              </div>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.thirdPartyHeading')}</h2>
+              <p>{t('legal.privacy.thirdPartyBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.privacy.guestsHeading')}</h2>
+              <p>{t('legal.privacy.guestsBody')}</p>
+            </section>
+          </>
+        )}
+
+        {slug === 'terms' && (
+          <>
+            <h1>{t('legal.terms.heading')}</h1>
+            <p class="legal-intro">{t('legal.terms.intro')}</p>
+
+            <section class="legal-section">
+              <h2>{t('legal.terms.rulesHeading')}</h2>
+              <p>{t('legal.terms.rulesBody')}</p>
+              <div class="legal-actions">
+                <a
+                  class="btn btn-primary"
+                  href={inviteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t('legal.terms.rulesCta')}
+                </a>
+              </div>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.terms.acceptableHeading')}</h2>
+              <p>{t('legal.terms.acceptableBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.terms.moderationHeading')}</h2>
+              <p>{t('legal.terms.moderationBody')}</p>
+              <div class="legal-actions">
+                <a class="btn btn-secondary" href={`${prefix}/contact`}>
+                  {t('footer.contact')}
+                </a>
+              </div>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.terms.affiliationHeading')}</h2>
+              <p>{t('legal.terms.affiliationBody')}</p>
+            </section>
+          </>
+        )}
+
+        {slug === 'cookies' && (
+          <>
+            <h1>{t('legal.cookies.heading')}</h1>
+            <p class="legal-intro">{t('legal.cookies.intro')}</p>
+
+            <section class="legal-section">
+              <div
+                class="table-wrap"
+                tabindex="0"
+                role="region"
+                aria-label={t('legal.cookies.heading')}
+              >
+                <table class="legal-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('legal.cookies.tableName')}</th>
+                      <th scope="col">{t('legal.cookies.tablePurpose')}</th>
+                      <th scope="col">{t('legal.cookies.tableAttributes')}</th>
+                      <th scope="col">{t('legal.cookies.tableLifetime')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cookieRows.map((row) => (
+                      <tr>
+                        <td>
+                          <code>{row.name}</code>
+                        </td>
+                        <td>{row.purpose}</td>
+                        <td>{row.attributes}</td>
+                        <td>{row.lifetime}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p class="legal-note">{t('legal.cookies.noneElse')}</p>
+            </section>
+          </>
+        )}
+
+        {slug === 'accessibility' && (
+          <>
+            <h1>{t('legal.accessibility.heading')}</h1>
+            <p class="legal-intro">{t('legal.accessibility.intro')}</p>
+
+            <section class="legal-section">
+              <h2>{t('legal.accessibility.standardHeading')}</h2>
+              <p>{t('legal.accessibility.standardBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.accessibility.gapsHeading')}</h2>
+              <p>{t('legal.accessibility.gapsBody')}</p>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.accessibility.reportHeading')}</h2>
+              <p>{t('legal.accessibility.reportBody')}</p>
+              <div class="legal-actions">
+                <a class="btn btn-secondary" href={`${prefix}/contact`}>
+                  {t('footer.contact')}
+                </a>
+              </div>
+            </section>
+          </>
+        )}
+
+        {slug === 'contact' && (
+          <>
+            <h1>{t('legal.contact.heading')}</h1>
+            <p class="legal-intro">{t('legal.contact.intro')}</p>
+
+            <section class="legal-section">
+              <h2>{t('legal.contact.discordHeading')}</h2>
+              <p>{t('legal.contact.discordBody')}</p>
+              <div class="legal-actions">
+                <a
+                  class="btn btn-primary"
+                  href={inviteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t('legal.contact.discordCta')}
+                </a>
+              </div>
+            </section>
+
+            <section class="legal-section">
+              <h2>{t('legal.contact.securityHeading')}</h2>
+              <p>{t('legal.contact.securityBody')}</p>
+              {securityEmail && (
+                <p>
+                  {t('legal.contact.emailLabel')}{' '}
+                  <a href={`mailto:${securityEmail}`}>{securityEmail}</a>
+                </p>
+              )}
+              <div class="legal-actions">
+                <a class="btn btn-secondary" href="/.well-known/security.txt">
+                  {t('legal.contact.securityLink')}
+                </a>
+              </div>
+            </section>
+          </>
+        )}
+
+        <p class="legal-note">{t('legal.lastReviewed')}</p>
+        <div class="legal-actions">
+          <a class="btn btn-secondary" href="/">
+            {t('legal.backHome')}
+          </a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="legal-footer">
+    <div class="container legal-footer-inner">
+      <div class="legal-footer-links">
+        {navLinks.map((item) => (
+          <a href={item.href}>{item.label}</a>
+        ))}
+      </div>
+      <p class="legal-footer-copy">{t('footer.notAffiliated')}</p>
+    </div>
+  </footer>
+</BaseLayout>

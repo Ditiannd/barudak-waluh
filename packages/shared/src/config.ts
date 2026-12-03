@@ -127,6 +127,7 @@ export const HubConfigSchema = z
         timezone: NonEmptyTextSchema.refine(isValidTimeZone, {
           message: 'site.timezone must be a valid IANA time zone',
         }),
+        securityEmail: z.email('site.securityEmail must be a valid email address').optional(),
       })
       .strict()
       .refine((site) => site.locales.includes(site.defaultLocale), {

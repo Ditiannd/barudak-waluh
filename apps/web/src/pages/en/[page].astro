@@ -1,0 +1,32 @@
+---
+import LegalPage, { type LegalSlug } from '../../components/LegalPage.astro';
+import StatusPage, { type StatusSlug } from '../../components/StatusPage.astro';
+
+const STATUS_SLUGS: readonly StatusSlug[] = ['403', '404', '500', 'maintenance'];
+
+type EnPageSlug = LegalSlug | StatusSlug;
+
+export function getStaticPaths() {
+  const slugs: readonly EnPageSlug[] = [
+    'privacy',
+    'terms',
+    'cookies',
+    'accessibility',
+    'contact',
+    '403',
+    '404',
+    '500',
+    'maintenance',
+  ];
+  return slugs.map((page) => ({ params: { page } }));
+}
+
+const { page } = Astro.params as { page: EnPageSlug };
+const isStatus = (STATUS_SLUGS as readonly string[]).includes(page);
+---
+
+{isStatus ? (
+  <StatusPage slug={page as StatusSlug} locale="en" />
+) : (
+  <LegalPage slug={page as LegalSlug} locale="en" />
+)}

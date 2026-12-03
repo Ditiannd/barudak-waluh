@@ -1,0 +1,102 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
+import { createTranslator, type Locale } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/legal.css';
+
+export type StatusSlug = '403' | '404' | '500' | 'maintenance';
+
+interface Props {
+  slug: StatusSlug;
+  locale: Locale;
+}
+
+const { slug, locale } = Astro.props;
+const t = createTranslator(locale);
+const prefix = locale === 'en' ? '/en' : '';
+const alternateHref = locale === 'en' ? `/${slug}` : `/en/${slug}`;
+const inviteUrl = hubConfig.discord.inviteUrl;
+
+const titles: Record<StatusSlug, string> = {
+  '403': t('status.403.title'),
+  '404': t('status.404.title'),
+  '500': t('status.500.title'),
+  maintenance: t('status.maintenance.title'),
+};
+
+const headings: Record<StatusSlug, string> = {
+  '403': t('status.403.heading'),
+  '404': t('status.404.heading'),
+  '500': t('status.500.heading'),
+  maintenance: t('status.maintenance.heading'),
+};
+
+const bodies: Record<StatusSlug, string> = {
+  '403': t('status.403.body'),
+  '404': t('status.404.body'),
+  '500': t('status.500.body'),
+  maintenance: t('status.maintenance.body'),
+};
+
+const badges: Record<StatusSlug, string> = {
+  '403': '403',
+  '404': '404',
+  '500': '500',
+  maintenance: '503',
+};
+---
+
+<BaseLayout title={titles[slug]} description={bodies[slug]} lang={locale} noIndex={true}>
+  <header class="legal-header">
+    <div class="container legal-header-inner">
+      <a class="legal-brand" href="/">
+        {PUBLIC_SITE_NAME}
+      </a>
+      <nav class="legal-nav" aria-label={t('legal.navLabel')}>
+        <a class="chip" href={alternateHref} hreflang={locale === 'en' ? 'id' : 'en'}>
+          {t('legal.switchLocale')}
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="status-main" tabindex="-1">
+    <div class="container">
+      <section class="status-card">
+        <span class="chip status-code" aria-label={t('status.codeLabel')}>
+          {badges[slug]}
+        </span>
+        <h1>{headings[slug]}</h1>
+        <p>{bodies[slug]}</p>
+        <div class="legal-actions">
+          <a class="btn btn-primary" href="/">
+            {t('legal.backHome')}
+          </a>
+          {slug === 'maintenance' ? (
+            <a class="btn btn-secondary" href={inviteUrl} target="_blank" rel="noopener noreferrer">
+              {t('nav.join')}
+            </a>
+          ) : (
+            <a class="btn btn-secondary" href={`${prefix}/contact`}>
+              {t('footer.contact')}
+            </a>
+          )}
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="legal-footer">
+    <div class="container legal-footer-inner">
+      <div class="legal-footer-links">
+        <a href={`${prefix}/privacy`}>{t('footer.privacy')}</a>
+        <a href={`${prefix}/terms`}>{t('footer.rules')}</a>
+        <a href={`${prefix}/cookies`}>{t('footer.cookies')}</a>
+        <a href={`${prefix}/accessibility`}>{t('footer.accessibility')}</a>
+        <a href={`${prefix}/contact`}>{t('footer.contact')}</a>
+      </div>
+      <p class="legal-footer-copy">{t('footer.notAffiliated')}</p>
+    </div>
+  </footer>
+</BaseLayout>

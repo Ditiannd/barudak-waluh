@@ -1,0 +1,18 @@
+---
+import LegalPage, { type LegalSlug } from '../components/LegalPage.astro';
+
+export function getStaticPaths() {
+  const legalSlugs: readonly LegalSlug[] = [
+    'privacy',
+    'terms',
+    'cookies',
+    'accessibility',
+    'contact',
+  ];
+  return legalSlugs.map((legal) => ({ params: { legal } }));
+}
+
+const { legal } = Astro.params as { legal: LegalSlug };
+---
+
+<LegalPage slug={legal} locale="id" />

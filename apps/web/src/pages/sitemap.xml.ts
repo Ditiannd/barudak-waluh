@@ -2,7 +2,19 @@ import type { APIRoute } from 'astro';
 import hubConfig from '../../../../hub.config';
 import { buildSitemapXml } from '../lib/seo';
 
-const PUBLIC_SITEMAP_PATHS = ['/'] as const;
+const PUBLIC_SITEMAP_PATHS = [
+  '/',
+  '/privacy',
+  '/terms',
+  '/cookies',
+  '/accessibility',
+  '/contact',
+  '/en/privacy',
+  '/en/terms',
+  '/en/cookies',
+  '/en/accessibility',
+  '/en/contact',
+] as const;
 
 export const GET: APIRoute = () => {
   return new Response(buildSitemapXml(hubConfig.site.url, PUBLIC_SITEMAP_PATHS), {
