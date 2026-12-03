@@ -13,6 +13,7 @@ import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { createLogger } from './lib/logger';
 import { checkD1Health } from './lib/monitoring';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
+import { EVENTS_CACHE_CONTROL, fetchScheduledEvents } from './routes/events';
 import { handleFormSubmission } from './routes/forms';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 
@@ -206,6 +207,21 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
       return c.json(statusPayload, 200, {
         'Cache-Control': STATUS_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/events', async (c) => {
+      const eventsPayload = await fetchScheduledEvents({
+        config: activeHubConfig,
+        db: c.env?.DB,
+        botToken: c.env?.DISCORD_BOT_TOKEN,
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(eventsPayload, 200, {
+        'Cache-Control': EVENTS_CACHE_CONTROL,
       });
     });
   }

@@ -142,3 +142,38 @@ export function transformWidgetSnapshot(
     fetchedAt: fetchedAt.toISOString(),
   };
 }
+
+export interface LiveGameGroup {
+  name: string;
+  playerCount: number;
+  players: WidgetMemberView[];
+}
+
+/**
+ * Aggregates online human members by game name (case-insensitive) for the Live Game tab (BW-03).
+ * Sorted by playerCount descending, then game name ascending.
+ */
+export function aggregateLiveGames(members: readonly WidgetMemberView[]): LiveGameGroup[] {
+  const groups = new Map<string, LiveGameGroup>();
+  for (const member of members) {
+    const rawName = member.gameName?.trim();
+    if (!rawName) {
+      continue;
+    }
+    const key = rawName.toLowerCase();
+    const existing = groups.get(key);
+    if (existing) {
+      existing.playerCount += 1;
+      existing.players.push(member);
+    } else {
+      groups.set(key, {
+        name: rawName,
+        playerCount: 1,
+        players: [member],
+      });
+    }
+  }
+  return Array.from(groups.values()).sort(
+    (a, b) => b.playerCount - a.playerCount || a.name.localeCompare(b.name),
+  );
+}

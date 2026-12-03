@@ -83,13 +83,28 @@ export {
 } from './status';
 
 export {
+  DISCORD_EVENT_STATUS,
+  CachedEventsDataSchema,
+  DiscordScheduledEventSchema,
+  DiscordScheduledEventsListSchema,
+  EventsResponseSchema,
+  PublicScheduledEventSchema,
+  transformScheduledEvents,
+  type CachedEventsData,
+  type EventsResponse,
+  type PublicScheduledEvent,
+} from './events';
+
+export {
   DiscordWidgetChannelSchema,
   DiscordWidgetMemberSchema,
   DiscordWidgetResponseSchema,
+  aggregateLiveGames,
   compareSnowflakes,
   isHiddenBot,
   normalizeMemberName,
   transformWidgetSnapshot,
+  type LiveGameGroup,
   type LiveWidgetSnapshot,
   type WidgetMemberView,
   type WidgetVoiceChannelView,

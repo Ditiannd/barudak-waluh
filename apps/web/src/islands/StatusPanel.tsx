@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import {
+  EventsResponseSchema,
+  aggregateLiveGames,
   matchLanyardUserId,
   resolveGameIconUrl,
   transformWidgetSnapshot,
+  type EventsResponse,
   type LanyardSong,
   type LiveWidgetSnapshot,
   type WidgetMemberView,
@@ -16,10 +19,21 @@ export interface StatusPanelProps {
   hiddenMembers: readonly string[];
   lanyardUsers?: Readonly<Record<string, string>>;
   gameIconOverrides?: Readonly<Record<string, string>>;
+  timezone?: string;
   locale?: Locale;
 }
 
+type LiveTabId = 'voice' | 'game' | 'event' | 'hours';
+
+const LIVE_TABS: readonly { id: LiveTabId; labelKey: MessageKey }[] = [
+  { id: 'voice', labelKey: 'live.tab.voice' },
+  { id: 'game', labelKey: 'live.tab.game' },
+  { id: 'event', labelKey: 'live.tab.event' },
+  { id: 'hours', labelKey: 'live.tab.hours' },
+];
+
 const POLL_INTERVAL_MS = 60_000;
+const EVENTS_POLL_INTERVAL_MS = 300_000;
 const LANYARD_POLL_INTERVAL_MS = 20_000;
 const MAX_MINI_AVATARS = 4;
 const EMPTY_RECORD: Readonly<Record<string, string>> = {};
@@ -36,6 +50,9 @@ type PanelState =
   | { kind: 'ready'; snapshot: LiveWidgetSnapshot; stale: boolean }
   | { kind: 'unavailable' };
 
+type EventsState =
+  { kind: 'loading' } | { kind: 'ready'; data: EventsResponse } | { kind: 'unavailable' };
+
 function getInitial(name: string): string {
   return name.trim().charAt(0).toUpperCase() || '?';
 }
@@ -43,6 +60,26 @@ function getInitial(name: string): string {
 function getMinutesSince(isoTime: string): number {
   const diffMs = Math.max(0, Date.now() - Date.parse(isoTime));
   return Math.max(1, Math.round(diffMs / 60_000));
+}
+
+function formatEventTime(isoTime: string, locale: Locale, timezone: string): string {
+  const date = new Date(isoTime);
+  if (Number.isNaN(date.getTime())) {
+    return isoTime;
+  }
+  try {
+    return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: timezone,
+    }).format(date);
+  } catch {
+    return date.toISOString();
+  }
+}
+
+function isJoinToCreateChannel(name: string): boolean {
+  return name.trim().toLowerCase().includes('join to create');
 }
 
 function MemberAvatar({ member }: { member: WidgetMemberView }) {
@@ -76,20 +113,36 @@ function GameFallbackGlyph() {
   );
 }
 
+function EqualizerBars() {
+  return (
+    <span class="eq-bars" aria-hidden="true">
+      <span class="eq-bar" />
+      <span class="eq-bar" />
+      <span class="eq-bar" />
+    </span>
+  );
+}
+
 export default function StatusPanel({
   guildId,
   inviteUrl,
   hiddenMembers,
   lanyardUsers = EMPTY_RECORD,
   gameIconOverrides = EMPTY_RECORD,
+  timezone = 'Asia/Jakarta',
   locale = 'id',
 }: StatusPanelProps) {
   const t = createTranslator(locale);
+  const [activeTab, setActiveTab] = useState<LiveTabId>('voice');
+  const [swapTick, setSwapTick] = useState(0);
   const [state, setState] = useState<PanelState>({ kind: 'loading' });
+  const [eventsState, setEventsState] = useState<EventsState>({ kind: 'loading' });
   const [gameIcons, setGameIcons] = useState<Map<string, string>>(() => new Map());
   const [lanyardSongs, setLanyardSongs] = useState<Map<string, LanyardSong>>(() => new Map());
   const lastSnapshotRef = useRef<LiveWidgetSnapshot | null>(null);
+  const lastEventsRef = useRef<EventsResponse | null>(null);
   const lastFetchAtRef = useRef<number>(0);
+  const tabRefs = useRef<Partial<Record<LiveTabId, HTMLButtonElement | null>>>({});
 
   const loadWidget = useCallback(
     async (signal?: AbortSignal) => {
@@ -120,6 +173,34 @@ export default function StatusPanel({
     [guildId, hiddenMembers],
   );
 
+  const loadEvents = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch('/api/events', {
+        headers: { Accept: 'application/json' },
+        signal: signal ?? null,
+      });
+      if (!response.ok) {
+        throw new Error(`Events HTTP ${response.status}`);
+      }
+      const raw: unknown = await response.json();
+      const parsed = EventsResponseSchema.parse(raw);
+      lastEventsRef.current = parsed;
+      setEventsState({ kind: 'ready', data: parsed });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        return;
+      }
+      if (lastEventsRef.current) {
+        setEventsState({
+          kind: 'ready',
+          data: { ...lastEventsRef.current, stale: true },
+        });
+      } else {
+        setEventsState({ kind: 'unavailable' });
+      }
+    }
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     void loadWidget(controller.signal);
@@ -146,6 +227,25 @@ export default function StatusPanel({
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [loadWidget]);
+
+  useEffect(() => {
+    if (activeTab !== 'event') {
+      return;
+    }
+    const controller = new AbortController();
+    void loadEvents(controller.signal);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadEvents(controller.signal);
+      }
+    }, EVENTS_POLL_INTERVAL_MS);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [activeTab, loadEvents]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -183,6 +283,39 @@ export default function StatusPanel({
     };
   }, [lanyardUsers]);
 
+  function selectTab(nextTab: LiveTabId) {
+    if (nextTab === activeTab) {
+      return;
+    }
+    setActiveTab(nextTab);
+    setSwapTick((prev) => prev + 1);
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent, currentIndex: number) {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') {
+      nextIndex = (currentIndex + 1) % LIVE_TABS.length;
+    } else if (event.key === 'ArrowLeft') {
+      nextIndex = (currentIndex - 1 + LIVE_TABS.length) % LIVE_TABS.length;
+    } else if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = LIVE_TABS.length - 1;
+    }
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    const targetTab = LIVE_TABS[nextIndex];
+    if (targetTab) {
+      selectTab(targetTab.id);
+      tabRefs.current[targetTab.id]?.focus();
+    }
+  }
+
+  const swapClass = swapTick === 0 ? '' : swapTick % 2 === 1 ? 'live-swap-a' : 'live-swap-b';
+  const liveGames = state.kind === 'ready' ? aggregateLiveGames(state.snapshot.members) : [];
+
   return (
     <div class="status-panel">
       <div class="status-header">
@@ -195,136 +328,364 @@ export default function StatusPanel({
         </a>
       </div>
 
-      {state.kind === 'loading' && (
-        <div class="card" role="status" aria-label={t('live.loadingLabel')}>
-          <div class="skeleton-stack">
-            <div class="skeleton-line" />
-            <div class="skeleton-line" />
-            <div class="skeleton-line" />
-          </div>
+      <div class="live-toolbar">
+        <div class="live-tablist" role="tablist" aria-label={t('live.tabsLabel')}>
+          {LIVE_TABS.map((tab, index) => {
+            const isSelected = tab.id === activeTab;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[tab.id] = el;
+                }}
+                id={`live-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                class={`live-tab-btn${isSelected ? ' is-active' : ''}`}
+                aria-selected={isSelected}
+                aria-controls={`live-panel-${tab.id}`}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => selectTab(tab.id)}
+                onKeyDown={(ev) => handleTabKeyDown(ev, index)}
+              >
+                {t(tab.labelKey)}
+              </button>
+            );
+          })}
         </div>
-      )}
 
-      {state.kind === 'unavailable' && (
-        <div class="card status-error-card" role="status">
-          <p>{t('state.unavailable')}</p>
-          <button type="button" class="btn btn-secondary" onClick={() => void loadWidget()}>
-            {t('live.retry')}
-          </button>
-        </div>
-      )}
-
-      {state.kind === 'ready' && (
-        <>
+        {state.kind === 'ready' && (
           <div class="status-count" aria-live="polite">
             <span class="status-live-dot" aria-hidden="true" />
             <span>{t('hero.onlineLine', { n: state.snapshot.onlineHumans })}</span>
           </div>
+        )}
+      </div>
 
-          {state.stale && (
-            <div class="status-stale-banner" role="status">
-              <span>{t('state.outdated', { n: getMinutesSince(state.snapshot.fetchedAt) })}</span>
+      {activeTab === 'voice' && (
+        <div
+          id="live-panel-voice"
+          role="tabpanel"
+          aria-labelledby="live-tab-voice"
+          class={`live-tabpanel ${swapClass}`.trim()}
+        >
+          {state.kind === 'loading' && (
+            <div class="card" role="status" aria-label={t('live.loadingLabel')}>
+              <div class="skeleton-stack">
+                <div class="skeleton-line" />
+                <div class="skeleton-line" />
+                <div class="skeleton-line" />
+              </div>
+            </div>
+          )}
+
+          {state.kind === 'unavailable' && (
+            <div class="card status-error-card" role="status">
+              <p>{t('state.unavailable')}</p>
               <button type="button" class="btn btn-secondary" onClick={() => void loadWidget()}>
                 {t('live.retry')}
               </button>
             </div>
           )}
 
-          <div class="status-grid">
-            <article class="card">
-              <h3>{t('live.tab.voice')}</h3>
-              {state.snapshot.voiceChannels.length === 0 ? (
-                <p class="status-empty">{t('live.emptyVoice')}</p>
-              ) : (
-                <ul class="status-list">
-                  {state.snapshot.voiceChannels.map((channel) => {
-                    const visible = channel.members.slice(0, MAX_MINI_AVATARS);
-                    const extra = Math.max(0, channel.members.length - MAX_MINI_AVATARS);
-                    return (
-                      <li class="voice-row" key={channel.id}>
-                        <div>
-                          <div class="voice-name">{channel.name}</div>
-                          <div class="voice-meta">
-                            {channel.members.length === 0
-                              ? t('live.emptyRoom')
-                              : t('live.inRoom', { n: channel.members.length })}
-                          </div>
-                        </div>
-                        {channel.members.length > 0 && (
-                          <div class="avatar-stack">
-                            {visible.map((member) => (
-                              <span key={member.id} title={member.name}>
-                                <MemberAvatar member={member} />
-                              </span>
-                            ))}
-                            {extra > 0 && <span class="mini-avatar-fallback">+{extra}</span>}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+          {state.kind === 'ready' && (
+            <>
+              {state.stale && (
+                <div class="status-stale-banner" role="status">
+                  <span>
+                    {t('state.outdated', { n: getMinutesSince(state.snapshot.fetchedAt) })}
+                  </span>
+                  <button type="button" class="btn btn-secondary" onClick={() => void loadWidget()}>
+                    {t('live.retry')}
+                  </button>
+                </div>
               )}
-            </article>
 
+              <div class="status-grid">
+                <article class="card">
+                  <h3>{t('live.tab.voice')}</h3>
+                  {state.snapshot.voiceChannels.length === 0 ? (
+                    <p class="status-empty">{t('live.emptyVoice')}</p>
+                  ) : (
+                    <ul class="status-list">
+                      {state.snapshot.voiceChannels.map((channel) => {
+                        const visible = channel.members.slice(0, MAX_MINI_AVATARS);
+                        const extra = Math.max(0, channel.members.length - MAX_MINI_AVATARS);
+                        const isBusy = channel.members.length > 0;
+                        const isJtc = !isBusy && isJoinToCreateChannel(channel.name);
+                        const badgeClass = isBusy
+                          ? 'live-badge live-badge-busy'
+                          : isJtc
+                            ? 'live-badge live-badge-open'
+                            : 'live-badge live-badge-quiet';
+                        const badgeText = isBusy
+                          ? t('live.badge.busy')
+                          : isJtc
+                            ? t('live.badge.open')
+                            : t('live.badge.quiet');
+                        return (
+                          <li class="voice-row" key={channel.id}>
+                            <div class="voice-main">
+                              <div class="voice-title-line">
+                                <span class="voice-name">{channel.name}</span>
+                                <span class={badgeClass}>
+                                  {isBusy && <EqualizerBars />}
+                                  <span>{badgeText}</span>
+                                </span>
+                              </div>
+                              <div class="voice-meta">
+                                {isBusy
+                                  ? t('live.inRoom', { n: channel.members.length })
+                                  : isJtc
+                                    ? t('live.joinToCreateHint')
+                                    : t('live.emptyRoom')}
+                              </div>
+                            </div>
+                            {isBusy && (
+                              <div class="avatar-stack">
+                                {visible.map((member) => (
+                                  <span key={member.id} title={member.name}>
+                                    <MemberAvatar member={member} />
+                                  </span>
+                                ))}
+                                {extra > 0 && <span class="mini-avatar-fallback">+{extra}</span>}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </article>
+
+                <article class="card">
+                  <h3>{t('live.membersTitle')}</h3>
+                  {state.snapshot.members.length === 0 ? (
+                    <p class="status-empty">{t('live.emptyMembers')}</p>
+                  ) : (
+                    <ul class="status-list">
+                      {state.snapshot.members.map((member) => {
+                        const gameIconUrl = member.gameName
+                          ? resolveGameIconUrl(member.gameName, {
+                              detectableMap: gameIcons,
+                              manualOverrides: gameIconOverrides,
+                            })
+                          : null;
+                        const lanyardId = matchLanyardUserId(member.name, lanyardUsers);
+                        const song = lanyardId ? lanyardSongs.get(lanyardId) : undefined;
+                        return (
+                          <li class="member-row" key={member.id}>
+                            <MemberAvatar member={member} />
+                            <div class="member-info">
+                              <span class="member-name">{member.name}</span>
+                              {member.gameName && (
+                                <span class="member-game game-row">
+                                  {gameIconUrl ? (
+                                    <img
+                                      class="game-icon"
+                                      src={gameIconUrl}
+                                      alt=""
+                                      loading="lazy"
+                                    />
+                                  ) : (
+                                    <GameFallbackGlyph />
+                                  )}
+                                  <span>{t('live.playing', { game: member.gameName })}</span>
+                                </span>
+                              )}
+                              {song && (
+                                <span class="member-song song-row">
+                                  <EqualizerBars />
+                                  <span>
+                                    {t('live.listening', {
+                                      title: song.title,
+                                      artist: song.artist,
+                                    })}
+                                  </span>
+                                </span>
+                              )}
+                            </div>
+                            <span class="member-status-badge">
+                              <span
+                                class={`status-dot status-dot-${member.status}`}
+                                aria-hidden="true"
+                              />
+                              <span>{t(STATUS_LABEL_KEY[member.status])}</span>
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </article>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'game' && (
+        <div
+          id="live-panel-game"
+          role="tabpanel"
+          aria-labelledby="live-tab-game"
+          class={`live-tabpanel ${swapClass}`.trim()}
+        >
+          {state.kind === 'loading' && (
+            <div class="card" role="status" aria-label={t('live.loadingLabel')}>
+              <div class="skeleton-stack">
+                <div class="skeleton-line" />
+                <div class="skeleton-line" />
+              </div>
+            </div>
+          )}
+
+          {state.kind === 'unavailable' && (
+            <div class="card status-error-card" role="status">
+              <p>{t('state.unavailable')}</p>
+              <button type="button" class="btn btn-secondary" onClick={() => void loadWidget()}>
+                {t('live.retry')}
+              </button>
+            </div>
+          )}
+
+          {state.kind === 'ready' && (
             <article class="card">
-              <h3>{t('live.membersTitle')}</h3>
-              {state.snapshot.members.length === 0 ? (
-                <p class="status-empty">{t('live.emptyMembers')}</p>
+              <h3>{t('live.tab.game')}</h3>
+              {liveGames.length === 0 ? (
+                <p class="status-empty">{t('live.emptyGames')}</p>
               ) : (
                 <ul class="status-list">
-                  {state.snapshot.members.map((member) => {
-                    const gameIconUrl = member.gameName
-                      ? resolveGameIconUrl(member.gameName, {
-                          detectableMap: gameIcons,
-                          manualOverrides: gameIconOverrides,
-                        })
-                      : null;
-                    const lanyardId = matchLanyardUserId(member.name, lanyardUsers);
-                    const song = lanyardId ? lanyardSongs.get(lanyardId) : undefined;
+                  {liveGames.map((game) => {
+                    const iconUrl = resolveGameIconUrl(game.name, {
+                      detectableMap: gameIcons,
+                      manualOverrides: gameIconOverrides,
+                    });
+                    const visiblePlayers = game.players.slice(0, MAX_MINI_AVATARS);
+                    const extra = Math.max(0, game.players.length - MAX_MINI_AVATARS);
                     return (
-                      <li class="member-row" key={member.id}>
-                        <MemberAvatar member={member} />
-                        <div class="member-info">
-                          <span class="member-name">{member.name}</span>
-                          {member.gameName && (
-                            <span class="member-game game-row">
-                              {gameIconUrl ? (
-                                <img class="game-icon" src={gameIconUrl} alt="" loading="lazy" />
-                              ) : (
-                                <GameFallbackGlyph />
-                              )}
-                              <span>{t('live.playing', { game: member.gameName })}</span>
+                      <li class="voice-row" key={game.name}>
+                        <div class="voice-main">
+                          <div class="voice-title-line">
+                            {iconUrl ? (
+                              <img class="game-icon" src={iconUrl} alt="" loading="lazy" />
+                            ) : (
+                              <GameFallbackGlyph />
+                            )}
+                            <span class="voice-name">{game.name}</span>
+                            <span class="live-badge live-badge-playing">
+                              {t('live.badge.playing')}
                             </span>
-                          )}
-                          {song && (
-                            <span class="member-song song-row">
-                              <span class="eq-bars" aria-hidden="true">
-                                <span class="eq-bar" />
-                                <span class="eq-bar" />
-                                <span class="eq-bar" />
-                              </span>
-                              <span>
-                                {t('live.listening', { title: song.title, artist: song.artist })}
-                              </span>
-                            </span>
-                          )}
+                          </div>
+                          <div class="voice-meta">
+                            {t('live.playersCount', { n: game.playerCount })}
+                          </div>
                         </div>
-                        <span class="member-status-badge">
-                          <span
-                            class={`status-dot status-dot-${member.status}`}
-                            aria-hidden="true"
-                          />
-                          <span>{t(STATUS_LABEL_KEY[member.status])}</span>
-                        </span>
+                        <div class="avatar-stack">
+                          {visiblePlayers.map((player) => (
+                            <span key={player.id} title={player.name}>
+                              <MemberAvatar member={player} />
+                            </span>
+                          ))}
+                          {extra > 0 && <span class="mini-avatar-fallback">+{extra}</span>}
+                        </div>
                       </li>
                     );
                   })}
                 </ul>
               )}
             </article>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'event' && (
+        <div
+          id="live-panel-event"
+          role="tabpanel"
+          aria-labelledby="live-tab-event"
+          class={`live-tabpanel ${swapClass}`.trim()}
+        >
+          {eventsState.kind === 'loading' && (
+            <div class="card" role="status" aria-label={t('live.loadingLabel')}>
+              <div class="skeleton-stack">
+                <div class="skeleton-line" />
+                <div class="skeleton-line" />
+              </div>
+            </div>
+          )}
+
+          {eventsState.kind === 'unavailable' && (
+            <div class="card status-error-card" role="status">
+              <p>{t('state.unavailable')}</p>
+              <button type="button" class="btn btn-secondary" onClick={() => void loadEvents()}>
+                {t('live.retry')}
+              </button>
+            </div>
+          )}
+
+          {eventsState.kind === 'ready' && (
+            <article class="card">
+              <h3>{t('events.heading')}</h3>
+              {eventsState.data.stale && (
+                <div class="status-stale-banner" role="status">
+                  <span>
+                    {t('state.outdated', { n: getMinutesSince(eventsState.data.updatedAt) })}
+                  </span>
+                  <button type="button" class="btn btn-secondary" onClick={() => void loadEvents()}>
+                    {t('live.retry')}
+                  </button>
+                </div>
+              )}
+
+              {eventsState.data.events.length === 0 ? (
+                <p class="status-empty">{t('events.empty')}</p>
+              ) : (
+                <ul class="status-list">
+                  {eventsState.data.events.map((ev) => (
+                    <li class="event-row" key={ev.id}>
+                      <div class="voice-title-line">
+                        <span class="voice-name">{ev.name}</span>
+                        <span
+                          class={
+                            ev.status === 'active'
+                              ? 'live-badge live-badge-busy'
+                              : 'live-badge live-badge-open'
+                          }
+                        >
+                          {ev.status === 'active' ? t('live.badge.liveNow') : t('live.badge.soon')}
+                        </span>
+                      </div>
+                      <div class="voice-meta">
+                        {formatEventTime(ev.scheduledStartTime, locale, timezone)}
+                        {ev.location ? ` · ${ev.location}` : ''}
+                        {ev.userCount > 0
+                          ? ` · ${t('live.eventsInterested', { n: ev.userCount })}`
+                          : ''}
+                      </div>
+                      {ev.description && <p class="event-desc">{ev.description}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'hours' && (
+        <div
+          id="live-panel-hours"
+          role="tabpanel"
+          aria-labelledby="live-tab-hours"
+          class={`live-tabpanel ${swapClass}`.trim()}
+        >
+          <div class="card status-empty" role="status">
+            <h3>{t('live.tab.hours')}</h3>
+            <p>{t('live.hoursNotEnough')}</p>
+            <p class="voice-meta">{t('live.hoursNote')}</p>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
