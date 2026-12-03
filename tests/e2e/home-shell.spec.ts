@@ -126,4 +126,31 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
       .evaluate((el) => getComputedStyle(el).animationName);
     expect(circleAnim).toBe('none');
   });
+
+  test('filters the six Isi server cards by category chip with aria-pressed state (TB-002 / BW-02)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockPublicApis(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const cards = page.locator('#isi .inside-card');
+    await expect(cards).toHaveCount(6);
+
+    const voiceChip = page.locator('#isi button.inside-chip', { hasText: 'Voice' });
+    await voiceChip.click();
+    await expect(voiceChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(2);
+
+    const gameChip = page.locator('#isi button.inside-chip', { hasText: 'Game' });
+    await gameChip.click();
+    await expect(gameChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(1);
+    await expect(cards.first()).toContainText('#arcade');
+
+    const allChip = page.locator('#isi button.inside-chip', { hasText: 'Semua' });
+    await allChip.click();
+    await expect(allChip).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(6);
+  });
 });

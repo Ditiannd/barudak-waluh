@@ -66,6 +66,14 @@ export default defineConfig({
   presence: {
     lanyardUsers: {},
   },
+  serverSpaces: [
+    { id: 'chat', category: 'chat', channels: ['#chat-su', '#quote', '#media'] },
+    { id: 'voiceRooms', category: 'voice', channels: ['Join to Create', '#voice-settings'] },
+    { id: 'arcade', category: 'game', channels: ['#arcade'] },
+    { id: 'music', category: 'voice', channels: ['#music-request'] },
+    { id: 'info', category: 'info', channels: ['#announcements', '#rules', '#roles', '#links'] },
+    { id: 'help', category: 'help', channels: ['#help', '#ticket', '#bug-report'] },
+  ],
   welcome: {
     autoRole: false,
   },

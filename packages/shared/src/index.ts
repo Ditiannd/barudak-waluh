@@ -6,6 +6,9 @@ export {
   EnvironmentSchema,
   HubConfigSchema,
   ModuleKeySchema,
+  ServerSpaceCardSchema,
+  ServerSpaceCategorySchema,
+  ServerSpaceIdSchema,
   assertValidHubConfig,
   defineConfig,
   formatConfigIssues,
@@ -17,6 +20,9 @@ export {
   type Environment,
   type HubConfig,
   type ModuleKey,
+  type ServerSpaceCardConfig,
+  type ServerSpaceCategory,
+  type ServerSpaceId,
   type ValidatedWorkerEnv,
 } from './config';
 

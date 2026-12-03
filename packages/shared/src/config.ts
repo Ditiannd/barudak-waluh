@@ -17,6 +17,31 @@ export const ModuleKeySchema = z.enum([
 
 export type ModuleKey = z.infer<typeof ModuleKeySchema>;
 
+/** Category keys for Isi server filter chips (TB-002 / BW-02). */
+export const ServerSpaceCategorySchema = z.enum(['chat', 'voice', 'game', 'info', 'help']);
+export type ServerSpaceCategory = z.infer<typeof ServerSpaceCategorySchema>;
+
+/** Card identifiers mapped to localized i18n keys (`inside.card.<id>.*`). */
+export const ServerSpaceIdSchema = z.enum([
+  'chat',
+  'voiceRooms',
+  'arcade',
+  'music',
+  'info',
+  'help',
+]);
+export type ServerSpaceId = z.infer<typeof ServerSpaceIdSchema>;
+
+export const ServerSpaceCardSchema = z
+  .object({
+    id: ServerSpaceIdSchema,
+    category: ServerSpaceCategorySchema,
+    channels: z.array(z.string().trim().min(1).max(40)).min(1).max(8),
+  })
+  .strict();
+
+export type ServerSpaceCardConfig = z.infer<typeof ServerSpaceCardSchema>;
+
 const UNRESOLVED_SENTINEL = ['TO', 'DO'].join('');
 const BRACKET_PLACEHOLDER_RE = /\[[A-Z][A-Z0-9 _-]{2,}\]/;
 const SNOWFLAKE_RE = /^\d{17,20}$/;
@@ -206,6 +231,7 @@ export const HubConfigSchema = z
         lanyardUsers: z.record(NonEmptyTextSchema, SnowflakeSchema),
       })
       .strict(),
+    serverSpaces: z.array(ServerSpaceCardSchema).max(12).optional(),
     welcome: z
       .object({
         autoRole: z.boolean(),

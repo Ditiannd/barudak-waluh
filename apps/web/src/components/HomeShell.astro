@@ -3,8 +3,10 @@ import { PUBLIC_SITE_NAME } from 'astro:env/client';
 import hubConfig from '../../../../hub.config';
 import { createTranslator, type Locale } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ServerSpaces from '../islands/ServerSpaces';
 import StatusPanel from '../islands/StatusPanel';
 import '../styles/home.css';
+import '../styles/server-spaces.css';
 import '../styles/status-panel.css';
 
 interface Props {
@@ -19,7 +21,11 @@ const alternateHomeHref = locale === 'en' ? '/' : '/en';
 const alternateLang: Locale = locale === 'en' ? 'id' : 'en';
 const inviteUrl = hubConfig.discord.inviteUrl;
 
+const serverSpaces = hubConfig.serverSpaces ?? [];
 const navLinks: Array<{ href: string; label: string }> = [];
+if (serverSpaces.length > 0) {
+  navLinks.push({ href: '#isi', label: t('nav.inside') });
+}
 if (hubConfig.modules.live) {
   navLinks.push({ href: '#live', label: t('nav.live') });
 }
@@ -193,6 +199,14 @@ const footerLinks = [
         ))}
       </div>
     </div>
+
+    {serverSpaces.length > 0 && (
+      <section id="isi" class="inside-section" aria-label={t('inside.heading')}>
+        <div class="container">
+          <ServerSpaces client:idle cards={serverSpaces} locale={locale} />
+        </div>
+      </section>
+    )}
 
     {hubConfig.modules.live && (
       <section id="live" class="band-dark status-band" aria-label={t('live.sectionLabel')}>
