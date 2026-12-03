@@ -36,6 +36,22 @@ wrangler d1 execute DB --remote --command "INSERT INTO flags (key, value, update
 1. Call `GET /api/guest/thread` and confirm `"closed":true` (when closed) or `"closed":false` (when reopened).
 2. Confirm `POST /api/guest/messages` returns HTTP `503` (`UNAVAILABLE`) while closed and the website displays the calm read-only banner (`"Chat tamu lagi ditutup sementara..."`) with input controls disabled.
 
+### 2.1 Global read-only kill switch (`read_only_mode`)
+
+During a flood, DDoS, or incident, enable global read-only mode so every state-changing `/api/*` request returns HTTP `503` (`UNAVAILABLE`, `Retry-After: 60`) immediately without redeploying while public reads (`/`, `/api/health`, `/join`) remain available:
+
+**Enable read-only mode:**
+
+```bash
+wrangler d1 execute DB --remote --command "INSERT INTO flags (key, value, updated_by, updated_at) VALUES ('read_only_mode', 'true', 'owner-cli', unixepoch()) ON CONFLICT(key) DO UPDATE SET value='true', updated_by='owner-cli', updated_at=unixepoch();"
+```
+
+**Disable read-only mode:**
+
+```bash
+wrangler d1 execute DB --remote --command "INSERT INTO flags (key, value, updated_by, updated_at) VALUES ('read_only_mode', 'false', 'owner-cli', unixepoch()) ON CONFLICT(key) DO UPDATE SET value='false', updated_by='owner-cli', updated_at=unixepoch();"
+```
+
 ## 3. Rotating secrets
 
 For each secret in `DESIGN.md` section 5: create the new value at the source, set it with the platform secret store, redeploy, verify the smoke list (`WORKFLOW.md` section 10), then revoke the old value.

@@ -27,6 +27,7 @@ import {
   parseCookieHeader,
   serializeSecurityCookie,
 } from '../lib/cookies';
+import { recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
 import { consumeRateLimit, hashRateLimitIdentifier } from '../lib/rate-limit';
 import { verifyTurnstileToken } from '../lib/turnstile';
@@ -69,13 +70,21 @@ function resolveSessionPepper(env: Record<string, unknown>, environment: string)
   return DEV_ONLY_GUEST_PEPPER;
 }
 
-function getClientIp(request: Request): string {
+function getClientIp(request: Request, environment: string): string {
   const cfIp = request.headers.get('cf-connecting-ip')?.trim();
   if (cfIp) {
     return cfIp;
   }
+  if (environment === 'production') {
+    return 'unknown';
+  }
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   return forwarded && forwarded.length > 0 ? forwarded : 'unknown';
+}
+
+function dailyRateLimitSalt(pepper: string, nowSeconds: number): string {
+  const utcDay = new Date(nowSeconds * 1000).toISOString().slice(0, 10);
+  return `${utcDay}:${pepper}`;
 }
 
 function assertSameOrigin(request: Request, siteUrl: string, environment: string): void {
@@ -345,18 +354,29 @@ export async function handleCreateGuestSession(
   }
 
   const pepper = resolveSessionPepper(options.env, options.environment);
-  const clientIp = getClientIp(options.request);
+  const clientIp = getClientIp(options.request, options.environment);
+  const ipSalt = dailyRateLimitSalt(pepper, now);
 
   const ipLimit = await consumeRateLimit({
     db: options.db,
     namespace: 'guest_session',
     identifier: clientIp,
-    salt: pepper,
+    salt: ipSalt,
     limit: GUEST_IP_PER_MINUTE_LIMIT,
     windowSeconds: 60,
     nowSeconds: () => now,
   });
   if (!ipLimit.allowed) {
+    try {
+      await recordSecurityEvent({
+        db: options.db,
+        kind: 'rate_limit_hit',
+        detail: { route: '/api/guest/session', namespace: 'guest_session' },
+        nowSeconds: () => now,
+      });
+    } catch {
+      // Never mask a 429 rate-limit response if telemetry fails.
+    }
     throw new AppError({
       status: 429,
       code: 'RATE_LIMITED',
@@ -463,16 +483,27 @@ export async function handlePostGuestMessage(
   }
 
   // Enforce all three R1 limits: IP/min, session cooldown (10 s), and daily cap (10/day).
+  const ipSalt = dailyRateLimitSalt(pepper, now);
   const ipLimit = await consumeRateLimit({
     db,
     namespace: 'guest_ip_min',
-    identifier: getClientIp(options.request),
-    salt: pepper,
+    identifier: getClientIp(options.request, options.environment),
+    salt: ipSalt,
     limit: GUEST_IP_PER_MINUTE_LIMIT,
     windowSeconds: 60,
     nowSeconds: () => now,
   });
   if (!ipLimit.allowed) {
+    try {
+      await recordSecurityEvent({
+        db,
+        kind: 'rate_limit_hit',
+        detail: { route: '/api/guest/messages', namespace: 'guest_ip_min' },
+        nowSeconds: () => now,
+      });
+    } catch {
+      // Never mask a 429 rate-limit response if telemetry fails.
+    }
     throw new AppError({
       status: 429,
       code: 'RATE_LIMITED',
