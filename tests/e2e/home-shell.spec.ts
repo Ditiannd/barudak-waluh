@@ -3,6 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/** Waits for hero entrance and revealed scroll sections to reach opacity: 1 before axe contrast checks. */
+async function waitForMotionSettled(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    const heroEls = Array.from(document.querySelectorAll('.hero-copy > *'));
+    const revealedEls = Array.from(document.querySelectorAll('[data-reveal].is-revealed'));
+    return [...heroEls, ...revealedEls].every((el) => Number(getComputedStyle(el).opacity) === 1);
+  });
+}
+
 async function mockPublicApis(page: Page): Promise<void> {
   await page.route('https://discord.com/api/guilds/*/widget.json', async (route) => {
     await route.fulfill({
@@ -134,6 +143,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflowEn).toBe(false);
 
+    await waitForMotionSettled(page);
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
@@ -255,6 +265,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflow).toBe(false);
 
+    await waitForMotionSettled(page);
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
@@ -318,10 +329,64 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(hasOverflow).toBe(false);
 
+    await waitForMotionSettled(page);
     const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     const blocking = axe.violations.filter(
       (v) => v.impact === 'serious' || v.impact === 'critical',
     );
     expect(blocking).toEqual([]);
+  });
+
+  test('Motion system reveals sections on scroll, respects reduced motion, and stays visible with JS off (TB-030)', async ({
+    browser,
+    page,
+  }) => {
+    // 1. Standard JS-enabled flow: adds body.rvon and reveals scrolled sections cleanly.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('body')).toHaveClass(/rvon/);
+
+    const joinContainer = page.locator('#join [data-reveal]');
+    await joinContainer.scrollIntoViewIfNeeded();
+    await expect(joinContainer).toHaveClass(/is-revealed/);
+
+    // 2. Reduced motion: skips rvon, disables hero entrance animations, keeps every section opacity: 1.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await expect(page.locator('body')).not.toHaveClass(/rvon/);
+    const reducedMotionState = await page.evaluate(() => {
+      const headline = document.querySelector('.hero-headline');
+      const reveals = Array.from(document.querySelectorAll('[data-reveal]'));
+      return {
+        headlineAnim: headline ? getComputedStyle(headline).animationName : null,
+        allVisible: reveals.every((el) => Number(getComputedStyle(el).opacity) === 1),
+      };
+    });
+    expect(reducedMotionState.headlineAnim).toBe('none');
+    expect(reducedMotionState.allVisible).toBe(true);
+
+    // 3. JavaScript disabled: body has no rvon and all [data-reveal] sections are fully visible (opacity: 1).
+    const noJsContext = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 1440, height: 900 },
+    });
+    try {
+      const noJsPage = await noJsContext.newPage();
+      await noJsPage.goto('/', { waitUntil: 'domcontentloaded' });
+      const noJsState = await noJsPage.evaluate(() => {
+        const hasRvon = document.body.classList.contains('rvon');
+        const reveals = Array.from(document.querySelectorAll('[data-reveal]'));
+        return {
+          hasRvon,
+          count: reveals.length,
+          allVisible: reveals.every((el) => Number(getComputedStyle(el).opacity) === 1),
+        };
+      });
+      expect(noJsState.hasRvon).toBe(false);
+      expect(noJsState.count).toBeGreaterThanOrEqual(4);
+      expect(noJsState.allVisible).toBe(true);
+    } finally {
+      await noJsContext.close();
+    }
   });
 });

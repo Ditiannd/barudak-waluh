@@ -7,10 +7,12 @@ import TeamSection from './TeamSection.astro';
 import FaqAccordion from '../islands/FaqAccordion';
 import GuestChat from '../islands/GuestChat';
 import JoinSection from '../islands/JoinSection';
+import MotionReveals from '../islands/MotionReveals';
 import ServerSpaces from '../islands/ServerSpaces';
 import StatusPanel from '../islands/StatusPanel';
 import { getConsentedTeamMembers } from '../lib/team-faq';
 import '../styles/home.css';
+import '../styles/motion.css';
 import '../styles/guest-chat.css';
 import '../styles/join-section.css';
 import '../styles/server-spaces.css';
@@ -215,7 +217,7 @@ const footerLinks = [
 
     {serverSpaces.length > 0 && (
       <section id="isi" class="inside-section" aria-label={t('inside.heading')}>
-        <div class="container">
+        <div class="container" data-reveal>
           <ServerSpaces client:idle cards={serverSpaces} locale={locale} />
         </div>
       </section>
@@ -223,7 +225,7 @@ const footerLinks = [
 
     {hubConfig.modules.live && (
       <section id="live" class="band-dark status-band" aria-label={t('live.sectionLabel')}>
-        <div class="container">
+        <div class="container" data-reveal>
           <StatusPanel
             client:idle
             guildId={hubConfig.discord.guildId}
@@ -239,7 +241,7 @@ const footerLinks = [
 
     {hubConfig.modules.guestChat && (
       <section id="tanya" class="ask-section" aria-label={t('ask.tab.live')}>
-        <div class="container">
+        <div class="container" data-reveal>
           <GuestChat
             client:idle
             locale={locale}
@@ -255,14 +257,14 @@ const footerLinks = [
     <TeamSection members={teamMembers} locale={locale} />
 
     <section id="faq" class="faq-section" aria-label={t('faq.heading')}>
-      <div class="container">
+      <div class="container" data-reveal>
         <h2 class="faq-heading">{t('faq.heading')}</h2>
         <FaqAccordion client:idle locale={locale} />
       </div>
     </section>
 
     <section id="join" class="join-section" aria-label={t('join.heading')}>
-      <div class="container">
+      <div class="container" data-reveal>
         <JoinSection client:idle inviteUrl={inviteUrl} locale={locale} />
       </div>
     </section>
@@ -324,4 +326,6 @@ const footerLinks = [
       </div>
     </div>
   </footer>
+
+  <MotionReveals client:load />
 </BaseLayout>
