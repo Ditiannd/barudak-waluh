@@ -4,6 +4,7 @@ import { buildSitemapXml } from '../lib/seo';
 
 const PUBLIC_SITEMAP_PATHS = [
   '/',
+  '/en',
   '/privacy',
   '/terms',
   '/cookies',

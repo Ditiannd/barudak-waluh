@@ -1,0 +1,269 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
+import { createTranslator, type Locale } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import StatusPanel from '../islands/StatusPanel';
+import '../styles/home.css';
+import '../styles/status-panel.css';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createTranslator(locale);
+const prefix = locale === 'en' ? '/en' : '';
+const homeHref = locale === 'en' ? '/en' : '/';
+const alternateHomeHref = locale === 'en' ? '/' : '/en';
+const alternateLang: Locale = locale === 'en' ? 'id' : 'en';
+const inviteUrl = hubConfig.discord.inviteUrl;
+
+const navLinks: Array<{ href: string; label: string }> = [];
+if (hubConfig.modules.live) {
+  navLinks.push({ href: '#live', label: t('nav.live') });
+}
+if (hubConfig.modules.guestChat) {
+  navLinks.push({ href: '#tanya', label: t('nav.ask') });
+}
+if (hubConfig.modules.community) {
+  navLinks.push({ href: '#komunitas', label: t('nav.community') });
+}
+navLinks.push({ href: `${prefix}/terms`, label: t('footer.rules') });
+navLinks.push({ href: `${prefix}/contact`, label: t('footer.contact') });
+
+const secondaryCtaHref = hubConfig.modules.guestChat ? '#tanya' : '#live';
+const secondaryCtaLabel = hubConfig.modules.guestChat ? t('hero.ctaAsk') : t('hero.ctaLive');
+const publicChannelTags = ['#rules', '#welcome', '#help'] as const;
+const marqueeRepeats = [0, 1, 2, 3, 4, 5] as const;
+
+const footerLinks = [
+  { href: `${prefix}/terms`, label: t('footer.rules') },
+  { href: `${prefix}/privacy`, label: t('footer.privacy') },
+  { href: `${prefix}/cookies`, label: t('footer.cookies') },
+  { href: `${prefix}/accessibility`, label: t('footer.accessibility') },
+  { href: `${prefix}/contact`, label: t('footer.contact') },
+] as const;
+---
+
+<BaseLayout
+  title={PUBLIC_SITE_NAME}
+  description={t('seo.defaultDescription')}
+  lang={locale}
+  alternates={{ id: '/', en: '/en' }}
+>
+  <header class="site-header">
+    <div class="container site-header-inner">
+      <a class="site-brand" href={homeHref}>
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="10" fill="var(--rd)"></rect>
+          <path
+            d="M16 7.5C16 6.2 17.1 5.2 18.4 5.2"
+            stroke="var(--tx)"
+            stroke-width="2"
+            stroke-linecap="round"
+          ></path>
+          <ellipse cx="11.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9"></ellipse>
+          <ellipse cx="20.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9"></ellipse>
+          <ellipse cx="16" cy="17.5" rx="4.5" ry="7" fill="var(--on-rd)"></ellipse>
+        </svg>
+        <span>{PUBLIC_SITE_NAME}</span>
+      </a>
+
+      <nav class="site-nav-desktop" aria-label={t('nav.mainLabel')}>
+        {navLinks.map((item) => (
+          <a class="site-nav-link" href={item.href}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+
+      <div class="site-header-actions">
+        <a
+          class="nav-locale-pill"
+          href={alternateHomeHref}
+          hreflang={alternateLang}
+          aria-label={t('nav.switchLocale')}
+        >
+          {t('nav.localeShort')}
+        </a>
+
+        <a
+          class="btn btn-primary nav-join-desktop"
+          href={inviteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('nav.join')}
+        </a>
+
+        <details class="nav-mobile">
+          <summary class="nav-mobile-summary">{t('nav.menuOpen')}</summary>
+          <div class="nav-mobile-panel" role="group" aria-label={t('nav.menuOpen')}>
+            {navLinks.map((item) => (
+              <a href={item.href}>{item.label}</a>
+            ))}
+            <a class="btn btn-primary" href={inviteUrl} target="_blank" rel="noopener noreferrer">
+              {t('nav.join')}
+            </a>
+          </div>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <span class="hero-badge">{t('hero.badge')}</span>
+          <h1 class="hero-headline">
+            {t('hero.headlineBefore')}
+            <span class="hero-accent-word">{t('hero.headlineAccent')}</span>
+            {t('hero.headlineAfter')}
+          </h1>
+          <p class="hero-pitch">{t('hero.pitch')}</p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href={inviteUrl} target="_blank" rel="noopener noreferrer">
+              <span>{t('hero.ctaJoin')}</span>
+              <svg class="btn-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M4.5 10H15.5M15.5 10L11 5.5M15.5 10L11 14.5"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                ></path>
+              </svg>
+            </a>
+            <a class="btn btn-secondary" href={secondaryCtaHref}>
+              {secondaryCtaLabel}
+            </a>
+          </div>
+
+          {hubConfig.modules.live && (
+            <a class="hero-status-link" href="#live">
+              <span class="live-dot" aria-hidden="true" />
+              <span>{t('hero.statusLink')}</span>
+            </a>
+          )}
+        </div>
+
+        <div class="hero-visual">
+          <div class="hero-circle" aria-hidden="true"></div>
+
+          <div class="hero-card hero-card-spaces">
+            <span class="hero-card-tag">{t('hero.cardSpacesTag')}</span>
+            <h2 class="hero-card-title">{t('hero.cardSpacesTitle')}</h2>
+            <ul class="hero-space-list">
+              <li class="hero-space-item">
+                <span class="hero-space-name">{t('hero.cardRowVoiceTitle')}</span>
+                <span class="hero-space-meta">{t('hero.cardRowVoiceMeta')}</span>
+              </li>
+              <li class="hero-space-item">
+                <span class="hero-space-name">{t('hero.cardRowChatTitle')}</span>
+                <span class="hero-space-meta">{t('hero.cardRowChatMeta')}</span>
+              </li>
+              <li class="hero-space-item">
+                <span class="hero-space-name">{t('hero.cardRowPlayTitle')}</span>
+                <span class="hero-space-meta">{t('hero.cardRowPlayMeta')}</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="hero-card hero-card-open">
+            <span class="hero-card-tag">{t('hero.cardOpenTag')}</span>
+            <h2 class="hero-card-title">{t('hero.cardOpenTitle')}</h2>
+            <p class="hero-card-body">{t('hero.cardOpenBody')}</p>
+            <div class="hero-channel-pills" aria-label={t('hero.cardChannelsLabel')}>
+              {publicChannelTags.map((ch) => (
+                <span class="hero-channel-pill">{ch}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-track">
+        {marqueeRepeats.map(() => (
+          <span class="marquee-item">{t('hero.banner')}</span>
+        ))}
+      </div>
+    </div>
+
+    {hubConfig.modules.live && (
+      <section id="live" class="band-dark status-band" aria-label={t('live.sectionLabel')}>
+        <div class="container">
+          <StatusPanel
+            client:idle
+            guildId={hubConfig.discord.guildId}
+            inviteUrl={hubConfig.discord.inviteUrl}
+            hiddenMembers={hubConfig.discord.hiddenMembers}
+            lanyardUsers={hubConfig.presence.lanyardUsers}
+            locale={locale}
+          />
+        </div>
+      </section>
+    )}
+  </main>
+
+  <footer class="site-footer band-dark">
+    <div class="container">
+      <div class="site-footer-grid">
+        <div class="site-footer-brand">
+          <a class="site-brand" href={homeHref}>
+            <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect width="32" height="32" rx="10" fill="var(--rd)"></rect>
+              <path
+                d="M16 7.5C16 6.2 17.1 5.2 18.4 5.2"
+                stroke="var(--tx)"
+                stroke-width="2"
+                stroke-linecap="round"
+              ></path>
+              <ellipse
+                cx="11.5"
+                cy="17.5"
+                rx="4.5"
+                ry="6.5"
+                fill="var(--tx)"
+                opacity="0.9"
+              ></ellipse>
+              <ellipse
+                cx="20.5"
+                cy="17.5"
+                rx="4.5"
+                ry="6.5"
+                fill="var(--tx)"
+                opacity="0.9"
+              ></ellipse>
+              <ellipse cx="16" cy="17.5" rx="4.5" ry="7" fill="var(--on-rd)"></ellipse>
+            </svg>
+            <span>{PUBLIC_SITE_NAME}</span>
+          </a>
+          <p>{t('seo.defaultDescription')}</p>
+        </div>
+
+        <nav class="site-footer-nav" aria-label={t('legal.navLabel')}>
+          {footerLinks.map((item) => (
+            <a href={item.href}>{item.label}</a>
+          ))}
+          <a
+            class="nav-locale-pill"
+            href={alternateHomeHref}
+            hreflang={alternateLang}
+            aria-label={t('nav.switchLocale')}
+          >
+            {t('nav.localeShort')}
+          </a>
+        </nav>
+      </div>
+
+      <div class="site-footer-bottom">
+        <p class="site-footer-legal">{t('footer.notAffiliated')}</p>
+      </div>
+    </div>
+  </footer>
+</BaseLayout>
