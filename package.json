@@ -31,7 +31,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
     "@barudak-waluh/shared": "workspace:*",
-    "@cloudflare/vitest-plugin": "1.8.3",
+    "@cloudflare/vitest-plugin": "1.8.5",
     "@cloudflare/workers-types": "5.20261117.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
