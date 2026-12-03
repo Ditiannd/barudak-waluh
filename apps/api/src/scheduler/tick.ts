@@ -1,0 +1,187 @@
+import {
+  DiscordWidgetResponseSchema,
+  HOURLY_STATS_RETENTION_DAYS,
+  computeRetentionCutoffDay,
+  getZonedClockParts,
+  resolveScheduledJobs,
+  transformWidgetSnapshot,
+  type HubConfig,
+  type SchedulerJobName,
+} from '@barudak-waluh/shared';
+import { purgeExpiredCache } from '../cache/d1-cache';
+import { discordFetch } from '../discord/client';
+import { createLogger } from '../lib/logger';
+import { runMonitoredJob } from '../lib/monitoring';
+import { purgeExpiredGuestMessages } from '../routes/guest-chat';
+
+export interface HourlySnapshotResult {
+  day: string;
+  hour: number;
+  peopleOnline: number;
+  voicePeople: number;
+}
+
+export interface RunScheduledTickOptions {
+  scheduledTimeMs: number;
+  config: HubConfig;
+  env: Record<string, unknown>;
+  db?: D1Database | undefined;
+  appVersion: string;
+  fetchFn?: typeof fetch | undefined;
+  sleepFn?: ((ms: number) => Promise<void>) | undefined;
+}
+
+export interface ScheduledTickReport {
+  day: string;
+  hour: number;
+  minute: number;
+  jobsExecuted: SchedulerJobName[];
+  snapshot?: HourlySnapshotResult | undefined;
+  purgedHourlyStats?: number | undefined;
+}
+
+/**
+ * Fetches the public guild widget via discordFetch(), strips hidden bots, and upserts
+ * the hourly peak into `hourly_stats` so Jam ramai collects its 7-day baseline silently.
+ */
+export async function recordHourlyStatsSnapshot(options: {
+  config: HubConfig;
+  db: D1Database;
+  appVersion: string;
+  nowSeconds: number;
+  fetchFn?: typeof fetch | undefined;
+  sleepFn?: ((ms: number) => Promise<void>) | undefined;
+}): Promise<HourlySnapshotResult> {
+  const result = await discordFetch({
+    path: `/guilds/${options.config.discord.guildId}/widget.json`,
+    auth: 'none',
+    schema: DiscordWidgetResponseSchema,
+    userAgentUrl: options.config.site.url,
+    appVersion: options.appVersion,
+    fetchFn: options.fetchFn,
+    sleepFn: options.sleepFn,
+  });
+
+  const snapshot = transformWidgetSnapshot(
+    result.data,
+    options.config.discord.hiddenMembers,
+    new Date(options.nowSeconds * 1000),
+  );
+  const voicePeople = snapshot.voiceChannels.reduce((sum, ch) => sum + ch.members.length, 0);
+  const { day, hour } = getZonedClockParts(options.nowSeconds, options.config.site.timezone);
+
+  await options.db
+    .prepare(
+      `INSERT INTO hourly_stats (day, hour, people_online, voice_people)
+       VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (day, hour) DO UPDATE SET
+         people_online = MAX(people_online, excluded.people_online),
+         voice_people = MAX(voice_people, excluded.voice_people)`,
+    )
+    .bind(day, hour, snapshot.onlineHumans, voicePeople)
+    .run();
+
+  return {
+    day,
+    hour,
+    peopleOnline: snapshot.onlineHumans,
+    voicePeople,
+  };
+}
+
+/** Deletes `hourly_stats` rows older than the 8-week retention cutoff (docs/DESIGN.md §7). */
+export async function purgeExpiredHourlyStats(db: D1Database, cutoffDay: string): Promise<number> {
+  const result = await db.prepare('DELETE FROM hourly_stats WHERE day < ?1').bind(cutoffDay).run();
+  return result.meta.changes ?? 0;
+}
+
+/**
+ * Runs one 5-minute scheduler tick, branching by configured timezone into due jobs.
+ * Each active job runs inside `runMonitoredJob()` so failures record security_events and alert staff.
+ */
+export async function runScheduledTick(
+  options: RunScheduledTickOptions,
+): Promise<ScheduledTickReport> {
+  const nowSeconds = Math.floor(options.scheduledTimeMs / 1000);
+  const parts = getZonedClockParts(nowSeconds, options.config.site.timezone);
+  const dueJobs = resolveScheduledJobs(parts);
+  const logger = createLogger();
+
+  let snapshot: HourlySnapshotResult | undefined;
+  let purgedHourlyStats: number | undefined;
+
+  for (const jobName of dueJobs) {
+    if (jobName === 'hourly_stats_snapshot' && options.db) {
+      const db = options.db;
+      snapshot = await runMonitoredJob({
+        jobName,
+        config: options.config,
+        env: options.env,
+        db,
+        appVersion: options.appVersion,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: () => nowSeconds,
+        run: () =>
+          recordHourlyStatsSnapshot({
+            config: options.config,
+            db,
+            appVersion: options.appVersion,
+            nowSeconds,
+            fetchFn: options.fetchFn,
+            sleepFn: options.sleepFn,
+          }),
+      });
+    } else if (jobName === 'hourly_maintenance' && options.db) {
+      const db = options.db;
+      await runMonitoredJob({
+        jobName,
+        config: options.config,
+        env: options.env,
+        db,
+        appVersion: options.appVersion,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: () => nowSeconds,
+        run: async () => {
+          await purgeExpiredCache(db, nowSeconds);
+          await purgeExpiredGuestMessages(db, nowSeconds);
+        },
+      });
+    } else if (jobName === 'daily_midnight' && options.db) {
+      const db = options.db;
+      const cutoffDay = computeRetentionCutoffDay(
+        nowSeconds,
+        options.config.site.timezone,
+        HOURLY_STATS_RETENTION_DAYS,
+      );
+      purgedHourlyStats = await runMonitoredJob({
+        jobName,
+        config: options.config,
+        env: options.env,
+        db,
+        appVersion: options.appVersion,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: () => nowSeconds,
+        run: () => purgeExpiredHourlyStats(db, cutoffDay),
+      });
+    }
+  }
+
+  logger.info('scheduler_tick_complete', {
+    day: parts.day,
+    hour: parts.hour,
+    minute: parts.minute,
+    jobs: dueJobs,
+  });
+
+  return {
+    day: parts.day,
+    hour: parts.hour,
+    minute: parts.minute,
+    jobsExecuted: dueJobs,
+    snapshot,
+    purgedHourlyStats,
+  };
+}

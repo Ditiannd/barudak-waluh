@@ -4,6 +4,9 @@
   "main": "apps/api/src/index.ts",
   "compatibility_date": "2026-11-16",
   "previews": {},
+  "triggers": {
+    "crons": ["*/5 * * * *"],
+  },
   "assets": {
     "directory": "./apps/web/dist",
     "binding": "ASSETS",
