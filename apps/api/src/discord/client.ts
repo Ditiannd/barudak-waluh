@@ -103,9 +103,11 @@ export interface DiscordFetchOptions<T> {
   /** Relative Discord API v10 path beginning with '/', e.g. '/guilds/123'. */
   path: string;
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE' | undefined;
-  auth?: 'bot' | 'none' | undefined;
+  auth?: 'bot' | 'bearer' | 'none' | undefined;
   botToken?: string | undefined;
+  bearerToken?: string | undefined;
   body?: Record<string, unknown> | undefined;
+  formBody?: URLSearchParams | undefined;
   schema: SchemaParser<T>;
   userAgentUrl?: string | undefined;
   appVersion?: string | undefined;
@@ -181,10 +183,23 @@ function buildRequestInit<T>(options: DiscordFetchOptions<T>): RequestInit {
       });
     }
     headers.set('Authorization', `Bot ${token}`);
+  } else if (auth === 'bearer') {
+    const token = options.bearerToken?.trim();
+    if (!token) {
+      throw new DiscordApiError({
+        message: 'Discord bearer token is missing',
+        status: 401,
+        code: 'UNAUTHENTICATED',
+      });
+    }
+    headers.set('Authorization', `Bearer ${token}`);
   }
 
   let encodedBody: string | undefined;
-  if (options.body !== undefined) {
+  if (options.formBody !== undefined) {
+    headers.set('Content-Type', 'application/x-www-form-urlencoded');
+    encodedBody = options.formBody.toString();
+  } else if (options.body !== undefined) {
     // Enforce AGENTS.md R7: default allowed_mentions to none on every write payload.
     const payload =
       method === 'POST' || method === 'PATCH' || method === 'PUT'
@@ -275,14 +290,18 @@ async function handleRateLimitedResponse(
 
 async function parseValidatedJson<T>(response: Response, schema: SchemaParser<T>): Promise<T> {
   let rawJson: unknown;
-  try {
-    rawJson = await response.json();
-  } catch {
-    throw new DiscordApiError({
-      message: 'Discord API returned invalid JSON',
-      status: 502,
-      code: 'UPSTREAM_ERROR',
-    });
+  if (response.status === 204) {
+    rawJson = {};
+  } else {
+    try {
+      rawJson = await response.json();
+    } catch {
+      throw new DiscordApiError({
+        message: 'Discord API returned invalid JSON',
+        status: 502,
+        code: 'UPSTREAM_ERROR',
+      });
+    }
   }
 
   const parsed = schema.safeParse(rawJson);

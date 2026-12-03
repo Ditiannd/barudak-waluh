@@ -8,6 +8,7 @@ import {
   type HubConfig,
   type SchedulerJobName,
 } from '@barudak-waluh/shared';
+import { purgeExpiredOAuthStates, purgeExpiredSessions } from '../auth/sessions';
 import { purgeExpiredCache } from '../cache/d1-cache';
 import { discordFetch } from '../discord/client';
 import { purgeExpiredAuditLog, purgeExpiredSecurityEvents } from '../lib/audit';
@@ -149,6 +150,8 @@ export async function runScheduledTick(
           await purgeExpiredCache(db, nowSeconds);
           await purgeExpiredGuestMessages(db, nowSeconds);
           await purgeExpiredRateLimits(db, nowSeconds);
+          await purgeExpiredSessions(db, nowSeconds);
+          await purgeExpiredOAuthStates(db, nowSeconds);
         },
       });
     } else if (jobName === 'daily_midnight' && options.db) {
