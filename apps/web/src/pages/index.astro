@@ -1,33 +1,6 @@
 ---
-import { PUBLIC_SITE_NAME } from 'astro:env/client';
 import hubConfig from '../../../../hub.config';
-import { createTranslator } from '../i18n';
-import BaseLayout from '../layouts/BaseLayout.astro';
-import StatusPanel from '../islands/StatusPanel';
-import '../styles/status-panel.css';
-
-const locale = hubConfig.site.defaultLocale;
-const t = createTranslator(locale);
+import HomeShell from '../components/HomeShell.astro';
 ---
 
-<BaseLayout title={PUBLIC_SITE_NAME} lang={locale}>
-  <main id="main-content" tabindex="-1">
-    <div class="container">
-      <h1>{PUBLIC_SITE_NAME}</h1>
-    </div>
-    {hubConfig.modules.live && (
-      <section id="live" class="band-dark status-band" aria-label={t('live.sectionLabel')}>
-        <div class="container">
-          <StatusPanel
-            client:visible
-            guildId={hubConfig.discord.guildId}
-            inviteUrl={hubConfig.discord.inviteUrl}
-            hiddenMembers={hubConfig.discord.hiddenMembers}
-            lanyardUsers={hubConfig.presence.lanyardUsers}
-            locale={locale}
-          />
-        </div>
-      </section>
-    )}
-  </main>
-</BaseLayout>
+<HomeShell locale={hubConfig.site.defaultLocale} />
