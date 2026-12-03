@@ -8,8 +8,10 @@ import {
   type HubConfig,
 } from '@barudak-waluh/shared';
 import hubConfig from '../../../hub.config';
+import { sendStaffAlert } from './lib/alerts';
 import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { createLogger } from './lib/logger';
+import { checkD1Health } from './lib/monitoring';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
 import { handleFormSubmission } from './routes/forms';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
@@ -143,10 +145,37 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     return applySecurityHeaders(rawResponse, pathname);
   });
 
-  app.get('/api/health', (c) => {
-    return c.json(createHealthPayload(APP_VERSION), 200, {
-      'Cache-Control': 'no-store',
-    });
+  app.get('/api/health', async (c) => {
+    const health = await checkD1Health(c.env?.DB);
+    if (!health.ok) {
+      await sendStaffAlert({
+        config: activeHubConfig,
+        env: (c.env ?? {}) as Record<string, unknown>,
+        kind: 'job_failed',
+        severity: 'critical',
+        summary: 'Health check failed: D1 database probe returned an error.',
+        detail: { check: 'd1', status: health.checks.d1 },
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      throw new AppError({
+        status: 503,
+        code: 'UNAVAILABLE',
+        message: 'Health check failed',
+      });
+    }
+    return c.json(
+      {
+        ...createHealthPayload(APP_VERSION),
+        checks: health.checks,
+      },
+      200,
+      {
+        'Cache-Control': 'no-store',
+      },
+    );
   });
 
   // Explicitly deny cross-origin CORS preflight probes without emitting CORS headers (SECURITY.md §4.3).
