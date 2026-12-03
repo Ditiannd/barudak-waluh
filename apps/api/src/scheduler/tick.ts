@@ -10,8 +10,10 @@ import {
 } from '@barudak-waluh/shared';
 import { purgeExpiredCache } from '../cache/d1-cache';
 import { discordFetch } from '../discord/client';
+import { purgeExpiredAuditLog, purgeExpiredSecurityEvents } from '../lib/audit';
 import { createLogger } from '../lib/logger';
 import { runMonitoredJob } from '../lib/monitoring';
+import { purgeExpiredRateLimits } from '../lib/rate-limit';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
 
 export interface HourlySnapshotResult {
@@ -146,6 +148,7 @@ export async function runScheduledTick(
         run: async () => {
           await purgeExpiredCache(db, nowSeconds);
           await purgeExpiredGuestMessages(db, nowSeconds);
+          await purgeExpiredRateLimits(db, nowSeconds);
         },
       });
     } else if (jobName === 'daily_midnight' && options.db) {
@@ -164,7 +167,12 @@ export async function runScheduledTick(
         fetchFn: options.fetchFn,
         sleepFn: options.sleepFn,
         nowSeconds: () => nowSeconds,
-        run: () => purgeExpiredHourlyStats(db, cutoffDay),
+        run: async () => {
+          const purgedStats = await purgeExpiredHourlyStats(db, cutoffDay);
+          await purgeExpiredSecurityEvents(db, nowSeconds);
+          await purgeExpiredAuditLog(db, nowSeconds);
+          return purgedStats;
+        },
       });
     }
   }

@@ -15,6 +15,8 @@ import {
   postDiscordWebhook,
   RequestBudget,
 } from '../discord/client';
+import { sendStaffAlert } from '../lib/alerts';
+import { recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
 import { consumeRateLimit } from '../lib/rate-limit';
 import { verifyTurnstileToken } from '../lib/turnstile';
@@ -122,10 +124,13 @@ async function readBoundedJsonBody(request: Request): Promise<unknown> {
   }
 }
 
-function getClientIp(request: Request): string {
+function getClientIp(request: Request, environment: string): string {
   const cfIp = request.headers.get('cf-connecting-ip')?.trim();
   if (cfIp) {
     return cfIp;
+  }
+  if (environment === 'production') {
+    return 'unknown';
   }
   const forwarded = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
   return forwarded && forwarded.length > 0 ? forwarded : 'unknown';
@@ -183,24 +188,46 @@ async function enqueueOutbox(
 async function enforceFormRateLimit(
   options: HandleFormSubmissionOptions,
   clientIp: string,
+  formType: FormType,
   now: number,
 ): Promise<void> {
-  const pepper =
+  const rawPepper =
     typeof options.env.SESSION_PEPPER === 'string' && options.env.SESSION_PEPPER.trim().length > 0
       ? options.env.SESSION_PEPPER.trim()
-      : 'forms-rate-limit';
+      : null;
+
+  if (!rawPepper && options.environment === 'production') {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Rate limit service is not configured',
+    });
+  }
+
+  const utcDay = new Date(now * 1000).toISOString().slice(0, 10);
+  const dailySalt = `${utcDay}:${rawPepper ?? 'forms-rate-limit'}`;
 
   const rateLimit = await consumeRateLimit({
     db: options.db,
     namespace: 'forms',
     identifier: clientIp,
-    salt: pepper,
+    salt: dailySalt,
     limit: options.config.limits.formsPerWindow,
     windowSeconds: options.config.limits.formsWindowMinutes * 60,
     nowSeconds: () => now,
   });
 
   if (!rateLimit.allowed) {
+    try {
+      await recordSecurityEvent({
+        db: options.db,
+        kind: 'rate_limit_hit',
+        detail: { route: `/api/forms/${formType}`, namespace: 'forms' },
+        nowSeconds: () => now,
+      });
+    } catch {
+      // Never mask a 429 rate-limit response if telemetry fails.
+    }
     throw new AppError({
       status: 429,
       code: 'RATE_LIMITED',
@@ -233,6 +260,25 @@ async function deliverOrQueueWebhook(
       queued: false,
     });
   } catch (error) {
+    if (error instanceof DiscordApiError && (error.status === 401 || error.status === 404)) {
+      try {
+        await sendStaffAlert({
+          config: options.config,
+          env: options.env,
+          db: options.db,
+          kind: 'webhook_failure',
+          severity: 'critical',
+          summary: `Discord webhook "${webhookKey}" returned HTTP ${error.status}; inspect or rotate the webhook.`,
+          detail: { webhookKey, status: error.status },
+          appVersion: options.appVersion,
+          fetchFn: options.fetchFn,
+          sleepFn: options.sleepFn,
+          nowSeconds: () => now,
+        });
+      } catch {
+        // Alerting failures must not leak webhook secrets or crash error mapping.
+      }
+    }
     if (error instanceof DiscordApiError && error.status === 400) {
       throw new AppError({
         status: 502,
@@ -274,8 +320,8 @@ export async function handleFormSubmission(
   }
 
   const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
-  const clientIp = getClientIp(options.request);
-  await enforceFormRateLimit(options, clientIp, now);
+  const clientIp = getClientIp(options.request, options.environment);
+  await enforceFormRateLimit(options, clientIp, formType, now);
 
   await verifyTurnstileToken({
     secret:

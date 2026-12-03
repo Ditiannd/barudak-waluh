@@ -10,6 +10,7 @@ import {
 import hubConfig from '../../../hub.config';
 import { sendStaffAlert } from './lib/alerts';
 import { AppError, mapErrorToEnvelope } from './lib/errors';
+import { isReadOnlyMode } from './lib/kill-switch';
 import { createLogger } from './lib/logger';
 import { checkD1Health } from './lib/monitoring';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
@@ -121,6 +122,23 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
           message: 'Service environment is incomplete',
         });
       }
+    }
+
+    // Global no-deploy read-only kill switch blocks all state-changing /api/* writes (SECURITY.md §8).
+    const method = c.req.method.toUpperCase();
+    if (
+      (pathname === '/api' || pathname.startsWith('/api/')) &&
+      method !== 'GET' &&
+      method !== 'HEAD' &&
+      method !== 'OPTIONS' &&
+      (await isReadOnlyMode(c.env?.DB))
+    ) {
+      throw new AppError({
+        status: 503,
+        code: 'UNAVAILABLE',
+        message: 'Service is temporarily in read-only mode',
+        retryAfter: 60,
+      });
     }
 
     await next();
