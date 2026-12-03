@@ -18,7 +18,23 @@ Incident procedures. Every action that changes Discord settings or production se
 
 ## 2. Closing the guest chat before the Staff dashboard exists
 
-TODO (the agent writes this in release R1): the exact one-line command that sets the `guest_chat_closed` flag in D1 (and the one that reopens it), how to run it, and how to confirm that the chat shows the calm closed banner.
+Run one of these exact single-line commands (requires Owner approval per `AGENTS.md` R14 and authenticated `wrangler` CLI) to toggle the `guest_chat_closed` flag in D1 immediately without redeploying:
+
+**Close the guest chat (read-only mode):**
+
+```bash
+wrangler d1 execute DB --remote --command "INSERT INTO flags (key, value, updated_by, updated_at) VALUES ('guest_chat_closed', 'true', 'owner-cli', unixepoch()) ON CONFLICT(key) DO UPDATE SET value='true', updated_by='owner-cli', updated_at=unixepoch();"
+```
+
+**Reopen the guest chat:**
+
+```bash
+wrangler d1 execute DB --remote --command "INSERT INTO flags (key, value, updated_by, updated_at) VALUES ('guest_chat_closed', 'false', 'owner-cli', unixepoch()) ON CONFLICT(key) DO UPDATE SET value='false', updated_by='owner-cli', updated_at=unixepoch();"
+```
+
+**How to verify:**
+1. Call `GET /api/guest/thread` and confirm `"closed":true` (when closed) or `"closed":false` (when reopened).
+2. Confirm `POST /api/guest/messages` returns HTTP `503` (`UNAVAILABLE`) while closed and the website displays the calm read-only banner (`"Chat tamu lagi ditutup sementara..."`) with input controls disabled.
 
 ## 3. Rotating secrets
 

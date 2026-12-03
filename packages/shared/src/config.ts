@@ -231,6 +231,12 @@ export const HubConfigSchema = z
         lanyardUsers: z.record(NonEmptyTextSchema, SnowflakeSchema),
       })
       .strict(),
+    guestChat: z
+      .object({
+        profanityWords: z.array(NonEmptyTextSchema).max(200).optional(),
+      })
+      .strict()
+      .optional(),
     serverSpaces: z.array(ServerSpaceCardSchema).max(12).optional(),
     welcome: z
       .object({
