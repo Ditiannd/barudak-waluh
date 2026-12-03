@@ -1,8 +1,9 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkBundleBudget, MAX_PAGE_JS_GZIP_BYTES } from '../../scripts/bundle-budget.mjs';
+import { generateSbom } from '../../scripts/generate-sbom.mjs';
 
 const tempDirs: string[] = [];
 
@@ -30,6 +31,50 @@ describe('CI workflow security and gates', () => {
     for (const ref of usesMatches) {
       expect(ref).toMatch(/^[^@]+@[0-9a-f]{40}$/);
     }
+  });
+
+  it('enforces pinned SHAs and read-only default permissions across all workflows, 14-day Dependabot cooldown, CODEOWNERS, and SBOM (T-083)', () => {
+    const workflowsDir = join(process.cwd(), '.github/workflows');
+    const workflowFiles = readdirSync(workflowsDir).filter((f) => f.endsWith('.yml'));
+    expect(workflowFiles.length).toBeGreaterThanOrEqual(2);
+
+    for (const file of workflowFiles) {
+      const content = readFileSync(join(workflowsDir, file), 'utf8');
+      expect(content, `${file} must not use pull_request_target`).not.toContain(
+        'pull_request_target',
+      );
+      expect(content, `${file} must declare read-only default permissions`).toMatch(
+        /^permissions:\s*\n\s+contents:\s*read\b/m,
+      );
+      const uses = [...content.matchAll(/uses:\s*([^\s#]+)/g)].map((m) => m[1]);
+      for (const ref of uses) {
+        expect(ref, `${file} action must be pinned to 40-char SHA`).toMatch(/^[^@]+@[0-9a-f]{40}$/);
+      }
+    }
+
+    const dependabot = readFileSync(join(process.cwd(), '.github/dependabot.yml'), 'utf8');
+    expect(dependabot).toMatch(/package-ecosystem:\s*['"]npm['"]/);
+    expect(dependabot).toMatch(/package-ecosystem:\s*['"]github-actions['"]/);
+    expect(dependabot.match(/default-days:\s*14/g)?.length).toBeGreaterThanOrEqual(2);
+
+    const codeowners = readFileSync(join(process.cwd(), '.github/CODEOWNERS'), 'utf8');
+    for (const requiredPath of [
+      '/apps/api/src/auth/',
+      '/apps/api/src/interactions/',
+      '/.github/',
+      '/migrations/',
+      '/docs/SECURITY.md',
+    ]) {
+      expect(codeowners).toContain(requiredPath);
+    }
+
+    const sbom = generateSbom(process.cwd());
+    expect(sbom.bomFormat).toBe('CycloneDX');
+    expect(sbom.specVersion).toBe('1.5');
+    expect(sbom.components.length).toBeGreaterThan(20);
+    expect(sbom.components.some((c) => c.name === 'zod' && c.purl.startsWith('pkg:npm/zod@'))).toBe(
+      true,
+    );
   });
 });
 

@@ -55,6 +55,9 @@ jobs:
       - name: Audit dependencies
         run: pnpm audit --audit-level high
 
+      - name: Generate CycloneDX SBOM
+        run: pnpm run sbom:generate
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
