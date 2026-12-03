@@ -12,6 +12,7 @@ interface Props {
   lang?: Locale;
   noIndex?: boolean;
   ogImagePath?: string;
+  alternates?: { id: string; en: string };
 }
 
 const {
@@ -20,6 +21,7 @@ const {
   lang = 'id',
   noIndex = false,
   ogImagePath,
+  alternates,
 } = Astro.props;
 const t = createTranslator(lang);
 const siteUrl = Astro.site?.toString() ?? Astro.url.origin;
@@ -33,6 +35,8 @@ const seo = buildSeoMetadata({
   lang,
   ogImagePath,
 });
+const alternateIdUrl = alternates ? new URL(alternates.id, siteUrl).toString() : null;
+const alternateEnUrl = alternates ? new URL(alternates.en, siteUrl).toString() : null;
 ---
 
 <!doctype html>
@@ -44,6 +48,11 @@ const seo = buildSeoMetadata({
     <meta name="theme-color" content={THEME_COLOR} />
     {noIndex && <meta name="robots" content="noindex, nofollow" />}
     {!noIndex && <link rel="canonical" href={seo.canonicalUrl} />}
+    {!noIndex && alternateIdUrl && <link rel="alternate" hreflang="id" href={alternateIdUrl} />}
+    {!noIndex && alternateEnUrl && <link rel="alternate" hreflang="en" href={alternateEnUrl} />}
+    {!noIndex && alternateIdUrl && (
+      <link rel="alternate" hreflang="x-default" href={alternateIdUrl} />
+    )}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={seo.siteName} />

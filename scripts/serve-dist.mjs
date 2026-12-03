@@ -85,7 +85,11 @@ function resolveDistFile(rawPath) {
   const candidates =
     trimmed === ''
       ? [join(DIST_ROOT, 'index.html')]
-      : [join(DIST_ROOT, trimmed), join(DIST_ROOT, trimmed, 'index.html')];
+      : [
+          join(DIST_ROOT, trimmed),
+          join(DIST_ROOT, `${trimmed}.html`),
+          join(DIST_ROOT, trimmed, 'index.html'),
+        ];
 
   for (const candidate of candidates) {
     const resolved = resolve(candidate);

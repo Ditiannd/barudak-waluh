@@ -60,10 +60,46 @@ export function buildRobotsTxt(siteUrl: string): string {
     'Disallow: /auth/',
     'Disallow: /dashboard/',
     'Disallow: /tokens',
+    'Disallow: /403',
+    'Disallow: /500',
+    'Disallow: /maintenance',
+    'Disallow: /en/403',
+    'Disallow: /en/404',
+    'Disallow: /en/500',
+    'Disallow: /en/maintenance',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
     '',
   ].join('\n');
+}
+
+export interface SecurityTxtInput {
+  siteUrl: string;
+  securityEmail?: string | undefined;
+  expiresAt?: Date | undefined;
+}
+
+/**
+ * Generates an RFC 9116 compliant /.well-known/security.txt document.
+ * Uses the configured monitored email when present and always links the public /contact page.
+ */
+export function buildSecurityTxt(input: SecurityTxtInput): string {
+  const origin = normalizeBaseUrl(input.siteUrl);
+  const expires = input.expiresAt ?? new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
+  const expiresIso = expires.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const lines: string[] = [];
+
+  if (input.securityEmail && input.securityEmail.trim().length > 0) {
+    lines.push(`Contact: mailto:${input.securityEmail.trim()}`);
+  }
+  lines.push(`Contact: ${origin}/contact`);
+  lines.push(`Expires: ${expiresIso}`);
+  lines.push('Preferred-Languages: id, en');
+  lines.push(`Canonical: ${origin}/.well-known/security.txt`);
+  lines.push(`Policy: ${origin}/privacy`);
+  lines.push('');
+
+  return lines.join('\n');
 }
 
 function escapeXml(value: string): string {

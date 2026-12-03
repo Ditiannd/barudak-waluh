@@ -5,6 +5,7 @@ import {
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   buildRobotsTxt,
+  buildSecurityTxt,
   buildSeoMetadata,
   buildSitemapXml,
 } from '../../apps/web/src/lib/seo';
@@ -72,5 +73,29 @@ describe('SEO, Open Graph, robots.txt, and sitemap (T-042 / N6)', () => {
     const favicon = readFileSync(resolve(process.cwd(), 'apps/web/public/favicon.svg'), 'utf8');
     expect(favicon).toContain('<svg');
     expect(favicon).toContain('#C81E27');
+  });
+
+  it('generates RFC 9116 /.well-known/security.txt with expiry, canonical URL, and optional email (T-085)', () => {
+    const fixedExpiry = new Date('2027-06-01T00:00:00.000Z');
+    const withoutEmail = buildSecurityTxt({
+      siteUrl: 'https://barudakwaluh.example.com',
+      expiresAt: fixedExpiry,
+    });
+    expect(withoutEmail).toContain('Contact: https://barudakwaluh.example.com/contact');
+    expect(withoutEmail).not.toContain('mailto:');
+    expect(withoutEmail).toContain('Expires: 2027-06-01T00:00:00Z');
+    expect(withoutEmail).toContain('Preferred-Languages: id, en');
+    expect(withoutEmail).toContain(
+      'Canonical: https://barudakwaluh.example.com/.well-known/security.txt',
+    );
+    expect(withoutEmail).toContain('Policy: https://barudakwaluh.example.com/privacy');
+
+    const withEmail = buildSecurityTxt({
+      siteUrl: 'https://barudakwaluh.example.com',
+      securityEmail: 'security@barudakwaluh.example.com',
+      expiresAt: fixedExpiry,
+    });
+    expect(withEmail).toContain('Contact: mailto:security@barudakwaluh.example.com');
+    expect(withEmail).toContain('Contact: https://barudakwaluh.example.com/contact');
   });
 });
