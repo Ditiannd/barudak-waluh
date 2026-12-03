@@ -74,6 +74,7 @@ export default defineConfig({
     { id: 'info', category: 'info', channels: ['#announcements', '#rules', '#roles', '#links'] },
     { id: 'help', category: 'help', channels: ['#help', '#ticket', '#bug-report'] },
   ],
+  team: [],
   welcome: {
     autoRole: false,
   },

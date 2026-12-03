@@ -140,7 +140,17 @@
   "events.empty": "Belum ada event. Nantikan pengumuman berikutnya.",
 
   "team.heading": "Kenalan sama timnya",
+  "team.role.owner": "Owner",
+  "team.role.staff": "Staff",
   "faq.heading": "Pertanyaan umum",
+  "faq.q1": "Gimana cara join?",
+  "faq.a1": "Klik Join Discord, login pakai akun Discord, lalu masuk. Nggak perlu daftar di website.",
+  "faq.q2": "Harus punya akun Discord?",
+  "faq.a2": "Ya. Kalau belum punya, bikin gratis di discord.com.",
+  "faq.q3": "Bisa ngobrol sebelum join?",
+  "faq.a3": "Bisa, lewat Tanya dulu. Pesanmu muncul di channel publik dan dibalas penghuni.",
+  "faq.q4": "Data apa yang disimpan?",
+  "faq.a4": "Cuma nickname dan ID sesi selama 7 hari. Nggak ada alamat IP dan nggak ada pelacak.",
 
   "join.heading": "Siap masuk? Pintunya terbuka.",
   "join.body": "Cukup akun Discord. Link pendek buat dibagikan.",

@@ -1,0 +1,46 @@
+---
+import type { TeamMemberConfig } from '@barudak-waluh/shared';
+import { createTranslator, type Locale } from '../i18n';
+
+interface Props {
+  members: readonly TeamMemberConfig[];
+  locale: Locale;
+}
+
+const { members, locale } = Astro.props;
+const t = createTranslator(locale);
+
+function getInitial(name: string): string {
+  return name.trim().charAt(0).toUpperCase() || '?';
+}
+---
+
+{members.length > 0 && (
+  <section id="tim" class="team-section" aria-label={t('team.heading')}>
+    <div class="container">
+      <h2 class="section-heading">{t('team.heading')}</h2>
+      <div class="team-grid">
+        {members.map((member) => (
+          <article class="card team-card">
+            <div class="team-card-header">
+              {member.avatarUrl ? (
+                <img class="team-avatar" src={member.avatarUrl} alt="" loading="lazy" />
+              ) : (
+                <span class="team-avatar-fallback" aria-hidden="true">
+                  {getInitial(member.name)}
+                </span>
+              )}
+              <div class="team-meta">
+                <span class={`team-role-pill${member.role === 'owner' ? ' is-owner' : ''}`}>
+                  {t(member.role === 'owner' ? 'team.role.owner' : 'team.role.staff')}
+                </span>
+                <h3 class="team-name">{member.name}</h3>
+              </div>
+            </div>
+            <p class="team-bio">{member.bio[locale]}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

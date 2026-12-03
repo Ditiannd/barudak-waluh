@@ -222,4 +222,43 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     );
     expect(blocking).toEqual([]);
   });
+
+  test('hides Team until consented members are supplied and toggles bilingual FAQ accordion cleanly (TB-007 / BW-07, BW-08)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await mockPublicApis(page);
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    await expect(page.locator('#tim')).toHaveCount(0);
+    const faqTriggers = page.locator('#faq button.faq-trigger');
+    await expect(faqTriggers).toHaveCount(4);
+
+    const firstBtn = faqTriggers.first();
+    await expect(firstBtn).toHaveAttribute('aria-expanded', 'false');
+    await firstBtn.click();
+    await expect(firstBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#faq-panel-q1')).toContainText('Klik Join Discord');
+
+    await firstBtn.click();
+    await expect(firstBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto('/en', { waitUntil: 'networkidle' });
+    const enBtn = page.locator('#faq button.faq-trigger').first();
+    await enBtn.click();
+    await expect(enBtn).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('#faq-panel-q1')).toContainText('Click Join Discord');
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(hasOverflow).toBe(false);
+
+    const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    const blocking = axe.violations.filter(
+      (v) => v.impact === 'serious' || v.impact === 'critical',
+    );
+    expect(blocking).toEqual([]);
+  });
 });
