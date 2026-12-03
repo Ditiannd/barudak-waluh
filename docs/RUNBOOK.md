@@ -104,3 +104,28 @@ Every migration in `migrations/` must keep the **previous** Worker version worki
 | Date (UTC) | Scope | Command / Method | Elapsed time | Result |
 |---|---|---|---|---|
 | 2026-12-03 | Local D1 full wipe & restore across 6 critical tables (`cache_entries`, `consents`, `audit_log`, `security_events`, `outbox`, `rate_limits`) | `pnpm exec vitest run tests/integration/restore-drill.test.ts` + `pnpm db:check-migrations` | 143 ms (RTO target ≤ 4 h) | Pass — 100% row-count and column integrity verified; 3 migrations expand-safe |
+
+## 6. Uptime monitoring and alert verification (`T-088`)
+
+### 6.1 External uptime monitor (free tier)
+
+Configure a free external uptime monitor (for example UptimeRobot or Better Stack free tier) targeting the production health route:
+
+- **URL:** `https://<production-domain>/api/health`
+- **Method:** `GET`
+- **Interval:** Every 5 minutes (288 requests/day — < 0.3% of the 100,000/day Worker budget)
+- **Expected response:** HTTP `200` with JSON containing `"ok":true` and `"d1":"ok"`
+- **Alert contact:** A human who is actively reachable (Owner email/phone + private `#staff-alert` Discord channel)
+
+When the D1 health probe fails, `/api/health` returns HTTP `503` (`UNAVAILABLE`), triggers the external uptime monitor, and dispatches a deduplicated critical alert via `WEBHOOK_STAFFALERT`.
+
+### 6.2 Quota and failed-job alerts
+
+- **Quota counters (`checkQuotaThreshold`):** Emits a structured `quota_counter` log line with Worker request, D1 read, and D1 write percentages against `docs/DESIGN.md` section 9 free-tier limits. Reaching **≥ 70%** dispatches a deduplicated `WARNING` alert (`CRITICAL` at **≥ 90%**) to `WEBHOOK_STAFFALERT` (deduplicated for 1 hour).
+- **Scheduled job wrapper (`runMonitoredJob`):** Wraps scheduled jobs (such as `TB-016` snapshots and retention purges). Any unhandled exception logs `scheduled_job_failed`, records a `job_failed` row in `security_events`, and dispatches a deduplicated `CRITICAL` alert to `WEBHOOK_STAFFALERT`.
+
+### 6.3 Testing a real alert before launch
+
+1. Ensure `WEBHOOK_STAFFALERT` is set in the Cloudflare Worker secret store (`docs/SETUP.md` H-23).
+2. Run the automated alert test suite locally: `pnpm exec vitest run tests/integration/monitoring-alerts.test.ts`.
+3. Confirm the external uptime monitor sends a real test notification to the Owner's contact and that a test alert arrives in the private `#staff-alert` Discord channel.
