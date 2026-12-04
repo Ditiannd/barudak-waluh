@@ -108,6 +108,10 @@ export interface DiscordFetchOptions<T> {
   bearerToken?: string | undefined;
   body?: Record<string, unknown> | undefined;
   formBody?: URLSearchParams | undefined;
+  /** Defaults to true (AGENTS.md R7). Set false for non-message guild/member REST endpoints. */
+  includeAllowedMentions?: boolean | undefined;
+  /** Optional Discord `X-Audit-Log-Reason` header (URL-encoded, max 512 chars; FACTS.md #51). */
+  auditLogReason?: string | undefined;
   schema: SchemaParser<T>;
   userAgentUrl?: string | undefined;
   appVersion?: string | undefined;
@@ -195,14 +199,20 @@ function buildRequestInit<T>(options: DiscordFetchOptions<T>): RequestInit {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  if (options.auditLogReason && options.auditLogReason.trim().length > 0) {
+    const encodedReason = encodeURIComponent(options.auditLogReason.trim()).slice(0, 512);
+    headers.set('X-Audit-Log-Reason', encodedReason);
+  }
+
   let encodedBody: string | undefined;
   if (options.formBody !== undefined) {
     headers.set('Content-Type', 'application/x-www-form-urlencoded');
     encodedBody = options.formBody.toString();
   } else if (options.body !== undefined) {
-    // Enforce AGENTS.md R7: default allowed_mentions to none on every write payload.
+    // Enforce AGENTS.md R7: default allowed_mentions to none on every message write payload.
+    const addAllowedMentions = options.includeAllowedMentions ?? true;
     const payload =
-      method === 'POST' || method === 'PATCH' || method === 'PUT'
+      addAllowedMentions && (method === 'POST' || method === 'PATCH' || method === 'PUT')
         ? { allowed_mentions: { parse: [] }, ...options.body }
         : options.body;
     headers.set('Content-Type', 'application/json');

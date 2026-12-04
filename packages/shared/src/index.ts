@@ -84,6 +84,26 @@ export {
 } from './markdown';
 
 export {
+  MAX_BAN_DELETE_MESSAGE_SECONDS,
+  MAX_TIMEOUT_SECONDS,
+  MIN_TIMEOUT_SECONDS,
+  MODERATION_ACTIONS,
+  MOD_REASON_MAX_CHARS,
+  MOD_REASON_MIN_CHARS,
+  ModerationActionRecordSchema,
+  ModerationActionRequestSchema,
+  ModerationActionResponseSchema,
+  ModerationActionSchema,
+  ModerationActionsListResponseSchema,
+  sanitizeModReason,
+  type ModerationAction,
+  type ModerationActionRecord,
+  type ModerationActionRequest,
+  type ModerationActionResponse,
+  type ModerationActionsListResponse,
+} from './moderation';
+
+export {
   CachedPeekDataSchema,
   PEEK_DELAY_SECONDS,
   PEEK_MAX_ITEMS,
