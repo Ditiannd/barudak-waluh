@@ -27,6 +27,8 @@ export interface DiscordInteractionRouteOptions {
   env: Record<string, unknown>;
   db: D1Database | undefined;
   appVersion: string;
+  commands?: Readonly<Record<string, InteractionCommandHandler>> | undefined;
+  components?: Readonly<Record<string, InteractionComponentHandler>> | undefined;
   fetchFn?: typeof fetch | undefined;
   sleepFn?: ((ms: number) => Promise<void>) | undefined;
   nowSeconds?: (() => number) | undefined;
@@ -155,8 +157,13 @@ async function dispatchApplicationCommand(
   payload: DiscordInteractionPayload,
   config: HubConfig,
   db: D1Database | undefined,
+  now: number,
+  extraCommands?: Readonly<Record<string, InteractionCommandHandler>>,
 ): Promise<DiscordInteractionResponse> {
   const name = payload.data?.name?.toLowerCase();
+  if (name && extraCommands?.[name]) {
+    return extraCommands[name](payload, { config, db, now });
+  }
   if (name === 'site') {
     return handleSiteCommand(config);
   }
@@ -172,13 +179,20 @@ async function dispatchApplicationCommand(
   );
 }
 
-function dispatchMessageComponent(
+async function dispatchMessageComponent(
   payload: DiscordInteractionPayload,
   config: HubConfig,
-): DiscordInteractionResponse {
+  db: D1Database | undefined,
+  now: number,
+  extraComponents?: Readonly<Record<string, InteractionComponentHandler>>,
+): Promise<DiscordInteractionResponse> {
   const customId = payload.data?.custom_id ?? '';
   if (!customId) {
     return buildInteractionMessageResponse('Interaksi tidak valid.', { ephemeral: true });
+  }
+  const prefix = customId.split(':')[0] ?? '';
+  if (prefix && extraComponents?.[prefix]) {
+    return extraComponents[prefix](payload, { config, db, now });
   }
   return buildInteractionMessageResponse(
     `Aksi ini belum aktif di server ini. Cek ${config.site.url} untuk info terbaru.`,
@@ -309,10 +323,10 @@ export async function handleDiscordInteraction(
     return buildPongResponse();
   }
   if (payload.type === DISCORD_INTERACTION_TYPES.APPLICATION_COMMAND) {
-    return dispatchApplicationCommand(payload, options.config, options.db);
+    return dispatchApplicationCommand(payload, options.config, options.db, now, options.commands);
   }
   if (payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT) {
-    return dispatchMessageComponent(payload, options.config);
+    return dispatchMessageComponent(payload, options.config, options.db, now, options.components);
   }
 
   return buildInteractionMessageResponse('Tipe interaksi ini belum didukung.', { ephemeral: true });
