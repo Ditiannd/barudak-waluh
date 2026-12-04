@@ -470,5 +470,17 @@
   "welcome.action.markDone": "Tandai selesai",
   "welcome.action.undo": "Batalkan",
   "welcome.customerRoleActive": "Role Customer sudah aktif di akun Discord kamu.",
-  "welcome.error": "Gagal menyimpan progres panduan."
+  "welcome.error": "Gagal menyimpan progres panduan.",
+  "mabar.heading": "Cari teman mabar",
+  "mabar.empty": "Belum ada ajakan mabar yang terbuka.",
+  "mabar.form.gameLabel": "Nama game (maks. 40 karakter)",
+  "mabar.form.noteLabel": "Catatan singkat (opsional, maks. 140 karakter, tanpa link)",
+  "mabar.form.slotsLabel": "Total slot (2–10)",
+  "mabar.form.startLabel": "Mulai dalam (menit)",
+  "mabar.form.submitBtn": "Buat ajakan mabar",
+  "mabar.slotsBadge": "{joined}/{slots} slot",
+  "mabar.joinBtn": "Ikut mabar",
+  "mabar.leaveBtn": "Batal ikut",
+  "mabar.closeBtn": "Tutup ajakan",
+  "mabar.error": "Gagal memproses ajakan mabar. Pastikan tanpa link/kata kasar dan tunggu jeda 5 menit."
 }

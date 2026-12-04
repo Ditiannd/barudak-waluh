@@ -17,6 +17,7 @@ import { createLogger } from '../lib/logger';
 import { runMonitoredJob } from '../lib/monitoring';
 import { purgeExpiredRateLimits } from '../lib/rate-limit';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
+import { expireStaleLfgPosts, purgeExpiredLfgPosts } from '../routes/lfg';
 import { runRaidCheck } from '../routes/raid';
 
 export interface HourlySnapshotResult {
@@ -178,6 +179,7 @@ export async function runScheduledTick(
           await purgeExpiredRateLimits(db, nowSeconds);
           await purgeExpiredSessions(db, nowSeconds);
           await purgeExpiredOAuthStates(db, nowSeconds);
+          await expireStaleLfgPosts(db, nowSeconds);
         },
       });
     } else if (jobName === 'daily_midnight' && options.db) {
@@ -200,6 +202,7 @@ export async function runScheduledTick(
           const purgedStats = await purgeExpiredHourlyStats(db, cutoffDay);
           await purgeExpiredSecurityEvents(db, nowSeconds);
           await purgeExpiredAuditLog(db, nowSeconds);
+          await purgeExpiredLfgPosts(db, nowSeconds);
           return purgedStats;
         },
       });

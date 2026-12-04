@@ -470,5 +470,17 @@
   "welcome.action.markDone": "Mark done",
   "welcome.action.undo": "Undo",
   "welcome.customerRoleActive": "Customer role is active on your Discord account.",
-  "welcome.error": "Could not update checklist progress."
+  "welcome.error": "Could not update checklist progress.",
+  "mabar.heading": "Mabar finder",
+  "mabar.empty": "No open gaming sessions right now.",
+  "mabar.form.gameLabel": "Game name (max 40 chars)",
+  "mabar.form.noteLabel": "Short note (optional, max 140 chars, no links)",
+  "mabar.form.slotsLabel": "Total slots (2–10)",
+  "mabar.form.startLabel": "Starts in (minutes)",
+  "mabar.form.submitBtn": "Post gaming session",
+  "mabar.slotsBadge": "{joined}/{slots} slots",
+  "mabar.joinBtn": "Join",
+  "mabar.leaveBtn": "Leave",
+  "mabar.closeBtn": "Close post",
+  "mabar.error": "Could not update Mabar post. Avoid links/profanity and respect the 5-minute cooldown."
 }
