@@ -134,6 +134,20 @@ export {
 } from './scheduler';
 
 export {
+  BusiestWindowSchema,
+  HOURLY_STATS_MIN_DAYS,
+  HOURLY_STATS_PEAK_SPAN,
+  HOURLY_STATS_WINDOW_DAYS,
+  HourlyStatPointSchema,
+  HourlyStatsResponseSchema,
+  aggregateHourlyStats,
+  type BusiestWindow,
+  type HourlyStatPoint,
+  type HourlyStatsResponse,
+  type RawHourlyStatRow,
+} from './hourly-stats';
+
+export {
   DEFAULT_SHORT_LINK_SOURCE,
   LinkClickRowSchema,
   LinkClickSourceTotalSchema,
