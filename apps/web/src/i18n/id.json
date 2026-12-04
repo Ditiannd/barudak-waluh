@@ -457,5 +457,18 @@
   "staff.raid.lockdownBtn": "Aktifkan lockdown cepat",
   "staff.raid.undoBtn": "Batalkan lockdown (Undo)",
   "staff.raid.manualSteps": "Langkah manual di Discord: Pengaturan Server → Keamanan → naikkan Tingkat Verifikasi dan jeda undangan sementara.",
-  "staff.raid.lastAction": "Aksi terakhir: {prev} → {next}"
+  "staff.raid.lastAction": "Aksi terakhir: {prev} → {next}",
+  "welcome.heading": "Panduan member baru",
+  "welcome.progress": "{done} / {total} selesai",
+  "welcome.step.read_rules": "Baca aturan server di #rules",
+  "welcome.step.pick_role": "Pilih role kamu di #roles",
+  "welcome.step.say_hi": "Sapa teman-teman di #chat-su",
+  "welcome.step.join_voice": "Coba masuk salah satu room voice",
+  "welcome.status.done": "Selesai",
+  "welcome.status.auto": "Otomatis dari role Discord",
+  "welcome.status.pending": "Belum",
+  "welcome.action.markDone": "Tandai selesai",
+  "welcome.action.undo": "Batalkan",
+  "welcome.customerRoleActive": "Role Customer sudah aktif di akun Discord kamu.",
+  "welcome.error": "Gagal menyimpan progres panduan."
 }

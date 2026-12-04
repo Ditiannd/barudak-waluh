@@ -457,5 +457,18 @@
   "staff.raid.lockdownBtn": "Enable quick lockdown",
   "staff.raid.undoBtn": "Undo lockdown",
   "staff.raid.manualSteps": "Manual Discord steps: Server Settings → Safety Setup → raise Verification Level and pause invites temporarily.",
-  "staff.raid.lastAction": "Last action: {prev} → {next}"
+  "staff.raid.lastAction": "Last action: {prev} → {next}",
+  "welcome.heading": "Newcomer checklist",
+  "welcome.progress": "{done} / {total} done",
+  "welcome.step.read_rules": "Read the server rules in #rules",
+  "welcome.step.pick_role": "Pick a self-assign role in #roles",
+  "welcome.step.say_hi": "Say hi in #chat-su",
+  "welcome.step.join_voice": "Join a voice room",
+  "welcome.status.done": "Done",
+  "welcome.status.auto": "Detected from Discord roles",
+  "welcome.status.pending": "Pending",
+  "welcome.action.markDone": "Mark done",
+  "welcome.action.undo": "Undo",
+  "welcome.customerRoleActive": "Customer role is active on your Discord account.",
+  "welcome.error": "Could not update checklist progress."
 }

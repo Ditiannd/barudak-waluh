@@ -30,6 +30,7 @@ import {
 } from '../lib/member-card';
 import OwnerPanel from './OwnerPanel';
 import StaffPanel from './StaffPanel';
+import WelcomeChecklist from './WelcomeChecklist';
 
 export interface MemberDashboardProps {
   locale: Locale;
@@ -732,6 +733,8 @@ export default function MemberDashboard({
       ) : null}
 
       {me.user.role === 'owner' ? <OwnerPanel locale={locale} csrfToken={me.csrfToken} /> : null}
+
+      <WelcomeChecklist locale={locale} csrfToken={me.csrfToken} />
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
