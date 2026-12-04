@@ -1,0 +1,128 @@
+/* Announcements feed island styles (T-009 / D1): Dark Red tokens only. */
+
+.feed-wrapper {
+  display: grid;
+  gap: 16px;
+}
+
+.feed-stale-notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.875rem;
+}
+
+.feed-list {
+  display: grid;
+  gap: 16px;
+}
+
+.feed-card {
+  background-color: var(--card);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  padding: 20px;
+  display: grid;
+  gap: 12px;
+}
+
+.feed-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.feed-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.feed-author {
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.feed-time {
+  margin-inline-start: auto;
+  color: var(--mu);
+  font-size: 0.875rem;
+}
+
+.feed-body {
+  display: grid;
+  gap: 8px;
+  color: var(--tx);
+  line-height: 1.6;
+}
+
+.feed-paragraph {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.feed-quote {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--rd);
+  color: var(--mu);
+}
+
+.feed-inline-code {
+  background-color: var(--alt);
+  border: 1px solid var(--ln);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.9em;
+}
+
+.feed-link {
+  color: var(--rt);
+  text-decoration: underline;
+}
+
+.feed-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.feed-attachment-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tn);
+  color: var(--tt);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.feed-state-box {
+  background-color: var(--card);
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.feed-state-text {
+  margin: 0;
+  color: var(--mu);
+}
+
+.feed-skeleton {
+  height: 112px;
+  border-radius: var(--radius-card);
+  background-color: var(--card);
+  border: 1px solid var(--ln);
+  opacity: 0.7;
+}

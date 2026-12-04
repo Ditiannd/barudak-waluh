@@ -22,6 +22,7 @@ import { createLogger } from './lib/logger';
 import { checkD1Health } from './lib/monitoring';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
 import { EVENTS_CACHE_CONTROL, fetchScheduledEvents } from './routes/events';
+import { FEED_CACHE_CONTROL, fetchChannelFeed } from './routes/feed';
 import { handleFormSubmission } from './routes/forms';
 import {
   GUEST_THREAD_CACHE_CONTROL,
@@ -265,6 +266,22 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
     });
   }
+
+  app.get('/api/feed/:key', async (c) => {
+    const feedPayload = await fetchChannelFeed({
+      rawKey: c.req.param('key'),
+      config: activeHubConfig,
+      db: c.env?.DB,
+      botToken: c.env?.DISCORD_BOT_TOKEN,
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(feedPayload, 200, {
+      'Cache-Control': FEED_CACHE_CONTROL,
+    });
+  });
 
   if (activeHubConfig.modules.guestChat) {
     app.post('/api/guest/session', async (c) => {

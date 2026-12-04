@@ -57,6 +57,33 @@ export {
 export { BASE_CSP, buildCspHeader, type BuildCspOptions } from './csp';
 
 export {
+  CachedFeedDataSchema,
+  DiscordFeedAttachmentSchema,
+  DiscordFeedMessageSchema,
+  DiscordFeedMessagesListSchema,
+  FEED_KEYS,
+  FeedAttachmentSchema,
+  FeedItemSchema,
+  FeedKeySchema,
+  FeedResponseSchema,
+  transformFeedMessages,
+  type FeedAttachment,
+  type FeedItem,
+  type FeedKey,
+  type FeedResponse,
+} from './feed';
+
+export {
+  MarkdownBlockSchema,
+  MarkdownInlineSchema,
+  normalizeDiscordFeedText,
+  sanitizeDiscordMarkdown,
+  sanitizeSafeHttpUrl,
+  type MarkdownBlock,
+  type MarkdownInline,
+} from './markdown';
+
+export {
   CONSENT_SCOPES,
   ConsentRecordSchema,
   ConsentScopeSchema,

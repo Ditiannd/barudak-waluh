@@ -139,6 +139,12 @@
   "events.joined": "Terdaftar",
   "events.empty": "Belum ada event. Nantikan pengumuman berikutnya.",
 
+  "feed.heading": "Pengumuman terbaru",
+  "feed.loading": "Memuat pengumuman...",
+  "feed.empty": "Belum ada pengumuman terbaru.",
+  "feed.retry": "Coba lagi",
+  "feed.attachmentLabel": "Lampiran",
+
   "team.heading": "Kenalan sama timnya",
   "team.role.owner": "Owner",
   "team.role.staff": "Staff",

@@ -139,6 +139,12 @@
   "events.joined": "Joined",
   "events.empty": "No events yet. Watch for the next announcement.",
 
+  "feed.heading": "Latest announcements",
+  "feed.loading": "Loading announcements...",
+  "feed.empty": "No announcements yet.",
+  "feed.retry": "Try again",
+  "feed.attachmentLabel": "Attachment",
+
   "team.heading": "Meet the team",
   "team.role.owner": "Owner",
   "team.role.staff": "Staff",
