@@ -1,0 +1,124 @@
+import { z } from './zod-setup';
+
+const SNOWFLAKE_RE = /^\d{17,20}$/;
+
+/** Discord InteractionType values (docs/FACTS.md #52). */
+export const DISCORD_INTERACTION_TYPES = {
+  PING: 1,
+  APPLICATION_COMMAND: 2,
+  MESSAGE_COMPONENT: 3,
+  APPLICATION_COMMAND_AUTOCOMPLETE: 4,
+  MODAL_SUBMIT: 5,
+} as const;
+
+/** Discord InteractionCallbackType values (docs/FACTS.md #52). */
+export const DISCORD_CALLBACK_TYPES = {
+  PONG: 1,
+  CHANNEL_MESSAGE_WITH_SOURCE: 4,
+  DEFERRED_CHANNEL_MESSAGE_WITH_SOURCE: 5,
+  DEFERRED_UPDATE_MESSAGE: 6,
+  UPDATE_MESSAGE: 7,
+} as const;
+
+/** Message flag bit for ephemeral interaction responses (1 << 6 = 64). */
+export const DISCORD_MESSAGE_FLAG_EPHEMERAL = 64;
+
+/** Maximum Discord message content length. */
+export const DISCORD_MAX_MESSAGE_CHARS = 2_000;
+
+export const DiscordInteractionOptionSchema = z.object({
+  name: z.string().min(1).max(32),
+  type: z.number().int(),
+  value: z.union([z.string().max(500), z.number(), z.boolean()]).optional(),
+});
+export type DiscordInteractionOption = z.infer<typeof DiscordInteractionOptionSchema>;
+
+export const DiscordInteractionUserSchema = z.object({
+  id: z.string().regex(SNOWFLAKE_RE),
+  username: z.string().min(1).max(64).optional(),
+  global_name: z.string().max(64).nullable().optional(),
+  bot: z.boolean().optional(),
+});
+
+export const DiscordInteractionDataSchema = z.object({
+  id: z.string().regex(SNOWFLAKE_RE).optional(),
+  name: z.string().min(1).max(32).optional(),
+  custom_id: z.string().min(1).max(100).optional(),
+  component_type: z.number().int().optional(),
+  options: z.array(DiscordInteractionOptionSchema).max(25).optional(),
+  values: z.array(z.string().max(100)).max(25).optional(),
+});
+export type DiscordInteractionData = z.infer<typeof DiscordInteractionDataSchema>;
+
+/** Validated incoming Discord HTTP Interaction payload (`POST /discord/interactions`). */
+export const DiscordInteractionPayloadSchema = z.object({
+  id: z.string().regex(SNOWFLAKE_RE),
+  application_id: z.string().regex(SNOWFLAKE_RE),
+  type: z.number().int().min(1).max(5),
+  guild_id: z.string().regex(SNOWFLAKE_RE).optional(),
+  channel_id: z.string().regex(SNOWFLAKE_RE).optional(),
+  token: z.string().min(1).max(512).optional(),
+  member: z
+    .object({
+      user: DiscordInteractionUserSchema.optional(),
+      roles: z.array(z.string().regex(SNOWFLAKE_RE)).max(250).optional(),
+    })
+    .optional(),
+  user: DiscordInteractionUserSchema.optional(),
+  data: DiscordInteractionDataSchema.optional(),
+});
+export type DiscordInteractionPayload = z.infer<typeof DiscordInteractionPayloadSchema>;
+
+export interface DiscordInteractionPongResponse {
+  type: typeof DISCORD_CALLBACK_TYPES.PONG;
+}
+
+export interface DiscordInteractionMessageResponse {
+  type: typeof DISCORD_CALLBACK_TYPES.CHANNEL_MESSAGE_WITH_SOURCE;
+  data: {
+    content: string;
+    flags?: number;
+    allowed_mentions: { parse: [] };
+  };
+}
+
+export type DiscordInteractionResponse =
+  DiscordInteractionPongResponse | DiscordInteractionMessageResponse;
+
+/** Builds a Discord `PONG` callback response (`type: 1`). */
+export function buildPongResponse(): DiscordInteractionPongResponse {
+  return { type: DISCORD_CALLBACK_TYPES.PONG };
+}
+
+/**
+ * Builds a Discord `CHANNEL_MESSAGE_WITH_SOURCE` callback response (`type: 4`),
+ * enforcing `allowed_mentions: { parse: [] }` (AGENTS.md R7) and 2,000-char cap.
+ */
+export function buildInteractionMessageResponse(
+  content: string,
+  options: { ephemeral?: boolean } = {},
+): DiscordInteractionMessageResponse {
+  const safeContent = content.trim().slice(0, DISCORD_MAX_MESSAGE_CHARS);
+  return {
+    type: DISCORD_CALLBACK_TYPES.CHANNEL_MESSAGE_WITH_SOURCE,
+    data: {
+      content: safeContent,
+      ...(options.ephemeral ? { flags: DISCORD_MESSAGE_FLAG_EPHEMERAL } : {}),
+      allowed_mentions: { parse: [] },
+    },
+  };
+}
+
+/** Extracts the invoking Discord user ID snowflake string (guild `member.user` or DM `user`). */
+export function getInteractionActorId(payload: DiscordInteractionPayload): string | null {
+  return payload.member?.user?.id ?? payload.user?.id ?? null;
+}
+
+/** Reads a string slash-command option by name if present. */
+export function getInteractionStringOption(
+  payload: DiscordInteractionPayload,
+  optionName: string,
+): string | null {
+  const option = payload.data?.options?.find((opt) => opt.name === optionName);
+  return typeof option?.value === 'string' ? option.value.trim() : null;
+}
