@@ -389,6 +389,100 @@
   animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
+.hours-card {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.hours-hint {
+  margin: 0;
+  font-weight: 600;
+  color: var(--bt);
+}
+
+.hours-chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+}
+
+.hours-col {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.hours-track {
+  width: 100%;
+  height: 96px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.hours-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background-color: var(--cb);
+}
+
+.hours-bar--peak {
+  background-color: var(--rd);
+}
+
+.hours-bar-h0 {
+  height: 4%;
+}
+.hours-bar-h1 {
+  height: 12%;
+}
+.hours-bar-h2 {
+  height: 22%;
+}
+.hours-bar-h3 {
+  height: 32%;
+}
+.hours-bar-h4 {
+  height: 42%;
+}
+.hours-bar-h5 {
+  height: 52%;
+}
+.hours-bar-h6 {
+  height: 62%;
+}
+.hours-bar-h7 {
+  height: 72%;
+}
+.hours-bar-h8 {
+  height: 82%;
+}
+.hours-bar-h9 {
+  height: 91%;
+}
+.hours-bar-h10 {
+  height: 100%;
+}
+
+.hours-label {
+  font-size: 0.6875rem;
+  color: var(--bm);
+}
+
+@media (max-width: 640px) {
+  .hours-chart {
+    gap: 2px;
+  }
+
+  .hours-col:nth-child(odd) .hours-label {
+    visibility: hidden;
+  }
+}
+
 @keyframes skeleton-pulse {
   0%,
   100% {

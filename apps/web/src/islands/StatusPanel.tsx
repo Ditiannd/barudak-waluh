@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import {
   EventsResponseSchema,
+  HourlyStatsResponseSchema,
   aggregateLiveGames,
   matchLanyardUserId,
   resolveGameIconUrl,
   transformWidgetSnapshot,
   type EventsResponse,
+  type HourlyStatsResponse,
   type LanyardSong,
   type LiveWidgetSnapshot,
   type WidgetMemberView,
@@ -52,6 +54,16 @@ type PanelState =
 
 type EventsState =
   { kind: 'loading' } | { kind: 'ready'; data: EventsResponse } | { kind: 'unavailable' };
+
+type HoursState =
+  | { kind: 'idle' }
+  | { kind: 'loading' }
+  | { kind: 'ready'; data: HourlyStatsResponse }
+  | { kind: 'unavailable' };
+
+function padHour(hour: number): string {
+  return String(hour).padStart(2, '0');
+}
 
 function getInitial(name: string): string {
   return name.trim().charAt(0).toUpperCase() || '?';
@@ -137,6 +149,7 @@ export default function StatusPanel({
   const [swapTick, setSwapTick] = useState(0);
   const [state, setState] = useState<PanelState>({ kind: 'loading' });
   const [eventsState, setEventsState] = useState<EventsState>({ kind: 'loading' });
+  const [hoursState, setHoursState] = useState<HoursState>({ kind: 'idle' });
   const [gameIcons, setGameIcons] = useState<Map<string, string>>(() => new Map());
   const [lanyardSongs, setLanyardSongs] = useState<Map<string, LanyardSong>>(() => new Map());
   const lastSnapshotRef = useRef<LiveWidgetSnapshot | null>(null);
@@ -246,6 +259,36 @@ export default function StatusPanel({
       window.clearInterval(timer);
     };
   }, [activeTab, loadEvents]);
+
+  const loadHours = useCallback(async (signal?: AbortSignal) => {
+    setHoursState((prev) => (prev.kind === 'ready' ? prev : { kind: 'loading' }));
+    try {
+      const response = await fetch('/api/stats/hours', {
+        headers: { Accept: 'application/json' },
+        signal: signal ?? null,
+      });
+      if (!response.ok) {
+        throw new Error(`Stats hours HTTP ${response.status}`);
+      }
+      const raw: unknown = await response.json();
+      const parsed = HourlyStatsResponseSchema.parse(raw);
+      setHoursState({ kind: 'ready', data: parsed });
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        return;
+      }
+      setHoursState({ kind: 'unavailable' });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab !== 'hours') {
+      return;
+    }
+    const controller = new AbortController();
+    void loadHours(controller.signal);
+    return () => controller.abort();
+  }, [activeTab, loadHours]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -680,11 +723,38 @@ export default function StatusPanel({
           aria-labelledby="live-tab-hours"
           class={`live-tabpanel ${swapClass}`.trim()}
         >
-          <div class="card status-empty" role="status">
-            <h3>{t('live.tab.hours')}</h3>
-            <p>{t('live.hoursNotEnough')}</p>
-            <p class="voice-meta">{t('live.hoursNote')}</p>
-          </div>
+          {hoursState.kind === 'ready' && hoursState.data.ready ? (
+            <article class="card hours-card">
+              <h3>{t('live.tab.hours')}</h3>
+              {hoursState.data.busiestWindow ? (
+                <p class="hours-hint">
+                  {t('live.hoursHint', {
+                    start: padHour(hoursState.data.busiestWindow.startHour),
+                    end: padHour(hoursState.data.busiestWindow.endHour),
+                  })}
+                </p>
+              ) : null}
+              <ul class="hours-chart" aria-label={t('live.tab.hours')}>
+                {hoursState.data.hours.map((pt) => (
+                  <li key={pt.hour} class="hours-col">
+                    <span class="hours-track" aria-hidden="true">
+                      <span
+                        class={`hours-bar hours-bar-h${pt.heightLevel}${pt.isPeak ? ' hours-bar--peak' : ''}`}
+                      />
+                    </span>
+                    <span class="hours-label">{padHour(pt.hour)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p class="voice-meta">{t('live.hoursNote')}</p>
+            </article>
+          ) : (
+            <div class="card status-empty" role="status">
+              <h3>{t('live.tab.hours')}</h3>
+              <p>{t('live.hoursNotEnough')}</p>
+              <p class="voice-meta">{t('live.hoursNote')}</p>
+            </div>
+          )}
         </div>
       )}
     </div>

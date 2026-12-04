@@ -45,6 +45,7 @@ import {
   handlePutProfile,
 } from './routes/privacy';
 import { handleShortLinkRedirect } from './routes/short-links';
+import { STATS_HOURS_CACHE_CONTROL, fetchHourlyStats } from './routes/stats';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 import { runScheduledTick } from './scheduler/tick';
 
@@ -255,6 +256,17 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
       return c.json(statusPayload, 200, {
         'Cache-Control': STATUS_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/stats/hours', async (c) => {
+      const statsPayload = await fetchHourlyStats({
+        config: activeHubConfig,
+        db: c.env?.DB,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(statsPayload, 200, {
+        'Cache-Control': STATS_HOURS_CACHE_CONTROL,
       });
     });
 
