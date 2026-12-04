@@ -15,6 +15,7 @@ import {
   handleAuthLogoutAll,
   handleGetMe,
 } from './auth/oauth';
+import { handleDiscordInteraction } from './interactions/handler';
 import { sendStaffAlert } from './lib/alerts';
 import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { isReadOnlyMode } from './lib/kill-switch';
@@ -1017,6 +1018,23 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     });
     return c.json(payload, 200, {
       'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.post('/discord/interactions', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleDiscordInteraction({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
     });
   });
 

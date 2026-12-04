@@ -41,6 +41,7 @@ function isNoIndexPath(pathname: string): boolean {
     matchesPrefix(pathname, '/en/dashboard') ||
     matchesPrefix(pathname, '/api') ||
     matchesPrefix(pathname, '/auth') ||
+    matchesPrefix(pathname, '/discord') ||
     matchesPrefix(pathname, '/tokens')
   );
 }

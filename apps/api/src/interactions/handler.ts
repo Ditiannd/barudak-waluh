@@ -1,0 +1,319 @@
+import {
+  CachedEventsDataSchema,
+  DISCORD_INTERACTION_TYPES,
+  DiscordInteractionPayloadSchema,
+  buildInteractionMessageResponse,
+  buildPongResponse,
+  getInteractionStringOption,
+  parseShortLinkSource,
+  type DiscordInteractionPayload,
+  type DiscordInteractionResponse,
+  type HubConfig,
+} from '@barudak-waluh/shared';
+import { sendStaffAlert } from '../lib/alerts';
+import { recordSecurityEvent } from '../lib/audit';
+import { AppError } from '../lib/errors';
+import { claimInteractionId, verifyDiscordSignature } from './verify';
+
+const MAX_INTERACTION_BODY_BYTES = 65_536;
+const SIGNATURE_FAILURE_BURST_THRESHOLD = 5;
+const SIGNATURE_FAILURE_BURST_WINDOW_SECONDS = 300;
+const SNOWFLAKE_RE = /^\d{17,20}$/;
+const textEncoder = new TextEncoder();
+
+export interface DiscordInteractionRouteOptions {
+  request: Request;
+  config: HubConfig;
+  env: Record<string, unknown>;
+  db: D1Database | undefined;
+  appVersion: string;
+  fetchFn?: typeof fetch | undefined;
+  sleepFn?: ((ms: number) => Promise<void>) | undefined;
+  nowSeconds?: (() => number) | undefined;
+}
+
+export type InteractionCommandHandler = (
+  payload: DiscordInteractionPayload,
+  context: { config: HubConfig; db: D1Database | undefined; now: number },
+) => Promise<DiscordInteractionResponse> | DiscordInteractionResponse;
+
+export type InteractionComponentHandler = (
+  payload: DiscordInteractionPayload,
+  context: { config: HubConfig; db: D1Database | undefined; now: number },
+) => Promise<DiscordInteractionResponse> | DiscordInteractionResponse;
+
+async function recordSignatureFailure(options: {
+  reason: string;
+  config: HubConfig;
+  env: Record<string, unknown>;
+  db: D1Database | undefined;
+  appVersion: string;
+  now: number;
+  fetchFn?: typeof fetch | undefined;
+  sleepFn?: ((ms: number) => Promise<void>) | undefined;
+}): Promise<void> {
+  if (!options.db) {
+    return;
+  }
+  await recordSecurityEvent({
+    db: options.db,
+    kind: 'signature_failure',
+    detail: { route: 'POST /discord/interactions', reason: options.reason },
+    nowSeconds: () => options.now,
+  });
+
+  const since = options.now - SIGNATURE_FAILURE_BURST_WINDOW_SECONDS;
+  const countRow = await options.db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM security_events WHERE kind = 'signature_failure' AND created_at >= ?1",
+    )
+    .bind(since)
+    .first<{ n: number }>();
+
+  if (Number(countRow?.n ?? 0) >= SIGNATURE_FAILURE_BURST_THRESHOLD) {
+    await sendStaffAlert({
+      config: options.config,
+      env: options.env,
+      db: options.db,
+      kind: 'signature_failure',
+      severity: 'warning',
+      summary: `Burst of ${countRow?.n ?? SIGNATURE_FAILURE_BURST_THRESHOLD} Discord interaction signature failures in 5 minutes.`,
+      detail: { reason: options.reason, count5m: Number(countRow?.n ?? 0) },
+      appVersion: options.appVersion,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: () => options.now,
+    }).catch(() => {
+      // Alert failure must never change the 401 signature rejection response.
+    });
+  }
+}
+
+async function handleEventCommand(
+  config: HubConfig,
+  db: D1Database | undefined,
+): Promise<DiscordInteractionResponse> {
+  const liveUrl = `${config.site.url.replace(/\/+$/, '')}/#live`;
+  if (db && SNOWFLAKE_RE.test(config.discord.guildId)) {
+    const row = await db
+      .prepare('SELECT value FROM cache_entries WHERE key = ?1')
+      .bind(`events:guild:${config.discord.guildId}`)
+      .first<{ value: string }>();
+    if (row?.value) {
+      try {
+        const parsed = CachedEventsDataSchema.safeParse(JSON.parse(row.value));
+        if (parsed.success && parsed.data.events.length > 0) {
+          const lines = parsed.data.events.slice(0, 3).map((ev) => {
+            const start = ev.scheduledStartTime.slice(0, 16).replace('T', ' ');
+            return `- **${ev.name}** (${start} UTC)`;
+          });
+          return buildInteractionMessageResponse(
+            `Event terdekat di ${config.site.name}:\n${lines.join('\n')}\nLihat selengkapnya: ${liveUrl}`,
+            { ephemeral: true },
+          );
+        }
+      } catch {
+        // Fall through to calm link fallback if cached JSON is malformed.
+      }
+    }
+  }
+  return buildInteractionMessageResponse(
+    `Belum ada jadwal event aktif saat ini. Cek jadwal terbaru di ${liveUrl}`,
+    { ephemeral: true },
+  );
+}
+
+function handleLinkCommand(
+  payload: DiscordInteractionPayload,
+  config: HubConfig,
+): DiscordInteractionResponse {
+  const baseUrl = config.site.url.replace(/\/+$/, '');
+  const rawSource = getInteractionStringOption(payload, 'source');
+  if (rawSource) {
+    const normalized = parseShortLinkSource(rawSource) ?? 'other';
+    const shortUrl = `${baseUrl}/join/${normalized}`;
+    return buildInteractionMessageResponse(
+      `Link undangan ${config.site.name} (${normalized}): ${shortUrl}\nWebsite: ${baseUrl}`,
+      { ephemeral: true },
+    );
+  }
+  return buildInteractionMessageResponse(
+    `Link ${config.site.name}:\n- Website: ${baseUrl}\n- Undangan Discord: ${config.discord.inviteUrl}`,
+    { ephemeral: true },
+  );
+}
+
+function handleSiteCommand(config: HubConfig): DiscordInteractionResponse {
+  const baseUrl = config.site.url.replace(/\/+$/, '');
+  return buildInteractionMessageResponse(
+    `Website resmi ${config.site.name}: ${baseUrl}\nDashboard Member: ${baseUrl}/dashboard`,
+    { ephemeral: true },
+  );
+}
+
+async function dispatchApplicationCommand(
+  payload: DiscordInteractionPayload,
+  config: HubConfig,
+  db: D1Database | undefined,
+): Promise<DiscordInteractionResponse> {
+  const name = payload.data?.name?.toLowerCase();
+  if (name === 'site') {
+    return handleSiteCommand(config);
+  }
+  if (name === 'link') {
+    return handleLinkCommand(payload, config);
+  }
+  if (name === 'event') {
+    return handleEventCommand(config, db);
+  }
+  return buildInteractionMessageResponse(
+    `Perintah tidak dikenal. Kunjungi ${config.site.url} untuk info terbaru.`,
+    { ephemeral: true },
+  );
+}
+
+function dispatchMessageComponent(
+  payload: DiscordInteractionPayload,
+  config: HubConfig,
+): DiscordInteractionResponse {
+  const customId = payload.data?.custom_id ?? '';
+  if (!customId) {
+    return buildInteractionMessageResponse('Interaksi tidak valid.', { ephemeral: true });
+  }
+  return buildInteractionMessageResponse(
+    `Aksi ini belum aktif di server ini. Cek ${config.site.url} untuk info terbaru.`,
+    { ephemeral: true },
+  );
+}
+
+/**
+ * Handles `POST /discord/interactions` (`T-040` / `J1`, `docs/SECURITY.md` §9 & §15 #13):
+ * 1. Verifies Ed25519 signature over the exact raw body (`X-Signature-Timestamp + rawBody`)
+ *    and enforces a 5-minute timestamp window (HTTP 401 on any failure).
+ * 2. Validates the JSON payload via Zod and verifies `application_id` when configured.
+ * 3. Atomically blocks replayed interaction IDs in D1 (HTTP 401 on replay).
+ * 4. Answers `PING` with `PONG` and routes `/site`, `/link`, `/event` and components
+ *    with `allowed_mentions: { parse: [] }` in well under Discord's 3 s budget.
+ */
+export async function handleDiscordInteraction(
+  options: DiscordInteractionRouteOptions,
+): Promise<DiscordInteractionResponse> {
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const publicKey =
+    typeof options.env.DISCORD_PUBLIC_KEY === 'string' ? options.env.DISCORD_PUBLIC_KEY.trim() : '';
+  if (!publicKey) {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Discord interactions endpoint is not configured',
+    });
+  }
+
+  const rawBody = await options.request.text();
+  if (textEncoder.encode(rawBody).byteLength > MAX_INTERACTION_BODY_BYTES) {
+    throw new AppError({
+      status: 413,
+      code: 'BAD_REQUEST',
+      message: 'Interaction payload exceeds maximum allowed size',
+    });
+  }
+
+  const verification = await verifyDiscordSignature({
+    publicKeyHex: publicKey,
+    signatureHex: options.request.headers.get('X-Signature-Ed25519'),
+    timestamp: options.request.headers.get('X-Signature-Timestamp'),
+    rawBody,
+    nowSeconds: now,
+  });
+  if (!verification.ok) {
+    await recordSignatureFailure({
+      reason: verification.reason,
+      config: options.config,
+      env: options.env,
+      db: options.db,
+      appVersion: options.appVersion,
+      now,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+    });
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Invalid request signature',
+    });
+  }
+
+  let rawJson: unknown;
+  try {
+    rawJson = JSON.parse(rawBody) as unknown;
+  } catch {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Interaction body must be valid JSON',
+    });
+  }
+
+  const parsed = DiscordInteractionPayloadSchema.safeParse(rawJson);
+  if (!parsed.success) {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Invalid Discord interaction payload',
+    });
+  }
+  const payload = parsed.data;
+
+  // Reject cross-application payloads when applicationId is configured as a real snowflake.
+  if (
+    SNOWFLAKE_RE.test(options.config.discord.applicationId) &&
+    payload.application_id !== options.config.discord.applicationId
+  ) {
+    await recordSignatureFailure({
+      reason: 'application_id_mismatch',
+      config: options.config,
+      env: options.env,
+      db: options.db,
+      appVersion: options.appVersion,
+      now,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+    });
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Invalid interaction application',
+    });
+  }
+
+  const claimed = await claimInteractionId(options.db, payload.id, now);
+  if (!claimed) {
+    await recordSignatureFailure({
+      reason: 'replayed_interaction_id',
+      config: options.config,
+      env: options.env,
+      db: options.db,
+      appVersion: options.appVersion,
+      now,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+    });
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Replayed interaction rejected',
+    });
+  }
+
+  if (payload.type === DISCORD_INTERACTION_TYPES.PING) {
+    return buildPongResponse();
+  }
+  if (payload.type === DISCORD_INTERACTION_TYPES.APPLICATION_COMMAND) {
+    return dispatchApplicationCommand(payload, options.config, options.db);
+  }
+  if (payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT) {
+    return dispatchMessageComponent(payload, options.config);
+  }
+
+  return buildInteractionMessageResponse('Tipe interaksi ini belum didukung.', { ephemeral: true });
+}

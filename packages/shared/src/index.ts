@@ -153,6 +153,27 @@ export {
 } from './staff-guest';
 
 export {
+  DISCORD_CALLBACK_TYPES,
+  DISCORD_INTERACTION_TYPES,
+  DISCORD_MAX_MESSAGE_CHARS,
+  DISCORD_MESSAGE_FLAG_EPHEMERAL,
+  DiscordInteractionDataSchema,
+  DiscordInteractionOptionSchema,
+  DiscordInteractionPayloadSchema,
+  DiscordInteractionUserSchema,
+  buildInteractionMessageResponse,
+  buildPongResponse,
+  getInteractionActorId,
+  getInteractionStringOption,
+  type DiscordInteractionData,
+  type DiscordInteractionMessageResponse,
+  type DiscordInteractionOption,
+  type DiscordInteractionPayload,
+  type DiscordInteractionPongResponse,
+  type DiscordInteractionResponse,
+} from './interactions';
+
+export {
   WELCOME_SELF_REPORTABLE_STEPS,
   WELCOME_STEPS,
   WelcomePatchRequestSchema,
