@@ -84,6 +84,15 @@ export const MemberDataExportSchema = z.object({
       createdAt: z.string().datetime(),
     }),
   ),
+  eventRsvps: z
+    .array(
+      z.object({
+        eventId: z.string().regex(/^\d{17,20}$/),
+        status: z.string(),
+        updatedAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
   activeSessionCount: z.number().int().nonnegative(),
 });
 

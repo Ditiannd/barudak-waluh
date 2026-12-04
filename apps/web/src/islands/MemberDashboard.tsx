@@ -300,7 +300,7 @@ export default function MemberDashboard({
           'X-CSRF-Token': me.csrfToken,
         },
       });
-      if (res.status === 403) {
+      if (res.status === 401 || res.status === 403) {
         setDeleteState('fresh_login');
         return;
       }

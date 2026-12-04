@@ -6,7 +6,19 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Cross-Origin-Opener-Policy: same-origin
 
+/dashboard
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+
 /dashboard/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+
+/en/dashboard
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+
+/en/dashboard/*
   X-Robots-Tag: noindex
   Cache-Control: no-store
 
