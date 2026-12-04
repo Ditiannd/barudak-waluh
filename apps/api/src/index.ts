@@ -37,6 +37,13 @@ import {
   handlePostGuestMessage,
 } from './routes/guest-chat';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
+import {
+  handleGetOwnerBots,
+  handleGetOwnerHealth,
+  handleGetOwnerLinks,
+  handlePutOwnerBot,
+  handlePutOwnerFlag,
+} from './routes/owner';
 import { PEEK_CACHE_CONTROL, fetchChatPeek } from './routes/peek';
 import {
   handleCreateAppeal,
@@ -841,6 +848,97 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     });
     return c.json(payload, 200, {
       'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/owner/health', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetOwnerHealth({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.put('/api/owner/flags/:key', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePutOwnerFlag({
+      request: c.req.raw,
+      rawKey: c.req.param('key'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/owner/bots', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetOwnerBots({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.put('/api/owner/bots', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePutOwnerBot({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/owner/links', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetOwnerLinks({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
     });
   });
 
