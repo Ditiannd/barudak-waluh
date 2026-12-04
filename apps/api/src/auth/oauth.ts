@@ -97,7 +97,14 @@ function getDailySalt(pepper: string, nowSeconds: number): string {
   return `${utcDay}:${pepper}`;
 }
 
-function assertValidRedirectUri(redirectUri: string, environment: string): string {
+function assertValidRedirectUri(redirectUri: string, siteUrl: string, environment: string): string {
+  if (redirectUri.includes('*')) {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Authentication redirect URI must not contain wildcards',
+    });
+  }
   let parsed: URL;
   try {
     parsed = new URL(redirectUri);
@@ -117,6 +124,20 @@ function assertValidRedirectUri(redirectUri: string, environment: string): strin
       status: 503,
       code: 'UNAVAILABLE',
       message: 'Authentication redirect URI must use HTTPS',
+    });
+  }
+  if (parsed.pathname !== '/auth/callback' || parsed.search !== '' || parsed.hash !== '') {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Authentication redirect URI must target /auth/callback exactly',
+    });
+  }
+  if (environment === 'production' && parsed.origin !== new URL(siteUrl).origin) {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Authentication redirect URI origin mismatch',
     });
   }
   return parsed.toString();
@@ -191,6 +212,7 @@ export async function handleAuthLogin(options: AuthRouteOptions): Promise<Respon
   const clientId = getRequiredEnv(options.env, 'DISCORD_CLIENT_ID');
   const redirectUri = assertValidRedirectUri(
     getRequiredEnv(options.env, 'OAUTH_REDIRECT_URI'),
+    options.config.site.url,
     options.environment,
   );
   const pepper = getRequiredEnv(options.env, 'SESSION_PEPPER');
@@ -290,6 +312,7 @@ export async function handleAuthCallback(options: AuthRouteOptions): Promise<Res
   const clientSecret = getRequiredEnv(options.env, 'DISCORD_CLIENT_SECRET');
   const redirectUri = assertValidRedirectUri(
     getRequiredEnv(options.env, 'OAUTH_REDIRECT_URI'),
+    options.config.site.url,
     options.environment,
   );
   const pepper = getRequiredEnv(options.env, 'SESSION_PEPPER');
@@ -397,6 +420,22 @@ export async function handleAuthCallback(options: AuthRouteOptions): Promise<Res
       status: 403,
       code: 'FORBIDDEN',
       message: 'Authentication state expired or already used',
+    });
+  }
+
+  // RFC 7636 requires a 43-128 char PKCE code_verifier; never exchange a code without PKCE.
+  if (
+    !storedState.code_verifier ||
+    storedState.code_verifier.length < 43 ||
+    storedState.code_verifier.length > 128
+  ) {
+    await recordAuthEventSafe(options.db, 'callback_anomaly', now, null, {
+      reason: 'missing_pkce_verifier',
+    });
+    throw new AppError({
+      status: 403,
+      code: 'FORBIDDEN',
+      message: 'Authentication PKCE verifier is missing or invalid',
     });
   }
 
@@ -511,6 +550,17 @@ export async function handleAuthCallback(options: AuthRouteOptions): Promise<Res
         sleepFn: options.sleepFn,
       });
     }
+  }
+
+  // Rotate away any pre-existing session carried on the callback request (session fixation defence).
+  const priorSession = await resolveAuthenticatedSession(options.request, {
+    db: options.db,
+    pepper,
+    environment: options.environment,
+    nowSeconds: now,
+  });
+  if (priorSession) {
+    await revokeSession(options.db, priorSession.idHash);
   }
 
   const role = resolveMemberRole(userRoleIds, isGuildMember, options.config.discord.roleIds);
