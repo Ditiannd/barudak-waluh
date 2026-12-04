@@ -6,13 +6,17 @@ import {
   EventsResponseSchema,
   MemberProfileResponseSchema,
   MyEventRsvpsResponseSchema,
+  MyReportsResponseSchema,
   PROFILE_ACCENTS,
   type AuthMeResponse,
   type ConsentMap,
   type ConsentScope,
   type EventRsvpItem,
+  type MyReportItem,
   type ProfileAccent,
   type PublicScheduledEvent,
+  type QueueKind,
+  type QueueStatus,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
 import {
@@ -43,6 +47,18 @@ const CONSENT_LABEL_KEYS: Record<ConsentScope, MessageKey> = {
   song_and_game: 'dashboard.privacy.song_and_game',
   booster_wall: 'dashboard.privacy.booster_wall',
   live_badge: 'dashboard.privacy.live_badge',
+};
+
+const REPORT_KIND_KEYS: Record<QueueKind, MessageKey> = {
+  report: 'dashboard.reports.kind.report',
+  appeal: 'dashboard.reports.kind.appeal',
+  ticket: 'dashboard.reports.kind.ticket',
+};
+
+const REPORT_STATUS_KEYS: Record<QueueStatus, MessageKey> = {
+  new: 'dashboard.reports.status.new',
+  working: 'dashboard.reports.status.working',
+  done: 'dashboard.reports.status.done',
 };
 
 function getRoleLabelKey(role: AuthMeResponse['user']['role']): MessageKey {
@@ -98,6 +114,7 @@ export default function MemberDashboard({
     live_badge: false,
   });
   const [rsvps, setRsvps] = useState<EventRsvpItem[]>([]);
+  const [myReports, setMyReports] = useState<MyReportItem[]>([]);
   const [eventMap, setEventMap] = useState<Record<string, PublicScheduledEvent>>({});
 
   const [savedFlash, setSavedFlash] = useState(false);
@@ -135,13 +152,17 @@ export default function MemberDashboard({
       }
       setMe(parsedMe.data);
 
-      const [profileRes, rsvpsRes, eventsRes] = await Promise.all([
+      const [profileRes, rsvpsRes, eventsRes, reportsRes] = await Promise.all([
         fetch('/api/profile', { headers: { Accept: 'application/json' }, signal: signal ?? null }),
         fetch('/api/events/rsvps', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
         }),
         fetch('/api/events', { headers: { Accept: 'application/json' }, signal: signal ?? null }),
+        fetch('/api/my/reports', {
+          headers: { Accept: 'application/json' },
+          signal: signal ?? null,
+        }),
       ]);
 
       if (profileRes.ok) {
@@ -165,6 +186,12 @@ export default function MemberDashboard({
             map[ev.id] = ev;
           }
           setEventMap(map);
+        }
+      }
+      if (reportsRes.ok) {
+        const parsedReports = MyReportsResponseSchema.safeParse(await reportsRes.json());
+        if (parsedReports.success) {
+          setMyReports(parsedReports.data.items);
         }
       }
     } catch (err) {
@@ -458,6 +485,9 @@ export default function MemberDashboard({
         <a class="dash-nav-link" href="#kartu-saya">
           {t('dashboard.nav.card')}
         </a>
+        <a class="dash-nav-link" href="#laporan-saya">
+          {t('dashboard.nav.reports')}
+        </a>
         <a class="dash-nav-link" href="#data-saya">
           {t('dashboard.nav.data')}
         </a>
@@ -655,6 +685,34 @@ export default function MemberDashboard({
             ) : null}
           </div>
         </div>
+      </section>
+
+      <section id="laporan-saya" class="dash-card">
+        <h2 class="dash-card-title">{t('dashboard.reports.heading')}</h2>
+        {myReports.length === 0 ? (
+          <p class="dash-muted">{t('dashboard.reports.empty')}</p>
+        ) : (
+          <ul class="dash-event-list">
+            {myReports.map((item) => {
+              const reportDate = formatDate(item.updatedAt, locale, timezone);
+              return (
+                <li key={item.id} class="dash-report-row">
+                  <div class="dash-report-head">
+                    <span class="dash-role-tag">{t(REPORT_KIND_KEYS[item.kind])}</span>
+                    <span class="dash-status-tag">{t(REPORT_STATUS_KEYS[item.status])}</span>
+                    {reportDate ? <span class="dash-muted">{reportDate}</span> : null}
+                  </div>
+                  {item.publicNote ? (
+                    <p class="dash-report-note">
+                      <strong>{`${t('dashboard.reports.staffNote')}: `}</strong>
+                      {item.publicNote}
+                    </p>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
       <section id="data-saya" class="dash-card">

@@ -389,5 +389,15 @@
   "dashboard.card.downloaded": "Kartu PNG berhasil diunduh.",
   "dashboard.card.shared": "Kartu berhasil dibagikan.",
   "dashboard.card.error": "Gagal membuat gambar kartu. Coba lagi sebentar lagi.",
-  "dashboard.card.footerCaption": "Komunitas Discord Barudak Waluh"
+  "dashboard.card.footerCaption": "Komunitas Discord Barudak Waluh",
+  "dashboard.nav.reports": "Laporan saya",
+  "dashboard.reports.heading": "Laporan saya",
+  "dashboard.reports.empty": "Belum ada laporan, banding, atau tiket atas akunmu.",
+  "dashboard.reports.kind.report": "Laporan",
+  "dashboard.reports.kind.appeal": "Banding",
+  "dashboard.reports.kind.ticket": "Tiket",
+  "dashboard.reports.status.new": "Baru",
+  "dashboard.reports.status.working": "Dikerjakan",
+  "dashboard.reports.status.done": "Selesai",
+  "dashboard.reports.staffNote": "Catatan staff"
 }

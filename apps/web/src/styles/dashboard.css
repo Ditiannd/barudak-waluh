@@ -368,6 +368,29 @@
   gap: 0.2rem;
 }
 
+.dash-report-row {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background: var(--alt);
+}
+
+.dash-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dash-report-note {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--tx);
+  line-height: 1.5;
+}
+
 .dash-event-actions,
 .dash-data-actions {
   display: flex;
