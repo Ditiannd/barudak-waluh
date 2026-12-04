@@ -84,6 +84,26 @@ export {
 } from './markdown';
 
 export {
+  CachedPeekDataSchema,
+  PEEK_DELAY_SECONDS,
+  PEEK_MAX_ITEMS,
+  PEEK_MAX_TEXT_CHARS,
+  PEEK_RECENT_WINDOW_SECONDS,
+  PeekBlurredBubbleSchema,
+  PeekBubbleSchema,
+  PeekLengthBucketSchema,
+  PeekReadableBubbleSchema,
+  PeekResponseSchema,
+  computePeekLengthBucket,
+  sanitizePeekText,
+  transformPeekMessages,
+  type PeekBubble,
+  type PeekLengthBucket,
+  type PeekResponse,
+  type TransformPeekOptions,
+} from './peek';
+
+export {
   CONSENT_SCOPES,
   ConsentRecordSchema,
   ConsentScopeSchema,

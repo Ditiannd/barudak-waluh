@@ -30,6 +30,7 @@ import {
   handleCreateGuestSession,
   handlePostGuestMessage,
 } from './routes/guest-chat';
+import { PEEK_CACHE_CONTROL, fetchChatPeek } from './routes/peek';
 import {
   handleDeleteMyData,
   handleExportMyData,
@@ -282,6 +283,23 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       'Cache-Control': FEED_CACHE_CONTROL,
     });
   });
+
+  if (activeHubConfig.modules.peek) {
+    app.get('/api/peek', async (c) => {
+      const peekPayload = await fetchChatPeek({
+        config: activeHubConfig,
+        db: c.env?.DB,
+        botToken: c.env?.DISCORD_BOT_TOKEN,
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(peekPayload, 200, {
+        'Cache-Control': PEEK_CACHE_CONTROL,
+      });
+    });
+  }
 
   if (activeHubConfig.modules.guestChat) {
     app.post('/api/guest/session', async (c) => {
