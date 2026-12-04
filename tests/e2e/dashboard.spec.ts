@@ -1,0 +1,220 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+const SYNTHETIC_ME = {
+  user: {
+    id: '200000000000000901',
+    username: 'nanda',
+    displayName: 'Nanda Waluh',
+    avatarUrl: null,
+    role: 'member',
+    roles: ['100000000000000101'],
+    isMember: true,
+    joinedAt: '2026-01-15T10:00:00.000Z',
+    boostingSince: null,
+  },
+  csrfToken: 'synthetic_csrf_token_for_dashboard_e2e',
+  sessionCreatedAt: '2026-12-04T03:00:00.000Z',
+};
+
+const SYNTHETIC_PROFILE = {
+  accent: 'red',
+  consents: {
+    guest_chat_anon: false,
+    peek_messages: true,
+    song_and_game: false,
+    booster_wall: false,
+    live_badge: false,
+  },
+  updatedAt: '2026-12-04T03:00:00.000Z',
+};
+
+const SYNTHETIC_EVENTS = {
+  events: [
+    {
+      id: '100000000000000501',
+      name: 'Mabar Malam Minggu',
+      description: 'Nongkrong bareng di voice.',
+      scheduledStartTime: '2026-12-06T13:00:00.000Z',
+      scheduledEndTime: null,
+      status: 'scheduled',
+      location: 'Voice WALUH',
+      userCount: 5,
+    },
+  ],
+  updatedAt: '2026-12-04T03:00:00.000Z',
+  stale: false,
+};
+
+const SYNTHETIC_RSVPS = {
+  rsvps: [
+    {
+      eventId: '100000000000000501',
+      status: 'going',
+      updatedAt: '2026-12-04T03:00:00.000Z',
+    },
+  ],
+};
+
+test.describe('Member Dashboard (TB-009 / BW-10)', () => {
+  test('shows login CTA when unauthenticated and passes axe at 1440px and 360px', async ({
+    page,
+  }) => {
+    await page.route('**/api/me', async (route) => {
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'UNAUTHENTICATED', message: 'Auth required' } }),
+      });
+    });
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 360, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/dashboard');
+      const loginLink = page.getByRole('link', { name: 'Masuk dengan Discord' });
+      await expect(loginLink).toBeVisible();
+      await expect(loginLink).toHaveAttribute('href', '/auth/login?return_to=%2Fdashboard');
+
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      const serious = results.violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      );
+      expect(serious).toEqual([]);
+    }
+  });
+
+  test('renders P1 sections, saves profile accent & privacy switches with CSRF, cancels RSVP, and passes axe', async ({
+    page,
+  }) => {
+    let lastProfileCsrf = '';
+    let lastConsentCsrf = '';
+    let lastDeleteRsvpCsrf = '';
+
+    await page.route('**/api/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_ME),
+      });
+    });
+    await page.route('**/api/profile', async (route) => {
+      if (route.request().method() === 'PUT') {
+        lastProfileCsrf = route.request().headers()['x-csrf-token'] ?? '';
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ...SYNTHETIC_PROFILE, accent: 'amber' }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_PROFILE),
+      });
+    });
+    await page.route('**/api/consent', async (route) => {
+      lastConsentCsrf = route.request().headers()['x-csrf-token'] ?? '';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+    await page.route('**/api/events/rsvps', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_RSVPS),
+      });
+    });
+    await page.route('**/api/events', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_EVENTS),
+      });
+    });
+    await page.route('**/api/events/*/rsvp', async (route) => {
+      lastDeleteRsvpCsrf = route.request().headers()['x-csrf-token'] ?? '';
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          eventId: '100000000000000501',
+          joined: false,
+          rsvpCount: 0,
+          updatedAt: '2026-12-04T03:05:00.000Z',
+        }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/dashboard');
+
+    await expect(page.getByRole('heading', { name: 'Nanda Waluh' })).toBeVisible();
+    await expect(page.getByText('Customer')).toBeVisible();
+    await expect(page.getByText('Mabar Malam Minggu')).toBeVisible();
+
+    // Update profile colour -> sends CSRF header and flashes Tersimpan
+    await page.getByRole('button', { name: 'Kuning' }).click();
+    expect(lastProfileCsrf).toBe(SYNTHETIC_ME.csrfToken);
+    await expect(page.getByText('Tersimpan', { exact: true })).toBeVisible();
+
+    // Toggle first privacy switch -> sends CSRF header and flips aria-checked
+    const firstSwitch = page.getByRole('switch').first();
+    await expect(firstSwitch).toHaveAttribute('aria-checked', 'false');
+    await firstSwitch.click();
+    expect(lastConsentCsrf).toBe(SYNTHETIC_ME.csrfToken);
+    await expect(firstSwitch).toHaveAttribute('aria-checked', 'true');
+
+    // Cancel RSVP -> sends CSRF header and shows empty state
+    await page.getByRole('button', { name: 'Batal ikut' }).click();
+    expect(lastDeleteRsvpCsrf).toBe(SYNTHETIC_ME.csrfToken);
+    await expect(page.getByText('Kamu belum mendaftar ke event mana pun.')).toBeVisible();
+
+    // Axe WCAG 2.2 AA check at 1440px and 360px
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 360, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      const serious = results.violations.filter(
+        (v) => v.impact === 'serious' || v.impact === 'critical',
+      );
+      expect(serious).toEqual([]);
+    }
+  });
+
+  test('renders English /en/dashboard cleanly', async ({ page }) => {
+    await page.route('**/api/me', async (route) => {
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ error: { code: 'UNAUTHENTICATED', message: 'Auth required' } }),
+      });
+    });
+    await page.goto('/en/dashboard');
+    await expect(page.getByRole('heading', { name: 'Hello, member' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Log in with Discord' })).toBeVisible();
+  });
+});
