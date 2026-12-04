@@ -170,13 +170,17 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       }
     }
 
-    // Global no-deploy read-only kill switch blocks all state-changing /api/* writes (SECURITY.md §8).
+    // Global no-deploy read-only kill switch blocks all state-changing /api/* writes (SECURITY.md §8),
+    // except Owner recovery on PUT /api/owner/flags/read_only_mode (gated by live owner role + CSRF + fresh login).
     const method = c.req.method.toUpperCase();
+    const isOwnerReadOnlyRecovery =
+      method === 'PUT' && pathname === '/api/owner/flags/read_only_mode';
     if (
       (pathname === '/api' || pathname.startsWith('/api/')) &&
       method !== 'GET' &&
       method !== 'HEAD' &&
       method !== 'OPTIONS' &&
+      !isOwnerReadOnlyRecovery &&
       (await isReadOnlyMode(c.env?.DB))
     ) {
       throw new AppError({

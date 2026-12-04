@@ -383,7 +383,16 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     });
   }
 
-  const [profile, consents, appealsRes, quotesRes, rsvpsRes, sessionCountRow] = await Promise.all([
+  const [
+    profile,
+    consents,
+    appealsRes,
+    quotesRes,
+    rsvpsRes,
+    reportsRes,
+    welcomeRes,
+    sessionCountRow,
+  ] = await Promise.all([
     loadUserProfile(db, session.userId),
     loadUserConsents(db, session.userId),
     db
@@ -410,6 +419,24 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       )
       .bind(session.userId)
       .all<{ event_id: string; status: string; updated_at: number }>(),
+    db
+      .prepare(
+        'SELECT id, kind, status, body, public_note, created_at, updated_at FROM queue_items WHERE reporter_id = ?1 ORDER BY updated_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{
+        id: number;
+        kind: string;
+        status: string;
+        body: string;
+        public_note: string | null;
+        created_at: number;
+        updated_at: number;
+      }>(),
+    db
+      .prepare('SELECT step, done_at FROM welcome_progress WHERE user_id = ?1 ORDER BY done_at ASC')
+      .bind(session.userId)
+      .all<{ step: string; done_at: number }>(),
     db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
       .bind(session.userId)
@@ -438,6 +465,19 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       eventId: row.event_id,
       status: row.status,
       updatedAt: new Date(row.updated_at * 1000).toISOString(),
+    })),
+    reports: (reportsRes.results ?? []).map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      status: row.status,
+      body: row.body,
+      publicNote: row.public_note ?? null,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+      updatedAt: new Date(row.updated_at * 1000).toISOString(),
+    })),
+    welcomeProgress: (welcomeRes.results ?? []).map((row) => ({
+      step: row.step,
+      doneAt: new Date(row.done_at * 1000).toISOString(),
     })),
     activeSessionCount: Number(sessionCountRow?.n ?? 0),
   });

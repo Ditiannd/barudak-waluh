@@ -93,6 +93,27 @@ export const MemberDataExportSchema = z.object({
       }),
     )
     .default([]),
+  reports: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        kind: z.string(),
+        status: z.string(),
+        body: z.string(),
+        publicNote: z.string().nullable(),
+        createdAt: z.string().datetime(),
+        updatedAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
+  welcomeProgress: z
+    .array(
+      z.object({
+        step: z.string(),
+        doneAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
   activeSessionCount: z.number().int().nonnegative(),
 });
 

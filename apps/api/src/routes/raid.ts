@@ -14,17 +14,26 @@ import {
   type RaidStateResponse,
 } from '@barudak-waluh/shared';
 import { requireAuthorizedUser } from '../auth/guards';
+import { isSessionFresh } from '../auth/sessions';
 import { DiscordApiError, discordFetch } from '../discord/client';
 import { sendStaffAlert } from '../lib/alerts';
 import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { readBooleanFlag, writeBooleanFlag } from '../lib/kill-switch';
+import { consumeRateLimit } from '../lib/rate-limit';
 
 export const RAID_STATE_CACHE_KEY = 'raid:state';
 const RAID_STATE_TTL_SECONDS = 600;
 const RAID_ALERT_DEDUPE_SECONDS = 600;
+const RAID_LOCKDOWN_LIMIT_PER_MIN = 10;
 const DEFAULT_LOCKDOWN_VERIFICATION_LEVEL = 3;
 const SNOWFLAKE_RE = /^\d{17,20}$/;
 const textEncoder = new TextEncoder();
+
+function dailySalt(env: Record<string, unknown>, nowSeconds: number): string {
+  const pepper = typeof env.SESSION_PEPPER === 'string' ? env.SESSION_PEPPER.trim() : '';
+  return `${new Date(nowSeconds * 1000).toISOString().slice(0, 10)}:${pepper}`;
+}
 
 export interface RaidRouteOptions {
   request: Request;
@@ -82,11 +91,7 @@ async function readBoundedJson(request: Request): Promise<unknown> {
 }
 
 async function readFlagBoolean(db: D1Database, key: string): Promise<boolean> {
-  const row = await db
-    .prepare('SELECT value FROM flags WHERE key = ?1')
-    .bind(key)
-    .first<{ value: string }>();
-  return row?.value === '1';
+  return (await readBooleanFlag(db, key)) === true;
 }
 
 async function setFlagBoolean(
@@ -96,17 +101,7 @@ async function setFlagBoolean(
   actorId: string,
   now: number,
 ): Promise<void> {
-  await db
-    .prepare(
-      `INSERT INTO flags (key, value, updated_by, updated_at)
-       VALUES (?1, ?2, ?3, ?4)
-       ON CONFLICT(key) DO UPDATE SET
-         value = excluded.value,
-         updated_by = excluded.updated_by,
-         updated_at = excluded.updated_at`,
-    )
-    .bind(key, enabled ? '1' : '0', actorId, now)
-    .run();
+  await writeBooleanFlag(db, key, enabled, actorId, now);
 }
 
 async function invalidateGuestThreadCache(db: D1Database, config: HubConfig): Promise<void> {
@@ -374,6 +369,26 @@ async function applyVerificationLevelAction(options: {
       }),
     ]);
 
+    await sendStaffAlert({
+      config: options.config,
+      env: options.env,
+      db: options.db,
+      kind: 'mod_action_high_impact',
+      severity: 'warning',
+      summary: `Actor ${options.actorId} changed guild verification_level (${previousLevel} -> ${nextLevel}).`,
+      detail: {
+        action: options.action,
+        previousValue: String(previousLevel),
+        newValue: String(nextLevel),
+      },
+      appVersion: options.appVersion,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: () => options.now,
+    }).catch(() => {
+      // Alert delivery failure must never fail an already-committed Discord guild update.
+    });
+
     return {
       previousValue: String(previousLevel),
       newValue: String(nextLevel),
@@ -419,6 +434,31 @@ export async function handlePostStaffRaidLockdown(
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_staff_raid_lockdown',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: RAID_LOCKDOWN_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'POST /api/staff/raid/lockdown' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many lockdown actions. Please slow down.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
 
   const rawBody = await readBoundedJson(options.request);
   const parsed = RaidLockdownRequestSchema.safeParse(rawBody);
@@ -469,6 +509,14 @@ export async function handlePostStaffRaidLockdown(
       verificationLevel: null,
       manualStepsRequired: !verificationEnabled,
       auditLogged: true,
+    });
+  }
+
+  if (!isSessionFresh(authorized.session, now)) {
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Fresh login required for guild verification level changes',
     });
   }
 
