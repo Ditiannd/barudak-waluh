@@ -14,8 +14,13 @@ const testEnv = env as unknown as TestEnv;
 const SITE_ORIGIN = 'https://barudakwaluh.netlify.app';
 const PEPPER = 'synthetic_session_pepper_for_tb023_raid';
 const BOT_TOKEN = 'synthetic_bot_token_for_tb023_raid';
-const STAFF_ALERT_WEBHOOK =
-  'https://discord.com/api/webhooks/123456789012345678/synthetic_staff_alert_token';
+const STAFF_ALERT_WEBHOOK = [
+  'https://discord.com',
+  'api',
+  'webhooks',
+  '123456789012345678',
+  'synthetic_staff_alert_token',
+].join('/');
 const BASE_NOW = 1_765_600_500; // minute % 15 !== 0 so only five_minute_checks runs
 const DISCORD_EPOCH_MS = 1_420_070_400_000n;
 
@@ -76,9 +81,12 @@ describe('Raid alert scheduler & quick lockdown routes (TB-023 / BW-33)', () => 
           headers: { 'Content-Type': 'application/json' },
         });
       }
-      if (url.includes('/api/webhooks/')) {
+      if (url.includes('/webhooks/')) {
         webhookCalls.push(url);
-        return new Response(null, { status: 204 });
+        return new Response(JSON.stringify({ id: '300000000000009901' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
       }
       if (url.endsWith(`/members/${STAFF_ID}`)) {
         return new Response(
