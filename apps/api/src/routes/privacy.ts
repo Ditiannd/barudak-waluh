@@ -145,21 +145,24 @@ async function loadUserProfile(
   };
 }
 
-async function invalidateGuestThreadCacheIfNeeded(
+async function invalidateConsentCachesIfNeeded(
   db: D1Database,
   config: HubConfig,
   touchedScopes: readonly ConsentScope[],
 ): Promise<void> {
-  if (!touchedScopes.includes('guest_chat_anon')) {
+  const keysToDelete: string[] = [];
+  if (touchedScopes.includes('guest_chat_anon') && /^\d{17,20}$/.test(config.channels.lobby)) {
+    keysToDelete.push(`guest:thread:${config.channels.lobby}`);
+  }
+  if (touchedScopes.includes('peek_messages') && /^\d{17,20}$/.test(config.channels.peek)) {
+    keysToDelete.push(`peek:${config.channels.peek}`);
+  }
+  if (keysToDelete.length === 0) {
     return;
   }
-  const lobbyId = config.channels.lobby;
-  if (/^\d{17,20}$/.test(lobbyId)) {
-    await db
-      .prepare('DELETE FROM cache_entries WHERE key = ?1')
-      .bind(`guest:thread:${lobbyId}`)
-      .run();
-  }
+  await db.batch(
+    keysToDelete.map((key) => db.prepare('DELETE FROM cache_entries WHERE key = ?1').bind(key)),
+  );
 }
 
 /** Handles `POST /api/consent`: grants or revokes a single privacy consent scope (N8). */
@@ -179,6 +182,13 @@ export async function handlePostConsent(
     nowSeconds: () => now,
   });
   if (!rl.allowed) {
+    await recordSecurityEvent({
+      db,
+      kind: 'rate_limit_hit',
+      userId: session.userId,
+      detail: { route: 'POST /api/consent' },
+      nowSeconds: () => now,
+    });
     throw new AppError({
       status: 429,
       code: 'RATE_LIMITED',
@@ -213,7 +223,7 @@ export async function handlePostConsent(
       .run();
   }
 
-  await invalidateGuestThreadCacheIfNeeded(db, options.config, [scope]);
+  await invalidateConsentCachesIfNeeded(db, options.config, [scope]);
   const consents = await loadUserConsents(db, session.userId);
   return { ok: true, scope, granted, consents };
 }
@@ -336,7 +346,7 @@ export async function handlePutProfile(
   if (statements.length > 0) {
     await db.batch(statements);
   }
-  await invalidateGuestThreadCacheIfNeeded(db, options.config, touchedScopes);
+  await invalidateConsentCachesIfNeeded(db, options.config, touchedScopes);
 
   const [profile, consents] = await Promise.all([
     loadUserProfile(db, session.userId),
@@ -373,7 +383,7 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     });
   }
 
-  const [profile, consents, appealsRes, quotesRes, sessionCountRow] = await Promise.all([
+  const [profile, consents, appealsRes, quotesRes, rsvpsRes, sessionCountRow] = await Promise.all([
     loadUserProfile(db, session.userId),
     loadUserConsents(db, session.userId),
     db
@@ -394,6 +404,12 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
         hidden: number;
         created_at: number;
       }>(),
+    db
+      .prepare(
+        'SELECT event_id, status, updated_at FROM event_rsvps WHERE user_id = ?1 ORDER BY updated_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{ event_id: string; status: string; updated_at: number }>(),
     db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
       .bind(session.userId)
@@ -417,6 +433,11 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       content: row.content,
       hidden: row.hidden !== 0,
       createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
+    eventRsvps: (rsvpsRes.results ?? []).map((row) => ({
+      eventId: row.event_id,
+      status: row.status,
+      updatedAt: new Date(row.updated_at * 1000).toISOString(),
     })),
     activeSessionCount: Number(sessionCountRow?.n ?? 0),
   });
@@ -470,6 +491,7 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
   ]);
 
   const sessionsDeleted = await revokeAllUserSessions(db, session.userId);
+  await invalidateConsentCachesIfNeeded(db, options.config, ['guest_chat_anon', 'peek_messages']);
 
   await recordAuditLog({
     db,

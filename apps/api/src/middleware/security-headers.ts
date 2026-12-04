@@ -38,6 +38,7 @@ function isApiPath(pathname: string): boolean {
 function isNoIndexPath(pathname: string): boolean {
   return (
     matchesPrefix(pathname, '/dashboard') ||
+    matchesPrefix(pathname, '/en/dashboard') ||
     matchesPrefix(pathname, '/api') ||
     matchesPrefix(pathname, '/auth') ||
     matchesPrefix(pathname, '/tokens')

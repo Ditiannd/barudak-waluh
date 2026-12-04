@@ -17,6 +17,7 @@ import {
 } from '../auth/sessions';
 import { createD1Cache } from '../cache/d1-cache';
 import { discordFetch } from '../discord/client';
+import { recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
 import { consumeRateLimit } from '../lib/rate-limit';
 
@@ -233,6 +234,13 @@ export async function handleJoinEventRsvp(
     nowSeconds: () => now,
   });
   if (!rl.allowed) {
+    await recordSecurityEvent({
+      db,
+      kind: 'rate_limit_hit',
+      userId: session.userId,
+      detail: { route: 'POST/DELETE /api/events/:id/rsvp' },
+      nowSeconds: () => now,
+    });
     throw new AppError({
       status: 429,
       code: 'RATE_LIMITED',
@@ -280,6 +288,13 @@ export async function handleLeaveEventRsvp(
     nowSeconds: () => now,
   });
   if (!rl.allowed) {
+    await recordSecurityEvent({
+      db,
+      kind: 'rate_limit_hit',
+      userId: session.userId,
+      detail: { route: 'POST/DELETE /api/events/:id/rsvp' },
+      nowSeconds: () => now,
+    });
     throw new AppError({
       status: 429,
       code: 'RATE_LIMITED',
