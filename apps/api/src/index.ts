@@ -60,6 +60,7 @@ import {
   handlePutProfile,
 } from './routes/privacy';
 import { handleGetStaffRaid, handlePostStaffRaidLockdown } from './routes/raid';
+import { handleGetWelcome, handlePatchWelcome } from './routes/welcome';
 import { handleShortLinkRedirect } from './routes/short-links';
 import {
   handleDeleteGuestMessage,
@@ -838,6 +839,42 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     const payload = await handleDeleteGuestMessage({
       request: c.req.raw,
       rawMessageId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/welcome', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetWelcome({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.patch('/api/welcome', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePatchWelcome({
+      request: c.req.raw,
       config: activeHubConfig,
       env: envRecord,
       db: c.env?.DB,

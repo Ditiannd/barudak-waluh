@@ -153,6 +153,21 @@ export {
 } from './staff-guest';
 
 export {
+  WELCOME_SELF_REPORTABLE_STEPS,
+  WELCOME_STEPS,
+  WelcomePatchRequestSchema,
+  WelcomeSelfReportableStepSchema,
+  WelcomeStateResponseSchema,
+  WelcomeStepItemSchema,
+  WelcomeStepSchema,
+  type WelcomePatchRequest,
+  type WelcomeSelfReportableStep,
+  type WelcomeStateResponse,
+  type WelcomeStep,
+  type WelcomeStepItem,
+} from './welcome';
+
+export {
   RAID_LOCKDOWN_ACTIONS,
   RAID_TRIGGER_REASONS,
   CachedRaidSnapshotSchema,

@@ -486,6 +486,7 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
     db.prepare('DELETE FROM quotes WHERE author_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM event_rsvps WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM queue_items WHERE reporter_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM welcome_progress WHERE user_id = ?1').bind(session.userId),
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
