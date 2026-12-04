@@ -391,6 +391,13 @@
   line-height: 1.5;
 }
 
+.dash-staff-block {
+  display: grid;
+  gap: 0.625rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ln);
+}
+
 .dash-event-actions,
 .dash-data-actions {
   display: flex;

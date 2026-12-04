@@ -28,6 +28,7 @@ import {
   renderMemberCardCanvas,
   type MemberCardRenderData,
 } from '../lib/member-card';
+import StaffPanel from './StaffPanel';
 
 export interface MemberDashboardProps {
   locale: Locale;
@@ -488,6 +489,11 @@ export default function MemberDashboard({
         <a class="dash-nav-link" href="#laporan-saya">
           {t('dashboard.nav.reports')}
         </a>
+        {me.user.role === 'staff' || me.user.role === 'owner' ? (
+          <a class="dash-nav-link" href="#staff-panel">
+            {t('dashboard.nav.staff')}
+          </a>
+        ) : null}
         <a class="dash-nav-link" href="#data-saya">
           {t('dashboard.nav.data')}
         </a>
@@ -714,6 +720,10 @@ export default function MemberDashboard({
           </ul>
         )}
       </section>
+
+      {me.user.role === 'staff' || me.user.role === 'owner' ? (
+        <StaffPanel locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
+      ) : null}
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>

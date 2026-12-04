@@ -131,6 +131,28 @@ export {
 } from './queue';
 
 export {
+  GUEST_MUTE_DURATIONS,
+  GUEST_SESSION_HASH_RE,
+  GuestChatToggleRequestSchema,
+  GuestChatToggleResponseSchema,
+  GuestMuteDurationSchema,
+  GuestMuteRequestSchema,
+  GuestMuteResponseSchema,
+  StaffDeleteMessageResponseSchema,
+  StaffGuestChatStateResponseSchema,
+  StaffGuestMessageItemSchema,
+  computeGuestMuteUntil,
+  type GuestChatToggleRequest,
+  type GuestChatToggleResponse,
+  type GuestMuteDuration,
+  type GuestMuteRequest,
+  type GuestMuteResponse,
+  type StaffDeleteMessageResponse,
+  type StaffGuestChatStateResponse,
+  type StaffGuestMessageItem,
+} from './staff-guest';
+
+export {
   CachedPeekDataSchema,
   PEEK_DELAY_SECONDS,
   PEEK_MAX_ITEMS,

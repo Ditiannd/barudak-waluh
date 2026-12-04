@@ -53,6 +53,12 @@ import {
   handlePutProfile,
 } from './routes/privacy';
 import { handleShortLinkRedirect } from './routes/short-links';
+import {
+  handleDeleteGuestMessage,
+  handleGetStaffGuestChat,
+  handleMuteGuestSession,
+  handleToggleGuestChat,
+} from './routes/staff-guest';
 import { STATS_HOURS_CACHE_CONTROL, fetchHourlyStats } from './routes/stats';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 import { runScheduledTick } from './scheduler/tick';
@@ -750,6 +756,80 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     const payload = await handlePatchStaffQueueItem({
       request: c.req.raw,
       rawItemId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/staff/guest-chat', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetStaffGuestChat({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.put('/api/staff/guest-chat', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleToggleGuestChat({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.post('/api/staff/guests/:hash/mute', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleMuteGuestSession({
+      request: c.req.raw,
+      rawSessionHash: c.req.param('hash'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.post('/api/staff/messages/:id/delete', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleDeleteGuestMessage({
+      request: c.req.raw,
+      rawMessageId: c.req.param('id'),
       config: activeHubConfig,
       env: envRecord,
       db: c.env?.DB,
