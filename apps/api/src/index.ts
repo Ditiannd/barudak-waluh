@@ -39,6 +39,13 @@ import {
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
 import { PEEK_CACHE_CONTROL, fetchChatPeek } from './routes/peek';
 import {
+  handleCreateAppeal,
+  handleCreateReport,
+  handleGetMyReports,
+  handleGetStaffQueue,
+  handlePatchStaffQueueItem,
+} from './routes/queue';
+import {
   handleDeleteMyData,
   handleExportMyData,
   handleGetProfile,
@@ -662,6 +669,97 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       nowSeconds: options.nowSeconds,
     });
     return c.json(payload, 201, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.post('/api/appeals', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCreateAppeal({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.post('/api/reports', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCreateReport({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/my/reports', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetMyReports({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.get('/api/staff/queue', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetStaffQueue({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.patch('/api/staff/queue/:id', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePatchStaffQueueItem({
+      request: c.req.raw,
+      rawItemId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
       'Cache-Control': 'no-store',
     });
   });

@@ -389,5 +389,15 @@
   "dashboard.card.downloaded": "PNG card downloaded.",
   "dashboard.card.shared": "Card shared.",
   "dashboard.card.error": "Could not generate the card image. Please try again.",
-  "dashboard.card.footerCaption": "Barudak Waluh Discord Community"
+  "dashboard.card.footerCaption": "Barudak Waluh Discord Community",
+  "dashboard.nav.reports": "My reports",
+  "dashboard.reports.heading": "My reports",
+  "dashboard.reports.empty": "You have no submitted reports, appeals, or tickets.",
+  "dashboard.reports.kind.report": "Report",
+  "dashboard.reports.kind.appeal": "Appeal",
+  "dashboard.reports.kind.ticket": "Ticket",
+  "dashboard.reports.status.new": "New",
+  "dashboard.reports.status.working": "Working",
+  "dashboard.reports.status.done": "Done",
+  "dashboard.reports.staffNote": "Staff note"
 }

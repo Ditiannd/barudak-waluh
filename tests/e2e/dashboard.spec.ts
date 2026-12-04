@@ -145,6 +145,24 @@ test.describe('Member Dashboard (TB-009 / BW-10)', () => {
         body: JSON.stringify(SYNTHETIC_EVENTS),
       });
     });
+    await page.route('**/api/my/reports', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: [
+            {
+              id: 7,
+              kind: 'report',
+              status: 'working',
+              publicNote: 'Sedang ditinjau oleh tim staff.',
+              createdAt: '2026-12-04T02:00:00.000Z',
+              updatedAt: '2026-12-04T03:00:00.000Z',
+            },
+          ],
+        }),
+      });
+    });
     await page.route('**/api/events/*/rsvp', async (route) => {
       lastDeleteRsvpCsrf = route.request().headers()['x-csrf-token'] ?? '';
       await route.fulfill({
@@ -195,6 +213,10 @@ test.describe('Member Dashboard (TB-009 / BW-10)', () => {
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe('barudak-waluh-nanda-waluh.png');
     await expect(page.getByText('Kartu PNG berhasil diunduh.')).toBeVisible();
+
+    // Member report status (TB-022 / BW-34) renders status badge & public staff note
+    await expect(page.getByText('Dikerjakan')).toBeVisible();
+    await expect(page.getByText('Sedang ditinjau oleh tim staff.')).toBeVisible();
 
     // Axe WCAG 2.2 AA check at 1440px and 360px
     for (const viewport of [
