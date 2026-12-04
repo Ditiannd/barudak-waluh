@@ -376,5 +376,18 @@
   "dashboard.data.deleteCancelBtn": "Cancel",
   "dashboard.data.deleteDone": "Your data has been deleted and you have been signed out.",
   "dashboard.data.deleteFreshLogin": "For security, please log in again with Discord (within the last 30 minutes) before deleting your data.",
-  "dashboard.data.deleteError": "Could not delete your data. Please try again shortly."
+  "dashboard.data.deleteError": "Could not delete your data. Please try again shortly.",
+  "dashboard.nav.card": "My card",
+  "dashboard.card.heading": "My card",
+  "dashboard.card.intro": "Your 1080×1350 PNG card is generated directly in your browser from what you choose to show. Nothing is uploaded or stored.",
+  "dashboard.card.canvasLabel": "Barudak Waluh member card",
+  "dashboard.card.memberSince": "Member since {date}",
+  "dashboard.card.favouriteGameLabel": "Favourite game (optional)",
+  "dashboard.card.favouriteGamePlaceholder": "e.g. VALORANT or Minecraft",
+  "dashboard.card.downloadBtn": "Download PNG",
+  "dashboard.card.shareBtn": "Share",
+  "dashboard.card.downloaded": "PNG card downloaded.",
+  "dashboard.card.shared": "Card shared.",
+  "dashboard.card.error": "Could not generate the card image. Please try again.",
+  "dashboard.card.footerCaption": "Barudak Waluh Discord Community"
 }

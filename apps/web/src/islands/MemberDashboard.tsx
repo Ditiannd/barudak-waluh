@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
   AuthMeResponseSchema,
   CONSENT_SCOPES,
@@ -15,6 +15,15 @@ import {
   type PublicScheduledEvent,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
+import {
+  FAVOURITE_GAME_MAX_CHARS,
+  MEMBER_CARD_HEIGHT,
+  MEMBER_CARD_WIDTH,
+  buildMemberCardFilename,
+  exportMemberCardPng,
+  renderMemberCardCanvas,
+  type MemberCardRenderData,
+} from '../lib/member-card';
 
 export interface MemberDashboardProps {
   locale: Locale;
@@ -98,6 +107,9 @@ export default function MemberDashboard({
   const [deleteState, setDeleteState] = useState<
     'idle' | 'working' | 'fresh_login' | 'error' | 'done'
   >('idle');
+  const [favouriteGame, setFavouriteGame] = useState('');
+  const [cardStatus, setCardStatus] = useState<'idle' | 'downloaded' | 'shared' | 'error'>('idle');
+  const cardCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const flashSaved = useCallback(() => {
     setSaveError(false);
@@ -321,6 +333,88 @@ export default function MemberDashboard({
     }
   };
 
+  const joinedDate = formatDate(me?.user.joinedAt ?? null, locale, timezone);
+
+  const cardData = useMemo<MemberCardRenderData | null>(() => {
+    if (!me) {
+      return null;
+    }
+    return {
+      displayName: me.user.displayName,
+      roleLabel: t(getRoleLabelKey(me.user.role)),
+      memberSinceLabel: joinedDate ? t('dashboard.card.memberSince', { date: joinedDate }) : null,
+      favouriteGame,
+      favouriteGameHeading: t('dashboard.card.favouriteGameLabel'),
+      accent,
+      siteName: 'Barudak Waluh',
+      footerCaption: t('dashboard.card.footerCaption'),
+    };
+  }, [me, joinedDate, favouriteGame, accent, t]);
+
+  useEffect(() => {
+    if (!cardData || !cardCanvasRef.current) {
+      return;
+    }
+    try {
+      renderMemberCardCanvas(cardCanvasRef.current, cardData);
+    } catch {
+      setCardStatus('error');
+    }
+  }, [cardData]);
+
+  const triggerPngDownload = (blob: Blob, displayName: string) => {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = buildMemberCardFilename(displayName);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadCard = async () => {
+    if (!cardData) {
+      return;
+    }
+    setCardStatus('idle');
+    try {
+      const blob = await exportMemberCardPng(cardData);
+      triggerPngDownload(blob, cardData.displayName);
+      setCardStatus('downloaded');
+    } catch {
+      setCardStatus('error');
+    }
+  };
+
+  const handleShareCard = async () => {
+    if (!cardData) {
+      return;
+    }
+    setCardStatus('idle');
+    try {
+      const blob = await exportMemberCardPng(cardData);
+      const filename = buildMemberCardFilename(cardData.displayName);
+      const file = new File([blob], filename, { type: 'image/png' });
+      const nav = navigator as Navigator & {
+        canShare?: (data: { files: File[] }) => boolean;
+        share?: (data: { files: File[]; title: string }) => Promise<void>;
+      };
+      if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({ files: [file], title: cardData.siteName });
+        setCardStatus('shared');
+        return;
+      }
+      triggerPngDownload(blob, cardData.displayName);
+      setCardStatus('downloaded');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      setCardStatus('error');
+    }
+  };
+
   if (loading) {
     return (
       <section class="dash-card" role="status" aria-live="polite">
@@ -349,8 +443,6 @@ export default function MemberDashboard({
     );
   }
 
-  const joinedDate = formatDate(me.user.joinedAt, locale, timezone);
-
   return (
     <div class="dash-layout">
       <nav class="dash-nav" aria-label={t('dashboard.navLabel')}>
@@ -362,6 +454,9 @@ export default function MemberDashboard({
         </a>
         <a class="dash-nav-link" href="#event-saya">
           {t('dashboard.nav.events')}
+        </a>
+        <a class="dash-nav-link" href="#kartu-saya">
+          {t('dashboard.nav.card')}
         </a>
         <a class="dash-nav-link" href="#data-saya">
           {t('dashboard.nav.data')}
@@ -492,6 +587,74 @@ export default function MemberDashboard({
             })}
           </ul>
         )}
+      </section>
+
+      <section id="kartu-saya" class="dash-card">
+        <h2 class="dash-card-title">{t('dashboard.card.heading')}</h2>
+        <p class="dash-muted">{t('dashboard.card.intro')}</p>
+        <div class="dash-card-builder">
+          <div class="dash-card-canvas-wrap">
+            <canvas
+              ref={cardCanvasRef}
+              class="dash-card-canvas"
+              width={MEMBER_CARD_WIDTH}
+              height={MEMBER_CARD_HEIGHT}
+              aria-label={t('dashboard.card.canvasLabel')}
+            />
+          </div>
+          <div class="dash-card-controls">
+            <label class="dash-field-label" htmlFor="dash-fav-game">
+              {t('dashboard.card.favouriteGameLabel')}
+            </label>
+            <input
+              id="dash-fav-game"
+              type="text"
+              class="dash-input"
+              maxLength={FAVOURITE_GAME_MAX_CHARS}
+              placeholder={t('dashboard.card.favouriteGamePlaceholder')}
+              value={favouriteGame}
+              onInput={(ev) => {
+                setFavouriteGame((ev.currentTarget as HTMLInputElement).value);
+                setCardStatus('idle');
+              }}
+            />
+            <div class="dash-data-actions">
+              <button
+                type="button"
+                class="dash-btn dash-btn--primary"
+                onClick={() => {
+                  void handleDownloadCard();
+                }}
+              >
+                {t('dashboard.card.downloadBtn')}
+              </button>
+              <button
+                type="button"
+                class="dash-btn dash-btn--secondary"
+                onClick={() => {
+                  void handleShareCard();
+                }}
+              >
+                {t('dashboard.card.shareBtn')}
+              </button>
+            </div>
+            {cardStatus === 'downloaded' ? (
+              <p class="dash-saved-pill" role="status">
+                {t('dashboard.card.downloaded')}
+              </p>
+            ) : null}
+            {cardStatus === 'shared' ? (
+              <p class="dash-saved-pill" role="status">
+                {t('dashboard.card.shared')}
+              </p>
+            ) : null}
+            {cardStatus === 'error' ? (
+              <p class="dash-error-text" role="alert">
+                {t('dashboard.card.error')}
+              </p>
+            ) : null}
+          </div>
+        </div>
       </section>
 
       <section id="data-saya" class="dash-card">
