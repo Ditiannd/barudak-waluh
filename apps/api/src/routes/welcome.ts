@@ -10,12 +10,20 @@ import {
 } from '@barudak-waluh/shared';
 import { requireAuthorizedUser } from '../auth/guards';
 import { DiscordApiError, discordFetch } from '../discord/client';
-import { recordAuditLog } from '../lib/audit';
+import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { readBooleanFlag } from '../lib/kill-switch';
+import { consumeRateLimit } from '../lib/rate-limit';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
+const WELCOME_PATCH_LIMIT_PER_MIN = 20;
 const textEncoder = new TextEncoder();
 const AnyDiscordSuccessSchema = z.unknown();
+
+function dailySalt(env: Record<string, unknown>, nowSeconds: number): string {
+  const pepper = typeof env.SESSION_PEPPER === 'string' ? env.SESSION_PEPPER.trim() : '';
+  return `${new Date(nowSeconds * 1000).toISOString().slice(0, 10)}:${pepper}`;
+}
 
 export interface WelcomeRouteOptions {
   request: Request;
@@ -63,11 +71,9 @@ async function readBoundedJson(request: Request): Promise<unknown> {
 }
 
 async function isAutoRoleEnabled(db: D1Database, config: HubConfig): Promise<boolean> {
-  const row = await db
-    .prepare("SELECT value FROM flags WHERE key = 'welcome_auto_role'")
-    .first<{ value: string }>();
-  if (row) {
-    return row.value === '1';
+  const flag = await readBooleanFlag(db, 'welcome_auto_role');
+  if (flag !== null) {
+    return flag;
   }
   return config.welcome.autoRole;
 }
@@ -202,6 +208,31 @@ export async function handlePatchWelcome(
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_welcome_patch',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: WELCOME_PATCH_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'PATCH /api/welcome' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many checklist updates. Please slow down.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
 
   const parsed = WelcomePatchRequestSchema.safeParse(await readBoundedJson(options.request));
   if (!parsed.success) {

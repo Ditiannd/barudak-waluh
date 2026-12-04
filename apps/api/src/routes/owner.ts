@@ -18,6 +18,7 @@ import {
 import { requireAuthorizedUser } from '../auth/guards';
 import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { parseFlagBoolean, writeBooleanFlag } from '../lib/kill-switch';
 import { FREE_TIER_LIMITS, QUOTA_WARNING_RATIO, checkD1Health } from '../lib/monitoring';
 import { getShortLinkTotals } from './short-links';
 
@@ -111,7 +112,7 @@ export async function handleGetOwnerHealth(
 
   const flagMap = new Map<string, boolean>();
   for (const row of flagsRes.results ?? []) {
-    flagMap.set(row.key, row.value === 'true');
+    flagMap.set(row.key, parseFlagBoolean(row.value));
   }
 
   return OwnerHealthResponseSchema.parse({
@@ -165,6 +166,7 @@ export async function handlePutOwnerFlag(
     appVersion: options.appVersion,
     minimumRole: 'owner',
     requireCsrf: true,
+    requireFreshLogin: true,
     fetchFn: options.fetchFn,
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
@@ -177,14 +179,7 @@ export async function handlePutOwnerFlag(
 
   const key = parsedKey.data;
   const serializedValue = parsed.data.value ? 'true' : 'false';
-  await options.db
-    .prepare(
-      `INSERT INTO flags (key, value, updated_by, updated_at)
-       VALUES (?1, ?2, ?3, ?4)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-    )
-    .bind(key, serializedValue, actor.id, now)
-    .run();
+  await writeBooleanFlag(options.db, key, parsed.data.value, actor.id, now);
 
   if (key === 'guest_chat_closed' && SNOWFLAKE_RE.test(options.config.channels.lobby)) {
     await options.db
@@ -281,6 +276,7 @@ export async function handlePutOwnerBot(options: OwnerRouteOptions): Promise<Bot
     appVersion: options.appVersion,
     minimumRole: 'owner',
     requireCsrf: true,
+    requireFreshLogin: true,
     fetchFn: options.fetchFn,
     sleepFn: options.sleepFn,
     nowSeconds: () => now,

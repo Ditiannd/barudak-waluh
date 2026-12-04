@@ -19,10 +19,51 @@ import { requireAuthorizedUser } from '../auth/guards';
 import { DiscordApiError, discordFetch } from '../discord/client';
 import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { parseFlagBoolean, writeBooleanFlag } from '../lib/kill-switch';
+import { consumeRateLimit } from '../lib/rate-limit';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
+const STAFF_GUEST_WRITE_LIMIT_PER_MIN = 30;
 const textEncoder = new TextEncoder();
 const AnyDiscordSuccessSchema = z.unknown();
+
+function dailySalt(env: Record<string, unknown>, nowSeconds: number): string {
+  const pepper = typeof env.SESSION_PEPPER === 'string' ? env.SESSION_PEPPER.trim() : '';
+  return `${new Date(nowSeconds * 1000).toISOString().slice(0, 10)}:${pepper}`;
+}
+
+async function enforceStaffWriteLimit(
+  db: D1Database,
+  env: Record<string, unknown>,
+  actorId: string,
+  route: string,
+  now: number,
+): Promise<void> {
+  const rl = await consumeRateLimit({
+    db,
+    namespace: 'api_staff_guest_write',
+    identifier: actorId,
+    salt: dailySalt(env, now),
+    limit: STAFF_GUEST_WRITE_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db,
+      kind: 'rate_limit_hit',
+      userId: actorId,
+      detail: { route },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many staff actions. Please slow down.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+}
 
 export interface StaffGuestRouteOptions {
   request: Request;
@@ -123,7 +164,7 @@ export async function handleGetStaffGuestChat(
   ]);
 
   return StaffGuestChatStateResponseSchema.parse({
-    closed: flagRow?.value === 'true',
+    closed: parseFlagBoolean(flagRow?.value),
     messages: (msgRows.results ?? []).map((row) => ({
       messageId: row.message_id,
       sessionHash: row.session_hash,
@@ -159,6 +200,8 @@ export async function handleToggleGuestChat(
     nowSeconds: () => now,
   });
 
+  await enforceStaffWriteLimit(options.db, options.env, actor.id, 'PUT /api/staff/guest-chat', now);
+
   const parsed = GuestChatToggleRequestSchema.safeParse(await readBoundedJson(options.request));
   if (!parsed.success) {
     throw new AppError({
@@ -169,14 +212,7 @@ export async function handleToggleGuestChat(
   }
 
   const nextValue = parsed.data.closed ? 'true' : 'false';
-  await options.db
-    .prepare(
-      `INSERT INTO flags (key, value, updated_by, updated_at)
-       VALUES ('guest_chat_closed', ?1, ?2, ?3)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-    )
-    .bind(nextValue, actor.id, now)
-    .run();
+  await writeBooleanFlag(options.db, 'guest_chat_closed', parsed.data.closed, actor.id, now);
 
   await invalidateGuestThreadCache(options.db, options.config);
 
@@ -238,6 +274,14 @@ export async function handleMuteGuestSession(
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  await enforceStaffWriteLimit(
+    options.db,
+    options.env,
+    actor.id,
+    'POST /api/staff/guests/:hash/mute',
+    now,
+  );
 
   const parsed = GuestMuteRequestSchema.safeParse(await readBoundedJson(options.request));
   if (!parsed.success) {
@@ -318,6 +362,14 @@ export async function handleDeleteGuestMessage(
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  await enforceStaffWriteLimit(
+    options.db,
+    options.env,
+    actor.id,
+    'POST /api/staff/messages/:id/delete',
+    now,
+  );
 
   try {
     await discordFetch({

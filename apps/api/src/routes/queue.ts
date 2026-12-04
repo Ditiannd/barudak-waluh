@@ -426,6 +426,32 @@ export async function handlePatchStaffQueueItem(
     nowSeconds: () => now,
   });
 
+  const pepper = resolveRequiredPepper(options.env);
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_staff_queue_patch',
+    identifier: actor.id,
+    salt: dailySalt(pepper, now),
+    limit: 30,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: actor.id,
+      detail: { route: 'PATCH /api/staff/queue/:id' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many queue updates. Please slow down.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
   const parsed = UpdateQueueItemRequestSchema.safeParse(await readBoundedJson(options.request));
   if (!parsed.success) {
     throw new AppError({
