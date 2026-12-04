@@ -203,7 +203,11 @@ export async function assertCanModerateTarget(options: AssertCanModerateOptions)
   if (ROLE_RANK[options.targetRole] >= ROLE_RANK[options.actor.role]) {
     await deny('target_equal_or_higher_role');
   }
-  if (options.action === 'ban' && options.actor.role !== 'owner' && !options.staffCanBan) {
+  if (
+    (options.action === 'ban' || options.action === 'unban') &&
+    options.actor.role !== 'owner' &&
+    !options.staffCanBan
+  ) {
     await deny('staff_ban_disabled');
   }
 }

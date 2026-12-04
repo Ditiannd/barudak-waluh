@@ -22,7 +22,8 @@ export type SecurityEventKind =
   | 'bot_token_rejected'
   | 'quota_warning'
   | 'raid_detected'
-  | 'job_failed';
+  | 'job_failed'
+  | 'mod_action_high_impact';
 
 export interface RecordSecurityEventOptions {
   db: D1Database | undefined;
