@@ -1,0 +1,521 @@
+import {
+  CONSENT_SCOPES,
+  ConsentUpdateRequestSchema,
+  DEFAULT_PROFILE_ACCENT,
+  MAX_FORM_BODY_BYTES,
+  MemberDataExportSchema,
+  MemberProfileResponseSchema,
+  ProfileAccentSchema,
+  ProfileUpdateRequestSchema,
+  buildConsentMap,
+  type ConsentMap,
+  type ConsentScope,
+  type HubConfig,
+  type MemberDataExport,
+  type MemberProfileResponse,
+  type ProfileAccent,
+} from '@barudak-waluh/shared';
+import {
+  assertSameOriginAndCsrf,
+  isSessionFresh,
+  resolveAuthenticatedSession,
+  revokeAllUserSessions,
+  type SessionRecord,
+} from '../auth/sessions';
+import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
+import { serializeClearSecurityCookie } from '../lib/cookies';
+import { AppError } from '../lib/errors';
+import { consumeRateLimit } from '../lib/rate-limit';
+
+const textEncoder = new TextEncoder();
+const CONSENT_LIMIT_PER_MIN = 20;
+const PROFILE_READ_LIMIT_PER_MIN = 60;
+const EXPORT_LIMIT_PER_HOUR = 5;
+const DELETE_LIMIT_PER_DAY = 3;
+
+export interface PrivacyRouteOptions {
+  request: Request;
+  config: HubConfig;
+  env: Record<string, unknown>;
+  db: D1Database | undefined;
+  environment: string;
+  nowSeconds?: (() => number) | undefined;
+}
+
+function resolveRequiredPepper(env: Record<string, unknown>): string {
+  const raw = env.SESSION_PEPPER;
+  if (typeof raw !== 'string' || raw.trim().length === 0) {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Authentication service is not configured',
+    });
+  }
+  return raw.trim();
+}
+
+function dailySalt(pepper: string, nowSeconds: number): string {
+  return `${new Date(nowSeconds * 1000).toISOString().slice(0, 10)}:${pepper}`;
+}
+
+async function readBoundedJson(request: Request): Promise<unknown> {
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Content-Type must be application/json',
+    });
+  }
+  const raw = await request.text();
+  if (textEncoder.encode(raw).byteLength > MAX_FORM_BODY_BYTES) {
+    throw new AppError({
+      status: 413,
+      code: 'BAD_REQUEST',
+      message: 'Request body exceeds maximum allowed size',
+    });
+  }
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Request body must be valid JSON',
+    });
+  }
+}
+
+async function requirePrivacySession(
+  options: PrivacyRouteOptions,
+  now: number,
+  requireCsrf: boolean,
+): Promise<{ db: D1Database; pepper: string; session: SessionRecord }> {
+  if (!options.db) {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Database is unavailable',
+    });
+  }
+  const pepper = resolveRequiredPepper(options.env);
+  const session = await resolveAuthenticatedSession(options.request, {
+    db: options.db,
+    pepper,
+    environment: options.environment,
+    nowSeconds: now,
+  });
+  if (!session) {
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Authentication required',
+    });
+  }
+  if (requireCsrf) {
+    assertSameOriginAndCsrf(options.request, session, options.config.site.url, options.environment);
+  }
+  return { db: options.db, pepper, session };
+}
+
+async function loadUserConsents(db: D1Database, userId: string): Promise<ConsentMap> {
+  const rows = await db
+    .prepare('SELECT scope FROM consents WHERE user_id = ?1')
+    .bind(userId)
+    .all<{ scope: string }>();
+  return buildConsentMap((rows.results ?? []).map((r) => r.scope));
+}
+
+async function loadUserProfile(
+  db: D1Database,
+  userId: string,
+): Promise<{ accent: ProfileAccent; updatedAt: string | null }> {
+  const row = await db
+    .prepare('SELECT accent, updated_at FROM profiles WHERE user_id = ?1')
+    .bind(userId)
+    .first<{ accent: string; updated_at: number }>();
+
+  if (!row) {
+    return { accent: DEFAULT_PROFILE_ACCENT, updatedAt: null };
+  }
+  const parsedAccent = ProfileAccentSchema.safeParse(row.accent);
+  return {
+    accent: parsedAccent.success ? parsedAccent.data : DEFAULT_PROFILE_ACCENT,
+    updatedAt: new Date(row.updated_at * 1000).toISOString(),
+  };
+}
+
+async function invalidateGuestThreadCacheIfNeeded(
+  db: D1Database,
+  config: HubConfig,
+  touchedScopes: readonly ConsentScope[],
+): Promise<void> {
+  if (!touchedScopes.includes('guest_chat_anon')) {
+    return;
+  }
+  const lobbyId = config.channels.lobby;
+  if (/^\d{17,20}$/.test(lobbyId)) {
+    await db
+      .prepare('DELETE FROM cache_entries WHERE key = ?1')
+      .bind(`guest:thread:${lobbyId}`)
+      .run();
+  }
+}
+
+/** Handles `POST /api/consent`: grants or revokes a single privacy consent scope (N8). */
+export async function handlePostConsent(
+  options: PrivacyRouteOptions,
+): Promise<{ ok: true; scope: ConsentScope; granted: boolean; consents: ConsentMap }> {
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const { db, pepper, session } = await requirePrivacySession(options, now, true);
+
+  const rl = await consumeRateLimit({
+    db,
+    namespace: 'api_consent',
+    identifier: session.userId,
+    salt: dailySalt(pepper, now),
+    limit: CONSENT_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many privacy updates. Please slow down.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
+  const parsed = ConsentUpdateRequestSchema.safeParse(await readBoundedJson(options.request));
+  if (!parsed.success) {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Invalid consent payload',
+    });
+  }
+
+  const { scope, granted } = parsed.data;
+  if (granted) {
+    await db
+      .prepare(
+        `INSERT INTO consents (user_id, scope, granted_at)
+         VALUES (?1, ?2, ?3)
+         ON CONFLICT(user_id, scope) DO UPDATE SET granted_at = excluded.granted_at`,
+      )
+      .bind(session.userId, scope, now)
+      .run();
+  } else {
+    await db
+      .prepare('DELETE FROM consents WHERE user_id = ?1 AND scope = ?2')
+      .bind(session.userId, scope)
+      .run();
+  }
+
+  await invalidateGuestThreadCacheIfNeeded(db, options.config, [scope]);
+  const consents = await loadUserConsents(db, session.userId);
+  return { ok: true, scope, granted, consents };
+}
+
+/** Handles `GET /api/profile`: returns the signed-in member's profile accent and privacy switches. */
+export async function handleGetProfile(
+  options: PrivacyRouteOptions,
+): Promise<MemberProfileResponse> {
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const { db, pepper, session } = await requirePrivacySession(options, now, false);
+
+  const rl = await consumeRateLimit({
+    db,
+    namespace: 'api_profile_get',
+    identifier: session.userId,
+    salt: dailySalt(pepper, now),
+    limit: PROFILE_READ_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
+  const [profile, consents] = await Promise.all([
+    loadUserProfile(db, session.userId),
+    loadUserConsents(db, session.userId),
+  ]);
+
+  return MemberProfileResponseSchema.parse({
+    accent: profile.accent,
+    consents,
+    updatedAt: profile.updatedAt,
+  });
+}
+
+/** Handles `PUT /api/profile`: updates profile accent colour and/or privacy consent switches atomically. */
+export async function handlePutProfile(
+  options: PrivacyRouteOptions,
+): Promise<MemberProfileResponse> {
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const { db, pepper, session } = await requirePrivacySession(options, now, true);
+
+  const rl = await consumeRateLimit({
+    db,
+    namespace: 'api_profile_put',
+    identifier: session.userId,
+    salt: dailySalt(pepper, now),
+    limit: CONSENT_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many profile updates. Please slow down.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
+  const parsed = ProfileUpdateRequestSchema.safeParse(await readBoundedJson(options.request));
+  if (!parsed.success) {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Invalid profile update payload',
+    });
+  }
+
+  const statements: D1PreparedStatement[] = [];
+  const touchedScopes: ConsentScope[] = [];
+
+  if (parsed.data.accent !== undefined) {
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO profiles (user_id, accent, updated_at)
+           VALUES (?1, ?2, ?3)
+           ON CONFLICT(user_id) DO UPDATE SET
+             accent = excluded.accent,
+             updated_at = excluded.updated_at`,
+        )
+        .bind(session.userId, parsed.data.accent, now),
+    );
+  }
+
+  if (parsed.data.consents) {
+    for (const scope of CONSENT_SCOPES) {
+      const value = parsed.data.consents[scope];
+      if (value === undefined) {
+        continue;
+      }
+      touchedScopes.push(scope);
+      if (value) {
+        statements.push(
+          db
+            .prepare(
+              `INSERT INTO consents (user_id, scope, granted_at)
+               VALUES (?1, ?2, ?3)
+               ON CONFLICT(user_id, scope) DO UPDATE SET granted_at = excluded.granted_at`,
+            )
+            .bind(session.userId, scope, now),
+        );
+      } else {
+        statements.push(
+          db
+            .prepare('DELETE FROM consents WHERE user_id = ?1 AND scope = ?2')
+            .bind(session.userId, scope),
+        );
+      }
+    }
+  }
+
+  if (statements.length > 0) {
+    await db.batch(statements);
+  }
+  await invalidateGuestThreadCacheIfNeeded(db, options.config, touchedScopes);
+
+  const [profile, consents] = await Promise.all([
+    loadUserProfile(db, session.userId),
+    loadUserConsents(db, session.userId),
+  ]);
+
+  return MemberProfileResponseSchema.parse({
+    accent: profile.accent,
+    consents,
+    updatedAt: profile.updatedAt,
+  });
+}
+
+/** Handles `GET /api/me/export`: exports all stored D1 data owned by the signed-in user as JSON (N8). */
+export async function handleExportMyData(options: PrivacyRouteOptions): Promise<MemberDataExport> {
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const { db, pepper, session } = await requirePrivacySession(options, now, false);
+
+  const rl = await consumeRateLimit({
+    db,
+    namespace: 'api_me_export',
+    identifier: session.userId,
+    salt: dailySalt(pepper, now),
+    limit: EXPORT_LIMIT_PER_HOUR,
+    windowSeconds: 3600,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many export requests. Please try again later.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
+  const [profile, consents, appealsRes, quotesRes, sessionCountRow] = await Promise.all([
+    loadUserProfile(db, session.userId),
+    loadUserConsents(db, session.userId),
+    db
+      .prepare(
+        'SELECT id, body, status, created_at FROM appeals WHERE user_id = ?1 ORDER BY created_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{ id: number; body: string; status: string; created_at: number }>(),
+    db
+      .prepare(
+        'SELECT message_id, channel_id, content, hidden, created_at FROM quotes WHERE author_id = ?1 ORDER BY created_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{
+        message_id: string;
+        channel_id: string;
+        content: string;
+        hidden: number;
+        created_at: number;
+      }>(),
+    db
+      .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
+      .bind(session.userId)
+      .first<{ n: number }>(),
+  ]);
+
+  return MemberDataExportSchema.parse({
+    userId: session.userId,
+    exportedAt: new Date(now * 1000).toISOString(),
+    profile,
+    consents,
+    appeals: (appealsRes.results ?? []).map((row) => ({
+      id: row.id,
+      body: row.body,
+      status: row.status,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
+    quotes: (quotesRes.results ?? []).map((row) => ({
+      messageId: row.message_id,
+      channelId: row.channel_id,
+      content: row.content,
+      hidden: row.hidden !== 0,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
+    activeSessionCount: Number(sessionCountRow?.n ?? 0),
+  });
+}
+
+/**
+ * Handles `DELETE /api/me` (N8, SECURITY.md §4.2 & §10):
+ * Requires Origin + CSRF + fresh login (< 30 min), rate-limits to 3/day/user,
+ * deletes ALL rows owned by the user across D1 tables, revokes all sessions,
+ * invalidates cached member profile, writes an audit record, and clears `__Host-session`.
+ */
+export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<Response> {
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const { db, pepper, session } = await requirePrivacySession(options, now, true);
+
+  if (!isSessionFresh(session, now)) {
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Fresh login required to delete your data',
+    });
+  }
+
+  const rl = await consumeRateLimit({
+    db,
+    namespace: 'api_me_delete',
+    identifier: session.userId,
+    salt: dailySalt(pepper, now),
+    limit: DELETE_LIMIT_PER_DAY,
+    windowSeconds: 24 * 60 * 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many deletion requests. Please try again tomorrow.',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
+  const [consentsDel, profilesDel, appealsDel, quotesDel] = await db.batch([
+    db.prepare('DELETE FROM consents WHERE user_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM profiles WHERE user_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM appeals WHERE user_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM quotes WHERE author_id = ?1').bind(session.userId),
+    db
+      .prepare('DELETE FROM cache_entries WHERE key = ?1')
+      .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
+  ]);
+
+  const sessionsDeleted = await revokeAllUserSessions(db, session.userId);
+
+  await recordAuditLog({
+    db,
+    actorId: session.userId,
+    action: 'member_data_deleted',
+    target: session.userId,
+    detail: {
+      consents: consentsDel?.meta.changes ?? 0,
+      profiles: profilesDel?.meta.changes ?? 0,
+      appeals: appealsDel?.meta.changes ?? 0,
+      quotes: quotesDel?.meta.changes ?? 0,
+      sessions: sessionsDeleted,
+    },
+    nowSeconds: () => now,
+  });
+
+  await recordSecurityEvent({
+    db,
+    kind: 'session_revoked',
+    userId: session.userId,
+    detail: { reason: 'member_data_deleted', sessionsDeleted },
+    nowSeconds: () => now,
+  });
+
+  const clearCookie = serializeClearSecurityCookie('session', {
+    environment: options.environment,
+    isHttps: new URL(options.request.url).protocol === 'https:',
+  });
+
+  return new Response(
+    JSON.stringify({
+      ok: true,
+      deleted: {
+        consents: consentsDel?.meta.changes ?? 0,
+        profiles: profilesDel?.meta.changes ?? 0,
+        appeals: appealsDel?.meta.changes ?? 0,
+        quotes: quotesDel?.meta.changes ?? 0,
+        sessions: sessionsDeleted,
+      },
+    }),
+    {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'Set-Cookie': clearCookie,
+      },
+    },
+  );
+}

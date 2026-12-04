@@ -29,6 +29,13 @@ import {
   handleCreateGuestSession,
   handlePostGuestMessage,
 } from './routes/guest-chat';
+import {
+  handleDeleteMyData,
+  handleExportMyData,
+  handleGetProfile,
+  handlePostConsent,
+  handlePutProfile,
+} from './routes/privacy';
 import { handleShortLinkRedirect } from './routes/short-links';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 import { runScheduledTick } from './scheduler/tick';
@@ -446,6 +453,79 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     });
     return c.json(payload, 200, {
       'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.get('/api/me/export', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleExportMyData({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+      'Content-Disposition': 'attachment; filename="barudak-waluh-data.json"',
+    });
+  });
+
+  app.delete('/api/me', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    return handleDeleteMyData({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      nowSeconds: options.nowSeconds,
+    });
+  });
+
+  app.post('/api/consent', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePostConsent({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/profile', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetProfile({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.put('/api/profile', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePutProfile({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
     });
   });
 
