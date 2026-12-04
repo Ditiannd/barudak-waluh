@@ -39,6 +39,15 @@ import {
 } from './routes/guest-chat';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
 import {
+  handleEnterGiveaway,
+  handleGetGiveaways,
+  handleGiveawayButtonInteraction,
+  handleOwnerRerollGiveaway,
+  handlePollButtonInteraction,
+  handleStaffCreateGiveaway,
+  handleStaffEndGiveaway,
+} from './routes/giveaways';
+import {
   handleGetMotw,
   handleNominateMotw,
   handleOwnerAnnounceMotw,
@@ -1278,6 +1287,91 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     return c.json(payload, 200, { 'Cache-Control': 'no-store' });
   });
 
+  app.get('/api/giveaways', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const { payload, isAuthenticated } = await handleGetGiveaways({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': isAuthenticated ? 'private, no-store' : 'public, s-maxage=15',
+    });
+  });
+
+  app.post('/api/giveaways/:id/enter', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleEnterGiveaway({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/staff/giveaways', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleStaffCreateGiveaway({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/staff/giveaways/:id/end', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleStaffEndGiveaway({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/owner/giveaways/:id/reroll', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleOwnerRerollGiveaway({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
   app.post('/discord/interactions', async (c) => {
     const envRecord = (c.env ?? {}) as Record<string, unknown>;
     const payload = await handleDiscordInteraction({
@@ -1291,6 +1385,8 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       },
       components: {
         mabar: handleMabarButtonInteraction,
+        giveaway: handleGiveawayButtonInteraction,
+        poll: handlePollButtonInteraction,
       },
       fetchFn: options.fetchFn,
       sleepFn: options.sleepFn,

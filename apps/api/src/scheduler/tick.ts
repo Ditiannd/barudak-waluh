@@ -16,6 +16,7 @@ import { purgeExpiredAuditLog, purgeExpiredSecurityEvents } from '../lib/audit';
 import { createLogger } from '../lib/logger';
 import { runMonitoredJob } from '../lib/monitoring';
 import { purgeExpiredRateLimits } from '../lib/rate-limit';
+import { drawDueGiveaways, purgeExpiredGiveaways } from '../routes/giveaways';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
 import { expireStaleLfgPosts, purgeExpiredLfgPosts } from '../routes/lfg';
 import { announceMotwWinner } from '../routes/motw';
@@ -131,8 +132,8 @@ export async function runScheduledTick(
         fetchFn: options.fetchFn,
         sleepFn: options.sleepFn,
         nowSeconds: () => nowSeconds,
-        run: () =>
-          runRaidCheck({
+        run: async () => {
+          const raid = await runRaidCheck({
             config: options.config,
             env: options.env,
             db,
@@ -140,7 +141,18 @@ export async function runScheduledTick(
             nowSeconds,
             fetchFn: options.fetchFn,
             sleepFn: options.sleepFn,
-          }),
+          });
+          await drawDueGiveaways({
+            db,
+            config: options.config,
+            env: options.env,
+            appVersion: options.appVersion,
+            nowSeconds,
+            fetchFn: options.fetchFn,
+            sleepFn: options.sleepFn,
+          });
+          return raid;
+        },
       });
     } else if (jobName === 'hourly_stats_snapshot' && options.db) {
       const db = options.db;
@@ -204,6 +216,7 @@ export async function runScheduledTick(
           await purgeExpiredSecurityEvents(db, nowSeconds);
           await purgeExpiredAuditLog(db, nowSeconds);
           await purgeExpiredLfgPosts(db, nowSeconds);
+          await purgeExpiredGiveaways(db, nowSeconds);
           return purgedStats;
         },
       });

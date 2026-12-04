@@ -28,6 +28,7 @@ import {
   renderMemberCardCanvas,
   type MemberCardRenderData,
 } from '../lib/member-card';
+import GiveawaysBoard from './GiveawaysBoard';
 import IdeasBoard from './IdeasBoard';
 import MabarBoard from './MabarBoard';
 import MotwCard from './MotwCard';
@@ -749,6 +750,8 @@ export default function MemberDashboard({
       <IdeasBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
 
       <MotwCard locale={locale} userId={me.user.id} role={me.user.role} csrfToken={me.csrfToken} />
+
+      <GiveawaysBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
