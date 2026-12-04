@@ -153,6 +153,38 @@ export {
 } from './staff-guest';
 
 export {
+  GIVEAWAY_KINDS,
+  GIVEAWAY_MAX_DURATION_SECONDS,
+  GIVEAWAY_MAX_WINNERS,
+  GIVEAWAY_MIN_DURATION_SECONDS,
+  GIVEAWAY_MIN_WINNERS,
+  GIVEAWAY_OPTION_MAX_CHARS,
+  GIVEAWAY_RETENTION_SECONDS,
+  GIVEAWAY_STATUSES,
+  GIVEAWAY_TITLE_MAX_CHARS,
+  CreateGiveawayRequestSchema,
+  EnterGiveawayRequestSchema,
+  GiveawayDrawRecordSchema,
+  GiveawayItemSchema,
+  GiveawayKindSchema,
+  GiveawayMutationResponseSchema,
+  GiveawayStatusSchema,
+  GiveawaysListResponseSchema,
+  buildGiveawayDiscordComponents,
+  cryptoRandomInt,
+  drawCryptographicWinners,
+  sanitizeGiveawayText,
+  type CreateGiveawayRequest,
+  type EnterGiveawayRequest,
+  type GiveawayDrawRecord,
+  type GiveawayItem,
+  type GiveawayKind,
+  type GiveawayMutationResponse,
+  type GiveawayStatus,
+  type GiveawaysListResponse,
+} from './giveaways';
+
+export {
   MOTW_MIN_MEMBER_DAYS,
   MOTW_REASON_MAX_CHARS,
   MotwNominateRequestSchema,

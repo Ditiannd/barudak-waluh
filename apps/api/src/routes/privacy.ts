@@ -548,6 +548,7 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
       .prepare('DELETE FROM motw_votes WHERE voter_id = ?1 OR nominee_id = ?1')
       .bind(session.userId),
     db.prepare('DELETE FROM motw_winners WHERE user_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM giveaway_entries WHERE user_id = ?1').bind(session.userId),
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
