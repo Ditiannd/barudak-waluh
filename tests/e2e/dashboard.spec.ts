@@ -251,4 +251,107 @@ test.describe('Member Dashboard (TB-009 / BW-10)', () => {
     await expect(page.getByRole('heading', { name: 'Hello, member' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Log in with Discord' })).toBeVisible();
   });
+
+  test('renders Staff Dashboard panel for staff role, handles queue & guest chat controls, and passes axe (TB-010)', async ({
+    page,
+  }) => {
+    const staffMe = {
+      ...SYNTHETIC_ME,
+      user: { ...SYNTHETIC_ME.user, displayName: 'Staff Waluh', role: 'staff' },
+    };
+    await page.route('**/api/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(staffMe),
+      });
+    });
+    await page.route('**/api/profile', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_PROFILE),
+      });
+    });
+    await page.route('**/api/events/rsvps', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ rsvps: [] }),
+      });
+    });
+    await page.route('**/api/events', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_EVENTS),
+      });
+    });
+    await page.route('**/api/my/reports', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [] }),
+      });
+    });
+    await page.route('**/api/staff/queue', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: [
+            {
+              id: 1,
+              kind: 'report',
+              reporterId: '200000000000000901',
+              targetId: null,
+              status: 'new',
+              assigneeId: null,
+              body: 'Ada akun spam di ruang tamu.',
+              publicNote: null,
+              createdAt: '2026-12-04T02:00:00.000Z',
+              updatedAt: '2026-12-04T02:00:00.000Z',
+            },
+          ],
+        }),
+      });
+    });
+    await page.route('**/api/staff/queue/1', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true }),
+      });
+    });
+    await page.route('**/api/staff/guest-chat', async (route) => {
+      if (route.request().method() === 'PUT') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: true, closed: true, updatedAt: '2026-12-04T03:00:00.000Z' }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ closed: false, messages: [] }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/dashboard');
+    await expect(page.getByRole('heading', { name: 'Dashboard Staff' })).toBeVisible();
+    await page.getByRole('button', { name: 'Tandai dikerjakan' }).click();
+    await expect(page.getByText('Dikerjakan')).toBeVisible();
+    await page.getByRole('button', { name: 'Tutup chat tamu' }).click();
+    await expect(page.getByText('Chat tamu ditutup')).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(
+      results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+  });
 });
