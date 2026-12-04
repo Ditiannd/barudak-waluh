@@ -28,6 +28,7 @@ import {
   renderMemberCardCanvas,
   type MemberCardRenderData,
 } from '../lib/member-card';
+import OwnerPanel from './OwnerPanel';
 import StaffPanel from './StaffPanel';
 
 export interface MemberDashboardProps {
@@ -494,6 +495,11 @@ export default function MemberDashboard({
             {t('dashboard.nav.staff')}
           </a>
         ) : null}
+        {me.user.role === 'owner' ? (
+          <a class="dash-nav-link" href="#owner-panel">
+            {t('dashboard.nav.owner')}
+          </a>
+        ) : null}
         <a class="dash-nav-link" href="#data-saya">
           {t('dashboard.nav.data')}
         </a>
@@ -724,6 +730,8 @@ export default function MemberDashboard({
       {me.user.role === 'staff' || me.user.role === 'owner' ? (
         <StaffPanel locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
       ) : null}
+
+      {me.user.role === 'owner' ? <OwnerPanel locale={locale} csrfToken={me.csrfToken} /> : null}
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
