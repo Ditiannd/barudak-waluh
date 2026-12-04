@@ -39,6 +39,15 @@ import {
 } from './routes/guest-chat';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
 import {
+  handleCloseLfgPost,
+  handleCreateLfgPost,
+  handleGetLfgPosts,
+  handleJoinLfgPost,
+  handleLeaveLfgPost,
+  handleMabarButtonInteraction,
+  handleMabarSlashCommand,
+} from './routes/lfg';
+import {
   handleGetOwnerBots,
   handleGetOwnerHealth,
   handleGetOwnerLinks,
@@ -1021,6 +1030,91 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     });
   });
 
+  app.get('/api/lfg', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const { payload, isAuthenticated } = await handleGetLfgPosts({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': isAuthenticated ? 'private, no-store' : 'public, s-maxage=15',
+    });
+  });
+
+  app.post('/api/lfg', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCreateLfgPost({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/lfg/:id/join', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleJoinLfgPost({
+      request: c.req.raw,
+      rawPostId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.delete('/api/lfg/:id/join', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleLeaveLfgPost({
+      request: c.req.raw,
+      rawPostId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.delete('/api/lfg/:id', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCloseLfgPost({
+      request: c.req.raw,
+      rawPostId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
   app.post('/discord/interactions', async (c) => {
     const envRecord = (c.env ?? {}) as Record<string, unknown>;
     const payload = await handleDiscordInteraction({
@@ -1029,6 +1123,12 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       env: envRecord,
       db: c.env?.DB,
       appVersion: APP_VERSION,
+      commands: {
+        mabar: handleMabarSlashCommand,
+      },
+      components: {
+        mabar: handleMabarButtonInteraction,
+      },
       fetchFn: options.fetchFn,
       sleepFn: options.sleepFn,
       nowSeconds: options.nowSeconds,

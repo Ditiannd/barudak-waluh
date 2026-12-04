@@ -28,6 +28,7 @@ import {
   renderMemberCardCanvas,
   type MemberCardRenderData,
 } from '../lib/member-card';
+import MabarBoard from './MabarBoard';
 import OwnerPanel from './OwnerPanel';
 import StaffPanel from './StaffPanel';
 import WelcomeChecklist from './WelcomeChecklist';
@@ -735,6 +736,13 @@ export default function MemberDashboard({
       {me.user.role === 'owner' ? <OwnerPanel locale={locale} csrfToken={me.csrfToken} /> : null}
 
       <WelcomeChecklist locale={locale} csrfToken={me.csrfToken} />
+
+      <MabarBoard
+        locale={locale}
+        userId={me.user.id}
+        role={me.user.role}
+        csrfToken={me.csrfToken}
+      />
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
