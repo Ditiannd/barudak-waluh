@@ -446,5 +446,16 @@
   "owner.links.heading": "Short links",
   "owner.links.empty": "No clicks recorded yet.",
   "owner.links.clicks": "{count} clicks",
-  "owner.error": "Could not update Owner setting."
+  "owner.error": "Could not update Owner setting.",
+  "staff.raid.heading": "Raid alert and quick lockdown",
+  "staff.raid.statusNormal": "Normal",
+  "staff.raid.statusAlert": "Raid alert",
+  "staff.raid.statusUnavailable": "No check yet",
+  "staff.raid.metrics": "{joins} recent joins ({young} young accounts) in {minutes} min",
+  "staff.raid.reasonLabel": "Lockdown reason (required, min 5 chars)",
+  "staff.raid.reasonPlaceholder": "Sudden spike of new accounts...",
+  "staff.raid.lockdownBtn": "Enable quick lockdown",
+  "staff.raid.undoBtn": "Undo lockdown",
+  "staff.raid.manualSteps": "Manual Discord steps: Server Settings → Safety Setup → raise Verification Level and pause invites temporarily.",
+  "staff.raid.lastAction": "Last action: {prev} → {next}"
 }

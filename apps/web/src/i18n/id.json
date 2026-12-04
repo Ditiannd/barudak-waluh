@@ -446,5 +446,16 @@
   "owner.links.heading": "Link pendek",
   "owner.links.empty": "Belum ada klik tercatat.",
   "owner.links.clicks": "{count} klik",
-  "owner.error": "Gagal memperbarui pengaturan Owner."
+  "owner.error": "Gagal memperbarui pengaturan Owner.",
+  "staff.raid.heading": "Deteksi raid dan lockdown cepat",
+  "staff.raid.statusNormal": "Normal",
+  "staff.raid.statusAlert": "Waspada raid",
+  "staff.raid.statusUnavailable": "Belum ada data",
+  "staff.raid.metrics": "{joins} gabung baru ({young} akun muda) dalam {minutes} menit",
+  "staff.raid.reasonLabel": "Alasan lockdown (wajib, min. 5 karakter)",
+  "staff.raid.reasonPlaceholder": "Lonjakan akun baru mencurigakan...",
+  "staff.raid.lockdownBtn": "Aktifkan lockdown cepat",
+  "staff.raid.undoBtn": "Batalkan lockdown (Undo)",
+  "staff.raid.manualSteps": "Langkah manual di Discord: Pengaturan Server → Keamanan → naikkan Tingkat Verifikasi dan jeda undangan sementara.",
+  "staff.raid.lastAction": "Aksi terakhir: {prev} → {next}"
 }

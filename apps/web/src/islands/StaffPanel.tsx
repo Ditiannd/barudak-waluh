@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'preact/hooks';
 import {
   GuestChatToggleResponseSchema,
+  RaidLockdownResponseSchema,
+  RaidStateResponseSchema,
   StaffGuestChatStateResponseSchema,
   StaffQueueListResponseSchema,
   type AuthRole,
@@ -8,6 +10,7 @@ import {
   type ModerationAction,
   type QueueKind,
   type QueueStatus,
+  type RaidStateResponse,
   type StaffGuestMessageItem,
   type StaffQueueItem,
 } from '@barudak-waluh/shared';
@@ -41,6 +44,8 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
   const [queueItems, setQueueItems] = useState<StaffQueueItem[]>([]);
   const [guestClosed, setGuestClosed] = useState(false);
   const [guestMessages, setGuestMessages] = useState<StaffGuestMessageItem[]>([]);
+  const [raidState, setRaidState] = useState<RaidStateResponse | null>(null);
+  const [raidReason, setRaidReason] = useState('');
   const [staffError, setStaffError] = useState(false);
 
   const [targetUserId, setTargetUserId] = useState('');
@@ -50,12 +55,16 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
 
   const loadStaffData = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [queueRes, guestRes] = await Promise.all([
+      const [queueRes, guestRes, raidRes] = await Promise.all([
         fetch('/api/staff/queue', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
         }),
         fetch('/api/staff/guest-chat', {
+          headers: { Accept: 'application/json' },
+          signal: signal ?? null,
+        }),
+        fetch('/api/staff/raid', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
         }),
@@ -71,6 +80,13 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
         if (parsed.success) {
           setGuestClosed(parsed.data.closed);
           setGuestMessages(parsed.data.messages);
+        }
+      }
+      if (raidRes.ok) {
+        const parsed = RaidStateResponseSchema.safeParse(await raidRes.json());
+        if (parsed.success) {
+          setRaidState(parsed.data);
+          setGuestClosed(parsed.data.guestChatClosed);
         }
       }
     } catch {
@@ -169,6 +185,38 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
       setGuestMessages((prev) =>
         prev.map((m) => (m.sessionHash === sessionHash ? { ...m, muted: true } : m)),
       );
+    } catch {
+      setStaffError(true);
+    }
+  };
+
+  const handleRaidLockdown = async (action: 'close_guest_chat' | 'reopen_guest_chat') => {
+    setStaffError(false);
+    const reason = raidReason.trim();
+    if (reason.length < 5) {
+      setStaffError(true);
+      return;
+    }
+    try {
+      const res = await fetch('/api/staff/raid/lockdown', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ action, reason }),
+      });
+      if (!res.ok) {
+        setStaffError(true);
+        return;
+      }
+      const parsed = RaidLockdownResponseSchema.safeParse(await res.json());
+      if (parsed.success) {
+        setGuestClosed(parsed.data.guestChatClosed);
+        setRaidReason('');
+        void loadStaffData();
+      }
     } catch {
       setStaffError(true);
     }
@@ -310,6 +358,61 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
             ))}
           </ul>
         )}
+      </div>
+
+      <div class="dash-staff-block">
+        <div class="dash-report-head">
+          <h3 class="dash-field-label">{t('staff.raid.heading')}</h3>
+          <span class={raidState?.status === 'alert' ? 'dash-role-tag' : 'dash-status-tag'}>
+            {raidState?.status === 'alert'
+              ? t('staff.raid.statusAlert')
+              : raidState?.status === 'normal'
+                ? t('staff.raid.statusNormal')
+                : t('staff.raid.statusUnavailable')}
+          </span>
+        </div>
+        {raidState ? (
+          <p class="dash-muted">
+            {t('staff.raid.metrics', {
+              joins: String(raidState.recentJoins),
+              young: String(raidState.youngAccounts),
+              minutes: String(raidState.windowMinutes),
+            })}
+          </p>
+        ) : null}
+        {raidState?.lastAction ? (
+          <p class="dash-muted">
+            {t('staff.raid.lastAction', {
+              prev: raidState.lastAction.previousValue,
+              next: raidState.lastAction.newValue,
+            })}
+          </p>
+        ) : null}
+        <label class="dash-field-label" htmlFor="staff-raid-reason">
+          {t('staff.raid.reasonLabel')}
+        </label>
+        <input
+          id="staff-raid-reason"
+          type="text"
+          class="dash-input"
+          placeholder={t('staff.raid.reasonPlaceholder')}
+          value={raidReason}
+          onInput={(ev) => setRaidReason((ev.currentTarget as HTMLInputElement).value)}
+        />
+        <div class="dash-data-actions">
+          <button
+            type="button"
+            class={guestClosed ? 'dash-btn dash-btn--secondary' : 'dash-btn dash-btn--danger'}
+            onClick={() =>
+              void handleRaidLockdown(guestClosed ? 'reopen_guest_chat' : 'close_guest_chat')
+            }
+          >
+            {guestClosed ? t('staff.raid.undoBtn') : t('staff.raid.lockdownBtn')}
+          </button>
+        </div>
+        {!raidState?.verificationLevelChangeEnabled ? (
+          <p class="dash-muted">{t('staff.raid.manualSteps')}</p>
+        ) : null}
       </div>
 
       <form class="dash-staff-block" onSubmit={(ev) => void handleSubmitModAction(ev)}>
