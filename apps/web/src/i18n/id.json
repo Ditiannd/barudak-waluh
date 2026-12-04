@@ -454,8 +454,8 @@
   "staff.raid.metrics": "{joins} gabung baru ({young} akun muda) dalam {minutes} menit",
   "staff.raid.reasonLabel": "Alasan lockdown (wajib, min. 5 karakter)",
   "staff.raid.reasonPlaceholder": "Lonjakan akun baru mencurigakan...",
-  "staff.raid.lockdownBtn": "Tutup chat tamu (Lockdown)",
-  "staff.raid.undoBtn": "Buka kembali chat tamu (Undo)",
+  "staff.raid.lockdownBtn": "Aktifkan lockdown cepat",
+  "staff.raid.undoBtn": "Batalkan lockdown (Undo)",
   "staff.raid.manualSteps": "Langkah manual di Discord: Pengaturan Server → Keamanan → naikkan Tingkat Verifikasi dan jeda undangan sementara.",
   "staff.raid.lastAction": "Aksi terakhir: {prev} → {next}"
 }
