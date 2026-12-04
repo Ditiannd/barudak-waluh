@@ -57,6 +57,27 @@ export {
 export { BASE_CSP, buildCspHeader, type BuildCspOptions } from './csp';
 
 export {
+  CONSENT_SCOPES,
+  ConsentRecordSchema,
+  ConsentScopeSchema,
+  ConsentUpdateRequestSchema,
+  DEFAULT_PROFILE_ACCENT,
+  MemberDataExportSchema,
+  MemberProfileResponseSchema,
+  PROFILE_ACCENTS,
+  ProfileAccentSchema,
+  ProfileUpdateRequestSchema,
+  buildConsentMap,
+  type ConsentMap,
+  type ConsentScope,
+  type ConsentUpdateRequest,
+  type MemberDataExport,
+  type MemberProfileResponse,
+  type ProfileAccent,
+  type ProfileUpdateRequest,
+} from './privacy';
+
+export {
   HOURLY_STATS_RETENTION_DAYS,
   computeRetentionCutoffDay,
   getZonedClockParts,
