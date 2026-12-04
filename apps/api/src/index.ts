@@ -39,6 +39,12 @@ import {
 } from './routes/guest-chat';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
 import {
+  handleCreateIdea,
+  handleGetIdeas,
+  handleStaffPatchIdea,
+  handleVoteIdea,
+} from './routes/ideas';
+import {
   handleCloseLfgPost,
   handleCreateLfgPost,
   handleGetLfgPosts,
@@ -1103,6 +1109,74 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     const payload = await handleCloseLfgPost({
       request: c.req.raw,
       rawPostId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/ideas', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const { payload, isAuthenticated } = await handleGetIdeas({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': isAuthenticated ? 'private, no-store' : 'public, s-maxage=30',
+    });
+  });
+
+  app.post('/api/ideas', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCreateIdea({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/ideas/:id/vote', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleVoteIdea({
+      request: c.req.raw,
+      rawIdeaId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.patch('/api/staff/ideas/:id', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleStaffPatchIdea({
+      request: c.req.raw,
+      rawIdeaId: c.req.param('id'),
       config: activeHubConfig,
       env: envRecord,
       db: c.env?.DB,

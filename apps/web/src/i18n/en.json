@@ -482,5 +482,18 @@
   "mabar.joinBtn": "Join",
   "mabar.leaveBtn": "Leave",
   "mabar.closeBtn": "Close post",
-  "mabar.error": "Could not update Mabar post. Avoid links/profanity and respect the 5-minute cooldown."
+  "mabar.error": "Could not update Mabar post. Avoid links/profanity and respect the 5-minute cooldown.",
+  "ideas.heading": "Suggestion board",
+  "ideas.empty": "No suggestions yet.",
+  "ideas.form.titleLabel": "Suggestion title (3–80 chars)",
+  "ideas.form.bodyLabel": "Details (10–500 chars)",
+  "ideas.form.submitBtn": "Submit suggestion",
+  "ideas.voteBtn": "Upvote ({count})",
+  "ideas.staffStatusLabel": "Change suggestion status",
+  "ideas.status.new": "New",
+  "ideas.status.planned": "Planned",
+  "ideas.status.doing": "In progress",
+  "ideas.status.done": "Done",
+  "ideas.status.declined": "Declined",
+  "ideas.error": "Could not process suggestion. Check your input or try again."
 }
