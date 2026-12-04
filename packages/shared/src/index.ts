@@ -235,14 +235,23 @@ export {
 
 export {
   DISCORD_EVENT_STATUS,
+  EVENT_RSVP_STATUSES,
   CachedEventsDataSchema,
   DiscordScheduledEventSchema,
   DiscordScheduledEventsListSchema,
+  EventRsvpItemSchema,
+  EventRsvpMutationResponseSchema,
+  EventRsvpStatusSchema,
   EventsResponseSchema,
+  MyEventRsvpsResponseSchema,
   PublicScheduledEventSchema,
   transformScheduledEvents,
   type CachedEventsData,
+  type EventRsvpItem,
+  type EventRsvpMutationResponse,
+  type EventRsvpStatus,
   type EventsResponse,
+  type MyEventRsvpsResponse,
   type PublicScheduledEvent,
 } from './events';
 

@@ -53,6 +53,34 @@ export const EventsResponseSchema = CachedEventsDataSchema.extend({
 
 export type EventsResponse = z.infer<typeof EventsResponseSchema>;
 
+export const EVENT_RSVP_STATUSES = ['going'] as const;
+export const EventRsvpStatusSchema = z.enum(EVENT_RSVP_STATUSES);
+export type EventRsvpStatus = z.infer<typeof EventRsvpStatusSchema>;
+
+export const EventRsvpItemSchema = z.object({
+  eventId: z.string().regex(/^\d{17,20}$/),
+  status: EventRsvpStatusSchema,
+  updatedAt: z.string().datetime(),
+});
+
+export type EventRsvpItem = z.infer<typeof EventRsvpItemSchema>;
+
+export const MyEventRsvpsResponseSchema = z.object({
+  rsvps: z.array(EventRsvpItemSchema),
+});
+
+export type MyEventRsvpsResponse = z.infer<typeof MyEventRsvpsResponseSchema>;
+
+export const EventRsvpMutationResponseSchema = z.object({
+  ok: z.literal(true),
+  eventId: z.string().regex(/^\d{17,20}$/),
+  joined: z.boolean(),
+  rsvpCount: z.number().int().nonnegative(),
+  updatedAt: z.string().datetime(),
+});
+
+export type EventRsvpMutationResponse = z.infer<typeof EventRsvpMutationResponseSchema>;
+
 function cleanEventText(raw: string | null | undefined, maxLen: number): string | null {
   if (!raw) {
     return null;
