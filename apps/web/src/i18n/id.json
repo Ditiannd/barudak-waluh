@@ -308,5 +308,13 @@
   "tokens.nicknamePlaceholder": "Tulis nama di sini",
   "tokens.darkBandHeading": "Pita Kontras Gelap",
   "tokens.darkBandCardTitle": "Kartu pada Pita Gelap",
-  "tokens.darkBandCardBody": "Permukaan kartu tetap terbaca jelas dengan rasio kontras tinggi di atas latar pita gelap."
+  "tokens.darkBandCardBody": "Permukaan kartu tetap terbaca jelas dengan rasio kontras tinggi di atas latar pita gelap.",
+
+  "peek.heading": "Intip obrolan",
+  "peek.note": "Intip #chat-su. Nama dan isi pesan cuma terbaca kalau membernya mau tampil.",
+  "peek.recentCount": "{count} pesan dalam 10 menit terakhir",
+  "peek.blurredLabel": "Pesan member yang memilih tidak tampil",
+  "peek.loading": "Memuat obrolan terbaru...",
+  "peek.empty": "Belum ada obrolan terbaru yang bisa diintip.",
+  "peek.retry": "Muat ulang"
 }

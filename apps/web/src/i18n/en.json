@@ -308,5 +308,13 @@
   "tokens.nicknamePlaceholder": "Write a name here",
   "tokens.darkBandHeading": "Dark Contrast Band",
   "tokens.darkBandCardTitle": "Card on Dark Band",
-  "tokens.darkBandCardBody": "Card surfaces remain clearly readable with high contrast over the dark band background."
+  "tokens.darkBandCardBody": "Card surfaces remain clearly readable with high contrast over the dark band background.",
+
+  "peek.heading": "Peek at the chat",
+  "peek.note": "Peek at #chat-su. Names and messages are readable only if the member chose to show them.",
+  "peek.recentCount": "{count} messages in the last 10 minutes",
+  "peek.blurredLabel": "A message from a member who chose not to show",
+  "peek.loading": "Loading recent chat...",
+  "peek.empty": "No recent chat activity to peek at yet.",
+  "peek.retry": "Reload"
 }
