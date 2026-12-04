@@ -153,6 +153,27 @@ export {
 } from './staff-guest';
 
 export {
+  MOTW_MIN_MEMBER_DAYS,
+  MOTW_REASON_MAX_CHARS,
+  MotwNominateRequestSchema,
+  MotwNomineeItemSchema,
+  MotwOwnerAnnounceRequestSchema,
+  MotwStateResponseSchema,
+  MotwVoteRequestSchema,
+  MotwWinnerSchema,
+  getMotwWeekInfo,
+  pickMotwWinner,
+  sanitizeMotwReason,
+  type MotwCandidateTally,
+  type MotwNominateRequest,
+  type MotwNomineeItem,
+  type MotwOwnerAnnounceRequest,
+  type MotwStateResponse,
+  type MotwVoteRequest,
+  type MotwWinner,
+} from './motw';
+
+export {
   IDEA_BODY_MAX_CHARS,
   IDEA_STATUSES,
   IDEA_TITLE_MAX_CHARS,

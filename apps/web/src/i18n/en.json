@@ -495,5 +495,21 @@
   "ideas.status.doing": "In progress",
   "ideas.status.done": "Done",
   "ideas.status.declined": "Declined",
-  "ideas.error": "Could not process suggestion. Check your input or try again."
+  "ideas.error": "Could not process suggestion. Check your input or try again.",
+  "motw.heading": "Member of the week",
+  "motw.status.open": "Nominations & voting open",
+  "motw.status.closed": "Awaiting Sunday 20:00 reveal",
+  "motw.status.announced": "Winner announced",
+  "motw.hiddenTallyNote": "Vote tallies stay hidden until the winner is announced.",
+  "motw.winnerBanner": "Winner for week {week}: {userId}",
+  "motw.empty": "No nominations yet this week.",
+  "motw.form.nomineeLabel": "Nominee Discord user ID",
+  "motw.form.reasonLabel": "Nomination reason (5–140 chars)",
+  "motw.form.submitBtn": "Submit nomination",
+  "motw.voteBtn": "Vote",
+  "motw.votedBtn": "Your vote",
+  "motw.votesBadge": "{count} votes",
+  "motw.owner.announceBtn": "Announce winner now",
+  "motw.owner.undoBtn": "Undo announcement",
+  "motw.error": "Could not update Member of the week. Self-votes are blocked and voters need at least 7 days in the server."
 }

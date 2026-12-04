@@ -30,6 +30,7 @@ import {
 } from '../lib/member-card';
 import IdeasBoard from './IdeasBoard';
 import MabarBoard from './MabarBoard';
+import MotwCard from './MotwCard';
 import OwnerPanel from './OwnerPanel';
 import StaffPanel from './StaffPanel';
 import WelcomeChecklist from './WelcomeChecklist';
@@ -746,6 +747,8 @@ export default function MemberDashboard({
       />
 
       <IdeasBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
+
+      <MotwCard locale={locale} userId={me.user.id} role={me.user.role} csrfToken={me.csrfToken} />
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
