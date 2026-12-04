@@ -495,5 +495,21 @@
   "ideas.status.doing": "Dikerjakan",
   "ideas.status.done": "Selesai",
   "ideas.status.declined": "Ditolak",
-  "ideas.error": "Gagal memproses saran. Periksa isian atau coba lagi."
+  "ideas.error": "Gagal memproses saran. Periksa isian atau coba lagi.",
+  "motw.heading": "Member of the week",
+  "motw.status.open": "Nominasi & voting dibuka",
+  "motw.status.closed": "Menunggu pengumuman Minggu 20.00",
+  "motw.status.announced": "Pemenang diumumkan",
+  "motw.hiddenTallyNote": "Jumlah suara disembunyikan sampai pemenang diumumkan.",
+  "motw.winnerBanner": "Pemenang minggu {week}: {userId}",
+  "motw.empty": "Belum ada nominasi minggu ini.",
+  "motw.form.nomineeLabel": "ID Discord member yang dinominasikan",
+  "motw.form.reasonLabel": "Alasan nominasi (5–140 karakter)",
+  "motw.form.submitBtn": "Kirim nominasi",
+  "motw.voteBtn": "Pilih kandidat",
+  "motw.votedBtn": "Pilihan kamu",
+  "motw.votesBadge": "{count} suara",
+  "motw.owner.announceBtn": "Umumkan pemenang sekarang",
+  "motw.owner.undoBtn": "Batalkan pengumuman",
+  "motw.error": "Gagal memproses Member of the week. Tidak boleh memilih diri sendiri dan butuh minimal 7 hari di server."
 }

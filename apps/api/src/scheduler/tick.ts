@@ -18,6 +18,7 @@ import { runMonitoredJob } from '../lib/monitoring';
 import { purgeExpiredRateLimits } from '../lib/rate-limit';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
 import { expireStaleLfgPosts, purgeExpiredLfgPosts } from '../routes/lfg';
+import { announceMotwWinner } from '../routes/motw';
 import { runRaidCheck } from '../routes/raid';
 
 export interface HourlySnapshotResult {
@@ -205,6 +206,28 @@ export async function runScheduledTick(
           await purgeExpiredLfgPosts(db, nowSeconds);
           return purgedStats;
         },
+      });
+    } else if (jobName === 'weekly_sunday_20' && options.db) {
+      const db = options.db;
+      await runMonitoredJob({
+        jobName,
+        config: options.config,
+        env: options.env,
+        db,
+        appVersion: options.appVersion,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: () => nowSeconds,
+        run: () =>
+          announceMotwWinner({
+            db,
+            config: options.config,
+            env: options.env,
+            appVersion: options.appVersion,
+            nowSeconds,
+            fetchFn: options.fetchFn,
+            sleepFn: options.sleepFn,
+          }),
       });
     }
   }
