@@ -1,0 +1,61 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
+import { createTranslator, type Locale } from '../i18n';
+import MemberDashboard from '../islands/MemberDashboard';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/dashboard.css';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createTranslator(locale);
+const homeHref = locale === 'en' ? '/en' : '/';
+const altHref = locale === 'en' ? '/dashboard' : '/en/dashboard';
+const altLabel = locale === 'en' ? 'ID' : 'EN';
+const privacyHref = locale === 'en' ? '/en/privacy' : '/privacy';
+const termsHref = locale === 'en' ? '/en/terms' : '/terms';
+---
+
+<BaseLayout
+  title={t('dashboard.pageTitle')}
+  description={t('dashboard.pageDesc')}
+  lang={locale}
+  noIndex={true}
+>
+  <div class="dash-shell">
+    <header class="dash-topbar">
+      <div class="dash-topbar-inner">
+        <a class="dash-brand" href={homeHref}>
+          {PUBLIC_SITE_NAME}
+        </a>
+        <div class="dash-topbar-links">
+          <a class="dash-top-link" href={homeHref}>
+            {t('dashboard.backHome')}
+          </a>
+          <a class="dash-top-link" href={altHref}>
+            {altLabel}
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-content" class="dash-main">
+      <h1 class="dash-page-title">{t('dashboard.heading')}</h1>
+      <MemberDashboard client:load locale={locale} timezone={hubConfig.site.timezone} />
+    </main>
+
+    <footer class="dash-footer">
+      <div class="dash-footer-inner">
+        <span>{PUBLIC_SITE_NAME}</span>
+        <div>
+          <a href={termsHref}>{t('footer.rules')}</a>
+          {' · '}
+          <a href={privacyHref}>{t('footer.privacy')}</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+</BaseLayout>
