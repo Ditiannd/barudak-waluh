@@ -482,5 +482,18 @@
   "mabar.joinBtn": "Ikut mabar",
   "mabar.leaveBtn": "Batal ikut",
   "mabar.closeBtn": "Tutup ajakan",
-  "mabar.error": "Gagal memproses ajakan mabar. Pastikan tanpa link/kata kasar dan tunggu jeda 5 menit."
+  "mabar.error": "Gagal memproses ajakan mabar. Pastikan tanpa link/kata kasar dan tunggu jeda 5 menit.",
+  "ideas.heading": "Papan saran",
+  "ideas.empty": "Belum ada saran masuk.",
+  "ideas.form.titleLabel": "Judul saran (3–80 karakter)",
+  "ideas.form.bodyLabel": "Detail saran (10–500 karakter)",
+  "ideas.form.submitBtn": "Kirim saran",
+  "ideas.voteBtn": "Dukung ({count})",
+  "ideas.staffStatusLabel": "Ubah status saran",
+  "ideas.status.new": "Baru",
+  "ideas.status.planned": "Direncanakan",
+  "ideas.status.doing": "Dikerjakan",
+  "ideas.status.done": "Selesai",
+  "ideas.status.declined": "Ditolak",
+  "ideas.error": "Gagal memproses saran. Periksa isian atau coba lagi."
 }

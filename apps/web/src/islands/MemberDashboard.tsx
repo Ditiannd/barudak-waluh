@@ -28,6 +28,7 @@ import {
   renderMemberCardCanvas,
   type MemberCardRenderData,
 } from '../lib/member-card';
+import IdeasBoard from './IdeasBoard';
 import MabarBoard from './MabarBoard';
 import OwnerPanel from './OwnerPanel';
 import StaffPanel from './StaffPanel';
@@ -743,6 +744,8 @@ export default function MemberDashboard({
         role={me.user.role}
         csrfToken={me.csrfToken}
       />
+
+      <IdeasBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
 
       <section id="data-saya" class="dash-card">
         <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>

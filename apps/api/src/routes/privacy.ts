@@ -534,6 +534,13 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
       )
       .bind(session.userId),
     db.prepare('DELETE FROM lfg_posts WHERE author_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM idea_votes WHERE user_id = ?1').bind(session.userId),
+    db
+      .prepare(
+        'DELETE FROM idea_votes WHERE idea_id IN (SELECT id FROM ideas WHERE author_id = ?1)',
+      )
+      .bind(session.userId),
+    db.prepare('DELETE FROM ideas WHERE author_id = ?1').bind(session.userId),
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
