@@ -316,5 +316,17 @@
   "peek.blurredLabel": "A message from a member who chose not to show",
   "peek.loading": "Loading recent chat...",
   "peek.empty": "No recent chat activity to peek at yet.",
-  "peek.retry": "Reload"
+  "peek.retry": "Reload",
+
+  "events.heading": "Upcoming events",
+  "events.helper": "Click Join to sign up.",
+  "events.loading": "Loading upcoming events...",
+  "events.empty": "No events yet. Watch for the next announcement.",
+  "events.join": "Join",
+  "events.joined": "Joined",
+  "events.loginCta": "Log in with Discord",
+  "events.activeBadge": "Live now",
+  "events.scheduledBadge": "Soon",
+  "events.retry": "Reload",
+  "events.errorUpdate": "Could not update your RSVP. Please try again shortly."
 }

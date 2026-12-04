@@ -316,5 +316,17 @@
   "peek.blurredLabel": "Pesan member yang memilih tidak tampil",
   "peek.loading": "Memuat obrolan terbaru...",
   "peek.empty": "Belum ada obrolan terbaru yang bisa diintip.",
-  "peek.retry": "Muat ulang"
+  "peek.retry": "Muat ulang",
+
+  "events.heading": "Event yang bakal datang",
+  "events.helper": "Klik Ikut buat daftar.",
+  "events.loading": "Memuat daftar event...",
+  "events.empty": "Belum ada event. Nantikan pengumuman berikutnya.",
+  "events.join": "Ikut",
+  "events.joined": "Terdaftar",
+  "events.loginCta": "Masuk dengan Discord",
+  "events.activeBadge": "Sedang berlangsung",
+  "events.scheduledBadge": "Segera",
+  "events.retry": "Muat ulang",
+  "events.errorUpdate": "Gagal memperbarui pendaftaran. Coba lagi sebentar lagi."
 }

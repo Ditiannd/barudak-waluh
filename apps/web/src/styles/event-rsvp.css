@@ -1,0 +1,218 @@
+.events-rsvp-panel {
+  display: grid;
+  gap: 1rem;
+}
+
+.events-rsvp-head {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.events-rsvp-heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+}
+
+.events-rsvp-helper {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+.events-rsvp-notice,
+.events-rsvp-error,
+.events-rsvp-state {
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.events-rsvp-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.events-rsvp-error {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.events-rsvp-state--error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.events-rsvp-login-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.events-rsvp-login-link:hover {
+  background: var(--accent-hover);
+}
+
+.events-rsvp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.875rem;
+}
+
+.events-rsvp-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.125rem;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.events-rsvp-date {
+  display: grid;
+  place-items: center;
+  min-width: 3.5rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  text-align: center;
+}
+
+.events-rsvp-day {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.events-rsvp-month {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.events-rsvp-body {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.events-rsvp-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.events-rsvp-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.events-rsvp-tag--active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.events-rsvp-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  color: var(--text-primary);
+}
+
+.events-rsvp-desc {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.events-rsvp-btn {
+  min-height: 2.75rem;
+  min-width: 6.25rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.events-rsvp-btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.events-rsvp-btn--primary:hover {
+  background: var(--accent-hover);
+}
+
+.events-rsvp-btn--joined {
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.events-rsvp-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.events-rsvp-btn:focus-visible,
+.events-rsvp-login-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .events-rsvp-card {
+    grid-template-columns: auto 1fr;
+  }
+
+  .events-rsvp-actions {
+    grid-column: 1 / -1;
+  }
+
+  .events-rsvp-btn {
+    width: 100%;
+  }
+}

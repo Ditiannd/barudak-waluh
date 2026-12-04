@@ -21,7 +21,13 @@ import { isReadOnlyMode } from './lib/kill-switch';
 import { createLogger } from './lib/logger';
 import { checkD1Health } from './lib/monitoring';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
-import { EVENTS_CACHE_CONTROL, fetchScheduledEvents } from './routes/events';
+import {
+  EVENTS_CACHE_CONTROL,
+  fetchScheduledEvents,
+  handleGetMyEventRsvps,
+  handleJoinEventRsvp,
+  handleLeaveEventRsvp,
+} from './routes/events';
 import { FEED_CACHE_CONTROL, fetchChannelFeed } from './routes/feed';
 import { handleFormSubmission } from './routes/forms';
 import {
@@ -264,6 +270,53 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
       return c.json(eventsPayload, 200, {
         'Cache-Control': EVENTS_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/events/rsvps', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handleGetMyEventRsvps({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': 'private, no-store',
+      });
+    });
+
+    app.post('/api/events/:id/rsvp', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handleJoinEventRsvp({
+        request: c.req.raw,
+        rawEventId: c.req.param('id'),
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': 'no-store',
+      });
+    });
+
+    app.delete('/api/events/:id/rsvp', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handleLeaveEventRsvp({
+        request: c.req.raw,
+        rawEventId: c.req.param('id'),
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': 'no-store',
       });
     });
   }
