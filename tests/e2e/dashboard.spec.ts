@@ -184,6 +184,18 @@ test.describe('Member Dashboard (TB-009 / BW-10)', () => {
     expect(lastDeleteRsvpCsrf).toBe(SYNTHETIC_ME.csrfToken);
     await expect(page.getByText('Kamu belum mendaftar ke event mana pun.')).toBeVisible();
 
+    // Shareable member card (TB-029 / BW-29): 1080x1350 canvas + client-side PNG download
+    const cardCanvas = page.locator('canvas.dash-card-canvas');
+    await expect(cardCanvas).toBeVisible();
+    await expect(cardCanvas).toHaveAttribute('width', '1080');
+    await expect(cardCanvas).toHaveAttribute('height', '1350');
+    await page.getByLabel('Game favorit (opsional)').fill('VALORANT');
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Unduh PNG' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('barudak-waluh-nanda-waluh.png');
+    await expect(page.getByText('Kartu PNG berhasil diunduh.')).toBeVisible();
+
     // Axe WCAG 2.2 AA check at 1440px and 360px
     for (const viewport of [
       { width: 1440, height: 900 },

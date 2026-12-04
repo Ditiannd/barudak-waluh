@@ -398,7 +398,8 @@
 }
 
 .dash-btn--primary:hover {
-  background: var(--dp);
+  background: var(--rd);
+  border-color: var(--tx);
 }
 
 .dash-btn--secondary {
@@ -436,6 +437,61 @@
   margin: 0;
   color: var(--tt);
   font-size: 0.875rem;
+}
+
+.dash-card-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.dash-card-canvas-wrap {
+  width: 100%;
+  max-width: 260px;
+}
+
+.dash-card-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background: var(--bg);
+}
+
+.dash-card-controls {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+}
+
+.dash-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background: var(--alt);
+  color: var(--tx);
+  font-family: inherit;
+  font-size: 0.9375rem;
+}
+
+.dash-input::placeholder {
+  color: var(--mu);
+}
+
+.dash-input:focus-visible {
+  outline: 2px solid var(--tx);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .dash-card-builder {
+    grid-template-columns: 1fr;
+  }
 }
 
 .dash-footer {

@@ -376,5 +376,18 @@
   "dashboard.data.deleteCancelBtn": "Batal",
   "dashboard.data.deleteDone": "Seluruh datamu telah dihapus dan sesi telah keluar.",
   "dashboard.data.deleteFreshLogin": "Untuk keamanan, masuk ulang dengan Discord (maksimal 30 menit terakhir) sebelum menghapus data.",
-  "dashboard.data.deleteError": "Gagal menghapus data. Coba lagi sebentar lagi."
+  "dashboard.data.deleteError": "Gagal menghapus data. Coba lagi sebentar lagi.",
+  "dashboard.nav.card": "Kartu saya",
+  "dashboard.card.heading": "Kartu saya",
+  "dashboard.card.intro": "Kartu PNG 1080×1350 dibuat langsung di browser dari data yang kamu tampilkan. Tidak diunggah atau disimpan di server.",
+  "dashboard.card.canvasLabel": "Kartu member Barudak Waluh",
+  "dashboard.card.memberSince": "Penghuni sejak {date}",
+  "dashboard.card.favouriteGameLabel": "Game favorit (opsional)",
+  "dashboard.card.favouriteGamePlaceholder": "Misalnya VALORANT atau Minecraft",
+  "dashboard.card.downloadBtn": "Unduh PNG",
+  "dashboard.card.shareBtn": "Bagikan",
+  "dashboard.card.downloaded": "Kartu PNG berhasil diunduh.",
+  "dashboard.card.shared": "Kartu berhasil dibagikan.",
+  "dashboard.card.error": "Gagal membuat gambar kartu. Coba lagi sebentar lagi.",
+  "dashboard.card.footerCaption": "Komunitas Discord Barudak Waluh"
 }
