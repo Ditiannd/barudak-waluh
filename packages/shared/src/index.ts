@@ -153,6 +153,33 @@ export {
 } from './staff-guest';
 
 export {
+  RAID_LOCKDOWN_ACTIONS,
+  RAID_TRIGGER_REASONS,
+  CachedRaidSnapshotSchema,
+  DiscordGuildMemberListItemSchema,
+  DiscordGuildMembersListSchema,
+  DiscordGuildVerificationSchema,
+  RaidLastActionSchema,
+  RaidLockdownActionSchema,
+  RaidLockdownRequestSchema,
+  RaidLockdownResponseSchema,
+  RaidStateResponseSchema,
+  RaidTriggerReasonSchema,
+  evaluateRaidSnapshot,
+  snowflakeCreatedAtSeconds,
+  type CachedRaidSnapshot,
+  type DiscordGuildMemberListItem,
+  type DiscordGuildVerification,
+  type RaidLastAction,
+  type RaidLockdownAction,
+  type RaidLockdownRequest,
+  type RaidLockdownResponse,
+  type RaidStateResponse,
+  type RaidThresholdConfig,
+  type RaidTriggerReason,
+} from './raid';
+
+export {
   OWNER_FLAG_KEYS,
   BotRosterItemSchema,
   BotRosterResponseSchema,

@@ -5,6 +5,7 @@ import {
   getZonedClockParts,
   resolveScheduledJobs,
   transformWidgetSnapshot,
+  type CachedRaidSnapshot,
   type HubConfig,
   type SchedulerJobName,
 } from '@barudak-waluh/shared';
@@ -16,6 +17,7 @@ import { createLogger } from '../lib/logger';
 import { runMonitoredJob } from '../lib/monitoring';
 import { purgeExpiredRateLimits } from '../lib/rate-limit';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
+import { runRaidCheck } from '../routes/raid';
 
 export interface HourlySnapshotResult {
   day: string;
@@ -41,6 +43,7 @@ export interface ScheduledTickReport {
   jobsExecuted: SchedulerJobName[];
   snapshot?: HourlySnapshotResult | undefined;
   purgedHourlyStats?: number | undefined;
+  raidSnapshot?: CachedRaidSnapshot | null | undefined;
 }
 
 /**
@@ -112,9 +115,32 @@ export async function runScheduledTick(
 
   let snapshot: HourlySnapshotResult | undefined;
   let purgedHourlyStats: number | undefined;
+  let raidSnapshot: CachedRaidSnapshot | null | undefined;
 
   for (const jobName of dueJobs) {
-    if (jobName === 'hourly_stats_snapshot' && options.db) {
+    if (jobName === 'five_minute_checks' && options.db) {
+      const db = options.db;
+      raidSnapshot = await runMonitoredJob({
+        jobName,
+        config: options.config,
+        env: options.env,
+        db,
+        appVersion: options.appVersion,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: () => nowSeconds,
+        run: () =>
+          runRaidCheck({
+            config: options.config,
+            env: options.env,
+            db,
+            appVersion: options.appVersion,
+            nowSeconds,
+            fetchFn: options.fetchFn,
+            sleepFn: options.sleepFn,
+          }),
+      });
+    } else if (jobName === 'hourly_stats_snapshot' && options.db) {
       const db = options.db;
       snapshot = await runMonitoredJob({
         jobName,
@@ -194,5 +220,6 @@ export async function runScheduledTick(
     jobsExecuted: dueJobs,
     snapshot,
     purgedHourlyStats,
+    raidSnapshot,
   };
 }
