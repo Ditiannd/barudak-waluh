@@ -1,0 +1,98 @@
+/* Booster wall and perks (TB-026 / BW-30) using Dark Red tokens only. */
+
+.booster-section {
+  background-color: var(--bg);
+  padding-block: clamp(40px, 5vw, 72px);
+}
+
+.booster-intro,
+.booster-count,
+.booster-empty,
+.booster-optin-note {
+  margin: 0 0 16px;
+  color: var(--mu);
+  max-width: 720px;
+}
+
+.booster-count {
+  color: var(--tx);
+  font-weight: 700;
+}
+
+.booster-subheading {
+  margin: 24px 0 12px;
+  font-size: var(--text-card);
+  color: var(--tx);
+}
+
+.booster-perks,
+.booster-wall {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.booster-perks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.booster-perk {
+  padding: 12px 16px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-card);
+  background-color: var(--alt);
+  color: var(--tx);
+}
+
+.booster-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.booster-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid var(--ln);
+  border-radius: var(--radius-pill);
+  background-color: var(--alt);
+  color: var(--tx);
+  max-width: 100%;
+}
+
+.booster-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.booster-avatar--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--tn);
+  color: var(--tt);
+  font-weight: 800;
+}
+
+.booster-name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.booster-optin-note {
+  margin-top: 16px;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 720px) {
+  .booster-perks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

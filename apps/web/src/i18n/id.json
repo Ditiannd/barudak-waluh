@@ -543,5 +543,12 @@
   "birthdays.form.saveBtn": "Simpan tanggal lahir",
   "birthdays.form.removeBtn": "Hapus",
   "birthdays.saved": "Tanggal lahir tersimpan.",
-  "birthdays.error": "Gagal memperbarui tanggal lahir. Pastikan tanggal dan bulan valid."
+  "birthdays.error": "Gagal memperbarui tanggal lahir. Pastikan tanggal dan bulan valid.",
+  "booster.heading": "Terima kasih, para booster",
+  "booster.intro": "Booster membantu server mendapat fitur lebih. Setiap member bisa memilih menampilkan atau menyembunyikan namanya.",
+  "booster.count": "Server ini punya {count} boost.",
+  "booster.perksHeading": "Perks server",
+  "booster.wallHeading": "Dinding booster",
+  "booster.empty": "Belum ada booster yang memilih menampilkan namanya.",
+  "booster.optInNote": "Hanya booster yang menyalakan 'Tampilkan saya sebagai booster' di dashboard yang muncul di sini."
 }

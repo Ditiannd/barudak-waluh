@@ -261,6 +261,21 @@ export const HubConfigSchema = z
       .optional(),
     serverSpaces: z.array(ServerSpaceCardSchema).max(12).optional(),
     team: z.array(TeamMemberSchema).max(20).optional(),
+    boosters: z
+      .object({
+        perks: z
+          .array(
+            z
+              .object({
+                id: NonEmptyTextSchema.max(120),
+                en: NonEmptyTextSchema.max(120),
+              })
+              .strict(),
+          )
+          .max(12),
+      })
+      .strict()
+      .optional(),
     welcome: z
       .object({
         autoRole: z.boolean(),

@@ -38,6 +38,7 @@ import {
   handlePostGuestMessage,
 } from './routes/guest-chat';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
+import { BOOSTERS_CACHE_CONTROL, fetchBoosters } from './routes/boosters';
 import {
   BIRTHDAYS_TODAY_CACHE_CONTROL,
   handleDeleteMyBirthday,
@@ -1425,6 +1426,19 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       nowSeconds: options.nowSeconds,
     });
     return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/boosters', async (c) => {
+    const payload = await fetchBoosters({
+      config: activeHubConfig,
+      db: c.env?.DB,
+      botToken: c.env?.DISCORD_BOT_TOKEN,
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': BOOSTERS_CACHE_CONTROL });
   });
 
   app.get('/api/birthdays/today', async (c) => {

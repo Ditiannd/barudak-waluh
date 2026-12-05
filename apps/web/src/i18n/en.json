@@ -543,5 +543,12 @@
   "birthdays.form.saveBtn": "Save birthday",
   "birthdays.form.removeBtn": "Remove",
   "birthdays.saved": "Birthday saved.",
-  "birthdays.error": "Could not update birthday. Check that the day and month are valid."
+  "birthdays.error": "Could not update birthday. Check that the day and month are valid.",
+  "booster.heading": "Thanks to our boosters",
+  "booster.intro": "Boosters help the server unlock more features. Every member can choose to show or hide their name.",
+  "booster.count": "This server has {count} boosts.",
+  "booster.perksHeading": "Server perks",
+  "booster.wallHeading": "Booster wall",
+  "booster.empty": "No boosters have chosen to show their name yet.",
+  "booster.optInNote": "Only boosters who switch on 'Show me as a booster' in the dashboard appear here."
 }
