@@ -4,9 +4,15 @@
   "main": "apps/api/src/index.ts",
   "compatibility_date": "2026-11-16",
   "previews": {},
+  "routes": [
+    {
+      "pattern": "barudakwaluh.dpdns.org",
+      "custom_domain": true,
+    },
+  ],
   "vars": {
     "ENVIRONMENT": "production",
-    "OAUTH_REDIRECT_URI": "https://barudak-waluh.langittcerah-tn.workers.dev/auth/callback",
+    "OAUTH_REDIRECT_URI": "https://barudakwaluh.dpdns.org/auth/callback",
     "DISCORD_CLIENT_ID": "1578735720393351168",
     "DISCORD_PUBLIC_KEY": "f2f4d68b5cf0b656a23d62c0566945545b6511cca06887562dc38e11dc6963b5",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGha1KShKqY-PkW4",

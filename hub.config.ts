@@ -3,7 +3,7 @@ import { defineConfig } from '@barudak-waluh/shared';
 export default defineConfig({
   site: {
     name: 'Barudak Waluh',
-    url: 'https://barudak-waluh.langittcerah-tn.workers.dev',
+    url: 'https://barudakwaluh.dpdns.org',
     defaultLocale: 'id',
     locales: ['id', 'en'],
     timezone: 'Asia/Jakarta',
