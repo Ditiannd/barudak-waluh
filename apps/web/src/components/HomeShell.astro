@@ -4,6 +4,7 @@ import hubConfig from '../../../../hub.config';
 import { createTranslator, type Locale } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TeamSection from './TeamSection.astro';
+import BoosterWall from '../islands/BoosterWall';
 import FaqAccordion from '../islands/FaqAccordion';
 import GuestChat from '../islands/GuestChat';
 import JoinSection from '../islands/JoinSection';
@@ -16,6 +17,7 @@ import '../styles/motion.css';
 import '../styles/guest-chat.css';
 import '../styles/join-section.css';
 import '../styles/server-spaces.css';
+import '../styles/booster-wall.css';
 import '../styles/status-panel.css';
 import '../styles/team-faq.css';
 
@@ -255,6 +257,8 @@ const footerLinks = [
     )}
 
     <TeamSection members={teamMembers} locale={locale} />
+
+    {hubConfig.modules.community && <BoosterWall client:idle locale={locale} />}
 
     <section id="faq" class="faq-section" aria-label={t('faq.heading')}>
       <div class="container" data-reveal>

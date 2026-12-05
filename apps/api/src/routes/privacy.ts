@@ -157,6 +157,9 @@ async function invalidateConsentCachesIfNeeded(
   if (touchedScopes.includes('peek_messages') && /^\d{17,20}$/.test(config.channels.peek)) {
     keysToDelete.push(`peek:${config.channels.peek}`);
   }
+  if (touchedScopes.includes('booster_wall') && /^\d{17,20}$/.test(config.discord.guildId)) {
+    keysToDelete.push(`boosters:guild:${config.discord.guildId}`);
+  }
   if (keysToDelete.length === 0) {
     return;
   }
@@ -617,7 +620,11 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
   ]);
 
   const sessionsDeleted = await revokeAllUserSessions(db, session.userId);
-  await invalidateConsentCachesIfNeeded(db, options.config, ['guest_chat_anon', 'peek_messages']);
+  await invalidateConsentCachesIfNeeded(db, options.config, [
+    'guest_chat_anon',
+    'peek_messages',
+    'booster_wall',
+  ]);
 
   await recordAuditLog({
     db,
