@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPlaylistEmbedUrl,
   parseAllowedSongUrl,
   parseAllowedStreamUrl,
   parseLanyardStream,
@@ -22,6 +23,27 @@ describe('Playlist & Live stream shared helpers (TB-028 / BW-26, BW-27)', () => 
     expect(parseAllowedSongUrl('http://open.spotify.com/track/abc')).toBeNull();
     expect(parseAllowedSongUrl('https://soundcloud.com/artist/track')).toBeNull();
     expect(parseAllowedSongUrl('javascript:alert(1)')).toBeNull();
+  });
+
+  it('builds canonical Spotify and YouTube-nocookie embed URLs and rejects unsafe inputs', () => {
+    expect(
+      buildPlaylistEmbedUrl('https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M'),
+    ).toEqual({
+      embedUrl: 'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M',
+      provider: 'spotify',
+    });
+    expect(
+      buildPlaylistEmbedUrl('https://www.youtube.com/playlist?list=PL1234567890abcdef'),
+    ).toEqual({
+      embedUrl: 'https://www.youtube-nocookie.com/embed/videoseries?list=PL1234567890abcdef',
+      provider: 'youtube',
+    });
+    expect(buildPlaylistEmbedUrl('https://youtu.be/dQw4w9WgXcQ')).toEqual({
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+      provider: 'youtube',
+    });
+    expect(buildPlaylistEmbedUrl('https://open.spotify.com/user/evil')).toBeNull();
+    expect(buildPlaylistEmbedUrl('https://evil.example/playlist/12345678')).toBeNull();
   });
 
   it('allows only HTTPS Twitch and YouTube URLs for Live stream badges', () => {

@@ -71,6 +71,60 @@ export function parseAllowedSongUrl(
   return null;
 }
 
+const EMBED_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+/**
+ * Converts a validated Spotify or YouTube playlist/track/video URL into a canonical
+ * iframe embed URL restricted strictly to the two CSP `frame-src` origins
+ * (`https://open.spotify.com` and `https://www.youtube-nocookie.com`, `BW-26`).
+ */
+export function buildPlaylistEmbedUrl(
+  raw: string,
+): { embedUrl: string; provider: 'spotify' | 'youtube' } | null {
+  const valid = parseAllowedSongUrl(raw);
+  if (!valid) {
+    return null;
+  }
+  const parsed = new URL(valid.url);
+  const parts = parsed.pathname.split('/').filter(Boolean);
+
+  if (valid.provider === 'spotify') {
+    const startIdx = parts[0] === 'embed' ? 1 : 0;
+    const kind = parts[startIdx];
+    const id = parts[startIdx + 1];
+    if (
+      (kind === 'playlist' || kind === 'album' || kind === 'track') &&
+      id &&
+      EMBED_ID_RE.test(id)
+    ) {
+      return {
+        embedUrl: `https://open.spotify.com/embed/${kind}/${id}`,
+        provider: 'spotify',
+      };
+    }
+    return null;
+  }
+
+  const listId = parsed.searchParams.get('list');
+  if (listId && EMBED_ID_RE.test(listId)) {
+    return {
+      embedUrl: `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(listId)}`,
+      provider: 'youtube',
+    };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const videoId =
+    host === 'youtu.be' ? parts[0] : parts[0] === 'embed' ? parts[1] : parsed.searchParams.get('v');
+  if (videoId && EMBED_ID_RE.test(videoId)) {
+    return {
+      embedUrl: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}`,
+      provider: 'youtube',
+    };
+  }
+  return null;
+}
+
 /**
  * Validates a Live stream URL against Twitch and YouTube HTTPS hosts only (`BW-27`).
  */
@@ -193,6 +247,7 @@ export type SongItem = z.infer<typeof SongItemSchema>;
 export const SongsListResponseSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),
   playlistUrl: z.string().url().nullable(),
+  playlistEmbedUrl: z.string().url().nullable().default(null),
   songs: z.array(SongItemSchema),
 });
 export type SongsListResponse = z.infer<typeof SongsListResponseSchema>;

@@ -166,6 +166,7 @@ export {
   SongItemSchema,
   SongMutationResponseSchema,
   SongsListResponseSchema,
+  buildPlaylistEmbedUrl,
   parseAllowedSongUrl,
   parseAllowedStreamUrl,
   parseLanyardStream,
