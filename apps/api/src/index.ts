@@ -21,6 +21,7 @@ import { AppError, mapErrorToEnvelope } from './lib/errors';
 import { isReadOnlyMode } from './lib/kill-switch';
 import { createLogger } from './lib/logger';
 import { checkD1Health } from './lib/monitoring';
+import type { CloudflareImagesBinding, ImageReencodeFn } from './lib/media-storage';
 import { securityHeadersMiddleware, applySecurityHeaders } from './middleware/security-headers';
 import {
   EVENTS_CACHE_CONTROL,
@@ -101,6 +102,15 @@ import {
 } from './routes/privacy';
 import { handleGetStaffRaid, handlePostStaffRaidLockdown } from './routes/raid';
 import { handleGetWelcome, handlePatchWelcome } from './routes/welcome';
+import {
+  handleCreateShowcase,
+  handleDeleteShowcase,
+  handleGetShowcase,
+  handleReportShowcase,
+  handleServeMedia,
+  handleStaffGetShowcase,
+  handleStaffReviewShowcase,
+} from './routes/showcase';
 import { handleShortLinkRedirect } from './routes/short-links';
 import {
   handleDeleteGuestMessage,
@@ -115,6 +125,8 @@ import { runScheduledTick } from './scheduler/tick';
 export interface WorkerBindings {
   ASSETS?: Fetcher;
   DB?: D1Database;
+  MEDIA?: R2Bucket;
+  IMAGES?: CloudflareImagesBinding;
   ENVIRONMENT?: string;
   DISCORD_BOT_TOKEN?: string;
   DISCORD_CLIENT_ID?: string;
@@ -137,6 +149,7 @@ export interface CreateAppOptions {
   fetchFn?: typeof fetch | undefined;
   sleepFn?: ((ms: number) => Promise<void>) | undefined;
   nowSeconds?: (() => number) | undefined;
+  reencodeImage?: ImageReencodeFn | undefined;
 }
 
 const APP_VERSION = '0.1.0';
@@ -646,6 +659,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       config: activeHubConfig,
       env: envRecord,
       db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
       environment: getEnvironmentName(envRecord),
       nowSeconds: options.nowSeconds,
     });
@@ -1455,6 +1469,135 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       nowSeconds: options.nowSeconds,
     });
     return c.json(payload, 200, { 'Cache-Control': BIRTHDAYS_TODAY_CACHE_CONTROL });
+  });
+
+  app.get('/api/showcase', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const { payload, isAuthenticated } = await handleGetShowcase({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      imagesBinding: c.env?.IMAGES,
+      reencodeImage: options.reencodeImage,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': isAuthenticated ? 'private, no-store' : 'public, s-maxage=60',
+    });
+  });
+
+  app.post('/api/showcase', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCreateShowcase({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      imagesBinding: c.env?.IMAGES,
+      reencodeImage: options.reencodeImage,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, { 'Cache-Control': 'no-store' });
+  });
+
+  app.delete('/api/showcase/:id', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleDeleteShowcase({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/showcase/:id/report', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleReportShowcase({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/staff/showcase', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleStaffGetShowcase({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'private, no-store' });
+  });
+
+  app.patch('/api/staff/showcase/:id', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleStaffReviewShowcase({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/media/:prefix/:filename', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const rawKey = `${c.req.param('prefix')}/${c.req.param('filename')}`;
+    return handleServeMedia({
+      request: c.req.raw,
+      rawKey,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      mediaBucket: c.env?.MEDIA,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
   });
 
   app.post('/discord/interactions', async (c) => {

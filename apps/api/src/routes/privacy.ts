@@ -25,6 +25,7 @@ import {
 import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { serializeClearSecurityCookie } from '../lib/cookies';
 import { AppError } from '../lib/errors';
+import { deleteMediaObject } from '../lib/media-storage';
 import { consumeRateLimit } from '../lib/rate-limit';
 
 const textEncoder = new TextEncoder();
@@ -38,6 +39,7 @@ export interface PrivacyRouteOptions {
   config: HubConfig;
   env: Record<string, unknown>;
   db: D1Database | undefined;
+  mediaBucket?: R2Bucket | undefined;
   environment: string;
   nowSeconds?: (() => number) | undefined;
 }
@@ -398,6 +400,7 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     ideasRes,
     giveawayEntriesRes,
     birthdayRow,
+    showcaseRes,
     sessionCountRow,
   ] = await Promise.all([
     loadUserProfile(db, session.userId),
@@ -475,6 +478,19 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       .bind(session.userId)
       .first<{ day: number; month: number; public: number }>(),
     db
+      .prepare(
+        'SELECT id, kind, caption, url, status, created_at FROM showcase WHERE author_id = ?1 ORDER BY created_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{
+        id: number;
+        kind: string;
+        caption: string;
+        url: string | null;
+        status: string;
+        created_at: number;
+      }>(),
+    db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
       .bind(session.userId)
       .first<{ n: number }>(),
@@ -543,6 +559,14 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
           public: Number(birthdayRow.public) === 1,
         }
       : null,
+    showcaseItems: (showcaseRes.results ?? []).map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      caption: row.caption,
+      url: row.url ?? null,
+      status: row.status,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
     activeSessionCount: Number(sessionCountRow?.n ?? 0),
   });
 }
@@ -583,6 +607,15 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
     });
   }
 
+  // Delete member's R2 showcase objects before deleting D1 rows (SECURITY.md §10).
+  const showcaseKeys = await db
+    .prepare('SELECT r2_key FROM showcase WHERE author_id = ?1 AND r2_key IS NOT NULL')
+    .bind(session.userId)
+    .all<{ r2_key: string }>();
+  for (const row of showcaseKeys.results ?? []) {
+    await deleteMediaObject(options.mediaBucket, row.r2_key);
+  }
+
   const [consentsDel, profilesDel, appealsDel, quotesDel] = await db.batch([
     db.prepare('DELETE FROM consents WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM profiles WHERE user_id = ?1').bind(session.userId),
@@ -614,6 +647,7 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
     db.prepare('DELETE FROM motw_winners WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM giveaway_entries WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM birthdays WHERE user_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM showcase WHERE author_id = ?1').bind(session.userId),
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),

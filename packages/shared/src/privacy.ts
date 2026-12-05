@@ -154,6 +154,18 @@ export const MemberDataExportSchema = z.object({
     })
     .nullable()
     .default(null),
+  showcaseItems: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        kind: z.string(),
+        caption: z.string(),
+        url: z.string().nullable(),
+        status: z.string(),
+        createdAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
   activeSessionCount: z.number().int().nonnegative(),
 });
 
