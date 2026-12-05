@@ -3,25 +3,73 @@
 .booster-section {
   background-color: var(--bg);
   padding-block: clamp(40px, 5vw, 72px);
+  scroll-margin-top: 88px;
 }
 
-.booster-intro,
-.booster-count,
-.booster-empty,
-.booster-optin-note {
-  margin: 0 0 16px;
-  color: var(--mu);
-  max-width: 720px;
+.booster-panel {
+  display: grid;
+  gap: 20px;
 }
 
-.booster-count {
+.booster-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.booster-head-copy {
+  display: grid;
+  gap: 8px;
+  max-width: 660px;
+}
+
+.booster-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.booster-heading {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
   color: var(--tx);
+}
+
+.booster-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tn);
+  border: 1px solid var(--ln);
+  color: var(--tt);
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
+.booster-intro,
+.booster-empty,
+.booster-optin-note {
+  margin: 0;
+  color: var(--mu);
+}
+
+.booster-cta {
+  flex-shrink: 0;
+}
+
+.booster-wall-block,
+.booster-perks-block {
+  display: grid;
+  gap: 12px;
+}
+
 .booster-subheading {
-  margin: 24px 0 12px;
-  font-size: var(--text-card);
+  margin: 0;
+  font-size: 1rem;
   color: var(--tx);
 }
 
@@ -41,9 +89,10 @@
 .booster-perk {
   padding: 12px 16px;
   border: 1px solid var(--ln);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-input);
   background-color: var(--alt);
   color: var(--tx);
+  font-size: 0.9375rem;
 }
 
 .booster-wall {
@@ -87,7 +136,6 @@
 }
 
 .booster-optin-note {
-  margin-top: 16px;
   font-size: 0.875rem;
 }
 

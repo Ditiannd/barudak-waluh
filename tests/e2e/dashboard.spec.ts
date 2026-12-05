@@ -218,6 +218,15 @@ test.describe('Member Dashboard (TB-009 / BW-10)', () => {
     await expect(page.getByText('Dikerjakan')).toBeVisible();
     await expect(page.getByText('Sedang ditinjau oleh tim staff.')).toBeVisible();
 
+    // Reworked sidebar + 2-column card grid at 1440px (Profil | Privasi side-by-side)
+    await expect(page.locator('.dash-sidebar')).toBeVisible();
+    const profilBox = await page.locator('#profil').boundingBox();
+    const privasiBox = await page.locator('#privasi').boundingBox();
+    expect(profilBox).not.toBeNull();
+    expect(privasiBox).not.toBeNull();
+    expect((privasiBox?.x ?? 0) > (profilBox?.x ?? 0)).toBe(true);
+    await expect(page.locator('#aktivitas-saya')).toBeVisible();
+
     // Axe WCAG 2.2 AA check at 1440px and 360px
     for (const viewport of [
       { width: 1440, height: 900 },

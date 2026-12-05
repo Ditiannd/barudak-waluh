@@ -86,9 +86,14 @@ export default function WelcomeChecklist({ locale, csrfToken }: WelcomeChecklist
     return null;
   }
 
+  const progressSteps = Math.min(
+    4,
+    Math.max(0, Math.round((state.completedCount / Math.max(1, state.totalCount)) * 4)),
+  );
+
   return (
     <section id="welcome-checklist" class="dash-card" aria-label={t('welcome.heading')}>
-      <div class="dash-report-head">
+      <div class="dash-card-header">
         <h2 class="dash-card-title">{t('welcome.heading')}</h2>
         <span class="dash-status-tag">
           {t('welcome.progress', {
@@ -96,6 +101,16 @@ export default function WelcomeChecklist({ locale, csrfToken }: WelcomeChecklist
             total: String(state.totalCount),
           })}
         </span>
+      </div>
+      <div
+        class="dash-progress-track"
+        role="progressbar"
+        aria-valuenow={state.completedCount}
+        aria-valuemin={0}
+        aria-valuemax={state.totalCount}
+        aria-label={t('welcome.heading')}
+      >
+        <div class={`dash-progress-fill dash-progress-w${progressSteps}`} />
       </div>
       {error ? (
         <p class="dash-error-text" role="alert">

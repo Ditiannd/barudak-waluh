@@ -1,35 +1,44 @@
+/* Upcoming Discord events section & RSVP cards (TB-006 / BW-06) using Dark Red tokens only. */
+
+.events-section {
+  background-color: var(--bg);
+  padding-block: clamp(56px, 7vw, 96px);
+  scroll-margin-top: 88px;
+}
+
 .events-rsvp-panel {
   display: grid;
-  gap: 1rem;
+  gap: 24px;
 }
 
 .events-rsvp-head {
   display: grid;
-  gap: 0.25rem;
+  gap: 8px;
 }
 
 .events-rsvp-heading {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  color: var(--text-primary);
+  font-size: var(--text-section);
+  line-height: 1.1;
+  color: var(--tx);
 }
 
 .events-rsvp-helper {
   margin: 0;
-  font-size: 0.9375rem;
-  color: var(--text-muted);
+  font-size: var(--text-body);
+  color: var(--mu);
 }
 
 .events-rsvp-notice,
 .events-rsvp-error,
 .events-rsvp-state {
   margin: 0;
-  padding: 0.875rem 1rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--text-muted);
+  padding: 16px 20px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--card);
+  color: var(--mu);
   font-size: 0.9375rem;
 }
 
@@ -38,14 +47,15 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+  gap: 12px;
+  background-color: var(--tn);
+  color: var(--tt);
 }
 
 .events-rsvp-error {
-  border-color: var(--accent);
-  color: var(--text-primary);
+  border-color: var(--rt);
+  background-color: var(--tn);
+  color: var(--tt);
 }
 
 .events-rsvp-state--error {
@@ -53,24 +63,26 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .events-rsvp-login-link {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  min-height: 44px;
+  padding: 8px 18px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background-color: var(--rd);
+  color: var(--on-rd);
   text-decoration: none;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
+  transition: background-color var(--dur-fast) var(--ease-out-expo);
 }
 
 .events-rsvp-login-link:hover {
-  background: var(--accent-hover);
+  background-color: var(--rd);
+  border: 1px solid var(--tx);
 }
 
 .events-rsvp-list {
@@ -78,49 +90,61 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.875rem;
+  gap: 16px;
 }
 
 .events-rsvp-card {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 1rem;
-  padding: 1rem 1.125rem;
+  gap: 20px;
+  padding: 20px 24px;
   border-radius: var(--radius-card);
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
+  border: 1px solid var(--ln);
+  background-color: var(--card);
+  box-shadow: var(--shadow-card);
+  transition:
+    translate var(--dur-fast) var(--ease-out-expo),
+    box-shadow var(--dur-fast) var(--ease-out-expo);
+}
+
+.events-rsvp-card:hover {
+  translate: 0 -3px;
+  box-shadow: var(--shadow-lift);
 }
 
 .events-rsvp-date {
   display: grid;
   place-items: center;
-  min-width: 3.5rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
+  align-content: center;
+  min-width: 68px;
+  min-height: 68px;
+  padding: 10px 12px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--tn);
   text-align: center;
 }
 
 .events-rsvp-day {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--text-primary);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.05;
+  color: var(--tx);
+  font-variant-numeric: tabular-nums;
 }
 
 .events-rsvp-month {
   font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--accent);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--tt);
 }
 
 .events-rsvp-body {
   display: grid;
-  gap: 0.25rem;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -128,68 +152,93 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--text-muted);
+  gap: 8px 12px;
+  font-size: 0.875rem;
+  color: var(--mu);
 }
 
 .events-rsvp-tag {
   display: inline-flex;
   align-items: center;
-  padding: 0.125rem 0.5rem;
+  padding: 2px 10px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-weight: 600;
+  border: 1px solid var(--ln);
+  background-color: var(--cb);
+  color: var(--tx);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .events-rsvp-tag--active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--text-on-accent);
+  background-color: var(--gb);
+  border-color: transparent;
+  color: var(--gt);
+}
+
+.events-rsvp-time {
+  font-variant-numeric: tabular-nums;
 }
 
 .events-rsvp-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 1.0625rem;
-  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--tx);
+  overflow-wrap: anywhere;
 }
 
 .events-rsvp-desc {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
-  color: var(--text-muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--mu);
+  overflow-wrap: anywhere;
 }
 
 .events-rsvp-btn {
-  min-height: 2.75rem;
-  min-width: 6.25rem;
-  padding: 0.5rem 1.125rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 112px;
+  padding: 10px 22px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  border: 1px solid var(--ln);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    translate var(--dur-fast) var(--ease-out-expo),
+    scale var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.events-rsvp-btn:hover:not(:disabled) {
+  translate: 0 -2px;
+}
+
+.events-rsvp-btn:active:not(:disabled) {
+  scale: 0.97;
 }
 
 .events-rsvp-btn--primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--text-on-accent);
+  background-color: var(--rd);
+  border-color: var(--rd);
+  color: var(--on-rd);
 }
 
-.events-rsvp-btn--primary:hover {
-  background: var(--accent-hover);
+.events-rsvp-btn--primary:hover:not(:disabled) {
+  background-color: var(--rd);
+  border-color: var(--tx);
 }
 
 .events-rsvp-btn--joined {
-  background: var(--bg-elevated);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
+  background-color: var(--gb);
+  border-color: var(--gt);
+  color: var(--gt);
 }
 
 .events-rsvp-btn:disabled {
@@ -199,13 +248,15 @@
 
 .events-rsvp-btn:focus-visible,
 .events-rsvp-login-link:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--rt);
   outline-offset: 2px;
 }
 
 @media (max-width: 640px) {
   .events-rsvp-card {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 18px;
+    gap: 14px;
   }
 
   .events-rsvp-actions {
@@ -214,5 +265,14 @@
 
   .events-rsvp-btn {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-rsvp-card:hover,
+  .events-rsvp-btn:hover:not(:disabled),
+  .events-rsvp-btn:active:not(:disabled) {
+    translate: none;
+    scale: none;
   }
 }

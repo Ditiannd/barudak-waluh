@@ -3,12 +3,88 @@
 .ask-section {
   background-color: var(--bg);
   padding-block: clamp(56px, 7vw, 96px);
+  scroll-margin-top: 88px;
 }
 
 .ask-wrap {
   display: flex;
   flex-direction: column;
   gap: 24px;
+}
+
+.ask-top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.ask-tablist {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--ln);
+  background-color: var(--alt);
+}
+
+.ask-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--mu);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out-expo),
+    color var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo);
+}
+
+.ask-tab-btn:hover {
+  color: var(--tx);
+}
+
+.ask-tab-btn.is-active {
+  background-color: var(--rd);
+  border-color: var(--rd);
+  color: var(--on-rd);
+}
+
+.ask-swap-a {
+  animation: ask-swap-in-a var(--dur-swap) var(--ease-out-expo) both;
+}
+
+.ask-swap-b {
+  animation: ask-swap-in-b var(--dur-swap) var(--ease-out-expo) both;
+}
+
+.ask-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ln);
+}
+
+.ask-channel-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--tx);
 }
 
 .ask-header {
@@ -224,8 +300,44 @@
   }
 }
 
+@keyframes ask-swap-in-a {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ask-swap-in-b {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 900px) {
+  .ask-top-bar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .ask-tablist {
+    flex-shrink: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ask-msg {
+  .ask-msg,
+  .ask-swap-a,
+  .ask-swap-b {
     animation: none;
   }
 

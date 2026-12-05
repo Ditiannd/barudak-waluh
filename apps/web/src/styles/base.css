@@ -126,7 +126,8 @@ textarea:focus-visible,
 }
 
 .btn-primary:hover {
-  background-color: var(--dp);
+  background-color: var(--rd);
+  border-color: var(--tx);
 }
 
 .btn-secondary {

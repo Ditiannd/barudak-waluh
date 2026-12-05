@@ -33,6 +33,7 @@ import GiveawaysBoard from './GiveawaysBoard';
 import IdeasBoard from './IdeasBoard';
 import MabarBoard from './MabarBoard';
 import MotwCard from './MotwCard';
+import MyActivityCard from './MyActivityCard';
 import OwnerPanel from './OwnerPanel';
 import PlaylistBoard from './PlaylistBoard';
 import ShowcaseBoard from './ShowcaseBoard';
@@ -42,6 +43,9 @@ import WelcomeChecklist from './WelcomeChecklist';
 export interface MemberDashboardProps {
   locale: Locale;
   timezone?: string;
+  siteName?: string;
+  homeHref?: string;
+  altHref?: string;
 }
 
 const ACCENT_LABEL_KEYS: Record<ProfileAccent, MessageKey> = {
@@ -108,6 +112,9 @@ function formatDate(iso: string | null, locale: Locale, timezone: string): strin
 export default function MemberDashboard({
   locale,
   timezone = 'Asia/Jakarta',
+  siteName = 'Barudak Waluh',
+  homeHref = locale === 'en' ? '/en' : '/',
+  altHref = locale === 'en' ? '/dashboard' : '/en/dashboard',
 }: MemberDashboardProps) {
   const t = createTranslator(locale);
   const dashboardPath = locale === 'en' ? '/en/dashboard' : '/dashboard';
@@ -454,35 +461,48 @@ export default function MemberDashboard({
 
   if (loading) {
     return (
-      <section class="dash-card" role="status" aria-live="polite">
-        <p class="dash-muted">{t('dashboard.loading')}</p>
-      </section>
+      <div class="dash-single-wrap">
+        <h1 class="dash-page-title">{t('dashboard.heading')}</h1>
+        <section class="dash-card" role="status" aria-live="polite">
+          <p class="dash-muted">{t('dashboard.loading')}</p>
+        </section>
+      </div>
     );
   }
 
   if (deleteState === 'done') {
     return (
-      <section class="dash-card" role="status" aria-live="polite">
-        <p class="dash-text">{t('dashboard.data.deleteDone')}</p>
-      </section>
+      <div class="dash-single-wrap">
+        <h1 class="dash-page-title">{t('dashboard.heading')}</h1>
+        <section class="dash-card" role="status" aria-live="polite">
+          <p class="dash-text">{t('dashboard.data.deleteDone')}</p>
+        </section>
+      </div>
     );
   }
 
   if (!me) {
     return (
-      <section class="dash-card dash-login-card">
-        <h2 class="dash-card-title">{t('dashboard.loginHeading')}</h2>
-        <p class="dash-muted">{t('state.loginRequired')}</p>
-        <a href={loginHref} class="dash-btn dash-btn--primary">
-          {t('dashboard.loginCta')}
-        </a>
-      </section>
+      <div class="dash-single-wrap">
+        <h1 class="dash-page-title">{t('dashboard.heading')}</h1>
+        <section class="dash-card dash-login-card">
+          <h2 class="dash-card-title">{t('dashboard.loginHeading')}</h2>
+          <p class="dash-muted">{t('state.loginRequired')}</p>
+          <a href={loginHref} class="dash-btn dash-btn--primary">
+            {t('dashboard.loginCta')}
+          </a>
+        </section>
+      </div>
     );
   }
 
-  return (
-    <div class="dash-layout">
-      <nav class="dash-nav" aria-label={t('dashboard.navLabel')}>
+  const isStaff = me.user.role === 'staff' || me.user.role === 'owner';
+  const isOwner = me.user.role === 'owner';
+
+  const navLinks = (
+    <>
+      <div class="dash-nav-group">
+        <span class="dash-nav-group-label">{t('dashboard.nav.groupMember')}</span>
         <a class="dash-nav-link" href="#profil">
           {t('dashboard.nav.profile')}
         </a>
@@ -492,364 +512,499 @@ export default function MemberDashboard({
         <a class="dash-nav-link" href="#event-saya">
           {t('dashboard.nav.events')}
         </a>
+        <a class="dash-nav-link" href="#data-saya">
+          {t('dashboard.nav.data')}
+        </a>
         <a class="dash-nav-link" href="#kartu-saya">
           {t('dashboard.nav.card')}
+        </a>
+        <a class="dash-nav-link" href="#ulang-tahun">
+          {t('dashboard.nav.birthdays')}
+        </a>
+        <a class="dash-nav-link" href="#welcome-checklist">
+          {t('dashboard.nav.welcome')}
         </a>
         <a class="dash-nav-link" href="#laporan-saya">
           {t('dashboard.nav.reports')}
         </a>
-        {me.user.role === 'staff' || me.user.role === 'owner' ? (
+        <a class="dash-nav-link" href="#aktivitas-saya">
+          {t('dashboard.nav.activity')}
+        </a>
+      </div>
+
+      <div class="dash-nav-group">
+        <span class="dash-nav-group-label">{t('dashboard.nav.groupCommunity')}</span>
+        <a class="dash-nav-link" href="#komunitas-dashboard">
+          {t('dashboard.nav.community')}
+        </a>
+      </div>
+
+      {isStaff ? (
+        <div class="dash-nav-group">
+          <span class="dash-nav-group-label">{t('dashboard.nav.groupStaff')}</span>
           <a class="dash-nav-link" href="#staff-panel">
             {t('dashboard.nav.staff')}
           </a>
-        ) : null}
-        {me.user.role === 'owner' ? (
+        </div>
+      ) : null}
+
+      {isOwner ? (
+        <div class="dash-nav-group">
+          <span class="dash-nav-group-label">{t('dashboard.nav.groupOwner')}</span>
           <a class="dash-nav-link" href="#owner-panel">
             {t('dashboard.nav.owner')}
           </a>
-        ) : null}
-        <a class="dash-nav-link" href="#data-saya">
-          {t('dashboard.nav.data')}
-        </a>
-        <button
-          type="button"
-          class="dash-btn dash-btn--ghost dash-logout-btn"
-          onClick={() => void handleLogout()}
-        >
-          {t('dashboard.logout')}
-        </button>
-      </nav>
-
-      <div class="dash-status-bar" aria-live="polite">
-        {savedFlash ? <span class="dash-saved-pill">{t('dashboard.saved')}</span> : null}
-        {saveError ? <span class="dash-error-pill">{t('dashboard.saveError')}</span> : null}
-      </div>
-
-      <section id="profil" class={`dash-card dash-profile-card dash-accent--${accent}`}>
-        <div class="dash-profile-head">
-          {me.user.avatarUrl ? (
-            <img
-              src={me.user.avatarUrl}
-              alt=""
-              class="dash-avatar"
-              width="64"
-              height="64"
-              loading="lazy"
-              decoding="async"
-            />
-          ) : (
-            <span class="dash-avatar dash-avatar--fallback" aria-hidden="true">
-              {me.user.displayName.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div class="dash-profile-meta">
-            <div class="dash-name-row">
-              <h2 class="dash-card-title">{me.user.displayName}</h2>
-              <span class="dash-role-tag">{t(getRoleLabelKey(me.user.role))}</span>
-            </div>
-            {joinedDate ? <p class="dash-muted">{joinedDate}</p> : null}
-          </div>
+          <a class="dash-nav-link" href="#owner-site-content">
+            {t('dashboard.nav.siteContent')}
+          </a>
         </div>
+      ) : null}
+    </>
+  );
 
-        <div class="dash-accent-group">
-          <p class="dash-field-label">{t('dashboard.profile.accentLabel')}</p>
-          <div class="dash-accent-row">
-            {PROFILE_ACCENTS.map((choice) => (
-              <button
-                key={choice}
-                type="button"
-                class={`dash-accent-btn dash-accent-btn--${choice}${accent === choice ? ' is-active' : ''}`}
-                aria-pressed={accent === choice}
-                onClick={() => {
-                  void handleAccentChange(choice);
-                }}
-              >
-                {t(ACCENT_LABEL_KEYS[choice])}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
+  return (
+    <div class="dash-workspace">
+      <aside class="dash-sidebar" aria-label={t('dashboard.navLabel')}>
+        <div class="dash-sidebar-brand-row">
+          <a class="dash-brand" href={homeHref}>
+            <svg class="dash-brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect width="32" height="32" rx="10" fill="var(--rd)" />
+              <path
+                d="M16 7.5C16 6.2 17.1 5.2 18.4 5.2"
+                stroke="var(--tx)"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <ellipse cx="11.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9" />
+              <ellipse cx="20.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9" />
+              <ellipse cx="16" cy="17.5" rx="4.5" ry="7" fill="var(--on-rd)" />
+            </svg>
+            <span>{siteName}</span>
+          </a>
 
-      <section id="privasi" class="dash-card">
-        <h2 class="dash-card-title">{t('dashboard.privacy.heading')}</h2>
-        <p class="dash-muted">{t('dashboard.privacy.intro')}</p>
-        <ul class="dash-switch-list">
-          {CONSENT_SCOPES.map((scope) => {
-            const enabled = consents[scope];
-            const labelId = `dash-switch-label-${scope}`;
-            return (
-              <li key={scope} class="dash-switch-row">
-                <span id={labelId} class="dash-switch-label">
-                  {t(CONSENT_LABEL_KEYS[scope])}
+          <div class="dash-locale-switch" role="group" aria-label={t('nav.localeLabel')}>
+            {locale === 'id' ? (
+              <>
+                <span class="dash-locale-active" aria-current="true">
+                  {t('nav.localeId')}
                 </span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  aria-labelledby={labelId}
-                  class={`dash-switch${enabled ? ' is-on' : ''}`}
-                  onClick={() => {
-                    void handleConsentToggle(scope);
-                  }}
-                >
-                  <span class="dash-switch-thumb" aria-hidden="true" />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+                <a class="dash-locale-link" href={altHref} aria-label={t('nav.switchLocale')}>
+                  {t('nav.localeEn')}
+                </a>
+              </>
+            ) : (
+              <>
+                <a class="dash-locale-link" href={altHref} aria-label={t('nav.switchLocale')}>
+                  {t('nav.localeId')}
+                </a>
+                <span class="dash-locale-active" aria-current="true">
+                  {t('nav.localeEn')}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
-      <section id="event-saya" class="dash-card">
-        <h2 class="dash-card-title">{t('dashboard.events.heading')}</h2>
-        {rsvps.length === 0 ? (
-          <p class="dash-muted">{t('dashboard.events.empty')}</p>
-        ) : (
-          <ul class="dash-event-list">
-            {rsvps.map((item) => {
-              const ev = eventMap[item.eventId];
-              const eventDate = formatDate(
-                ev?.scheduledStartTime ?? item.updatedAt,
-                locale,
-                timezone,
-              );
-              return (
-                <li key={item.eventId} class="dash-event-row">
-                  <div class="dash-event-info">
-                    <span class="dash-event-name">{ev ? ev.name : item.eventId}</span>
-                    {eventDate ? <span class="dash-muted">{eventDate}</span> : null}
-                  </div>
-                  <div class="dash-event-actions">
-                    <span class="dash-status-tag">{t('dashboard.events.statusGoing')}</span>
+        <nav class="dash-sidebar-nav" aria-label={t('dashboard.navLabel')}>
+          {navLinks}
+        </nav>
+
+        <div class="dash-sidebar-foot">
+          <button
+            type="button"
+            class="dash-btn dash-btn--ghost dash-sidebar-btn"
+            onClick={() => void handleLogout()}
+          >
+            {t('dashboard.logout')}
+          </button>
+          <a class="dash-btn dash-btn--secondary dash-sidebar-btn" href={homeHref}>
+            {t('dashboard.backHome')}
+          </a>
+        </div>
+      </aside>
+
+      <div class="dash-content">
+        <div class="dash-content-head">
+          <div class="dash-heading-row">
+            <h1 class="dash-page-title">{t('dashboard.heading')}</h1>
+          </div>
+
+          <div class="dash-status-bar" aria-live="polite">
+            {savedFlash ? <span class="dash-saved-pill">{t('dashboard.saved')}</span> : null}
+            {saveError ? <span class="dash-error-pill">{t('dashboard.saveError')}</span> : null}
+          </div>
+        </div>
+
+        <details class="dash-mobile-nav">
+          <summary class="dash-mobile-summary">{t('dashboard.menuOpen')}</summary>
+          <nav class="dash-mobile-panel" aria-label={t('dashboard.navLabel')}>
+            {navLinks}
+            <button
+              type="button"
+              class="dash-btn dash-btn--ghost dash-sidebar-btn"
+              onClick={() => void handleLogout()}
+            >
+              {t('dashboard.logout')}
+            </button>
+          </nav>
+        </details>
+
+        <div class="dash-grid-2">
+          <section id="profil" class={`dash-card dash-profile-card dash-accent--${accent}`}>
+            <div class="dash-profile-head">
+              {me.user.avatarUrl ? (
+                <img
+                  src={me.user.avatarUrl}
+                  alt=""
+                  class="dash-avatar"
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                  decoding="async"
+                />
+              ) : (
+                <span class="dash-avatar dash-avatar--fallback" aria-hidden="true">
+                  {me.user.displayName.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <div class="dash-profile-meta">
+                <div class="dash-name-row">
+                  <h2 class="dash-card-title">{me.user.displayName}</h2>
+                  <span class="dash-role-tag">{t(getRoleLabelKey(me.user.role))}</span>
+                </div>
+                {joinedDate ? <p class="dash-muted">{joinedDate}</p> : null}
+              </div>
+            </div>
+
+            <div class="dash-accent-group">
+              <p class="dash-field-label dash-accent-heading">
+                {t('dashboard.profile.accentLabel')}
+              </p>
+              <div class="dash-swatch-row">
+                {PROFILE_ACCENTS.map((choice) => {
+                  const label = t(ACCENT_LABEL_KEYS[choice]);
+                  return (
                     <button
+                      key={choice}
                       type="button"
-                      class="dash-btn dash-btn--ghost"
+                      class={`dash-swatch-btn dash-swatch-btn--${choice}${accent === choice ? ' is-active' : ''}`}
+                      aria-pressed={accent === choice}
+                      title={label}
                       onClick={() => {
-                        void handleCancelRsvp(item.eventId);
+                        void handleAccentChange(choice);
                       }}
                     >
-                      {t('dashboard.events.cancel')}
+                      <span
+                        class={`dash-swatch-dot dash-swatch-dot--${choice}`}
+                        aria-hidden="true"
+                      />
+                      <span class="sr-only">{label}</span>
                     </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
 
-      <section id="kartu-saya" class="dash-card">
-        <h2 class="dash-card-title">{t('dashboard.card.heading')}</h2>
-        <p class="dash-muted">{t('dashboard.card.intro')}</p>
-        <div class="dash-card-builder">
-          <div class="dash-card-canvas-wrap">
-            <canvas
-              ref={cardCanvasRef}
-              class="dash-card-canvas"
-              width={MEMBER_CARD_WIDTH}
-              height={MEMBER_CARD_HEIGHT}
-              aria-label={t('dashboard.card.canvasLabel')}
-            />
-          </div>
-          <div class="dash-card-controls">
-            <label class="dash-field-label" htmlFor="dash-fav-game">
-              {t('dashboard.card.favouriteGameLabel')}
-            </label>
-            <input
-              id="dash-fav-game"
-              type="text"
-              class="dash-input"
-              maxLength={FAVOURITE_GAME_MAX_CHARS}
-              placeholder={t('dashboard.card.favouriteGamePlaceholder')}
-              value={favouriteGame}
-              onInput={(ev) => {
-                setFavouriteGame((ev.currentTarget as HTMLInputElement).value);
-                setCardStatus('idle');
-              }}
-            />
+          <section id="privasi" class="dash-card">
+            <h2 class="dash-card-title">{t('dashboard.privacy.heading')}</h2>
+            <p class="dash-muted">{t('dashboard.privacy.intro')}</p>
+            <ul class="dash-switch-list">
+              {CONSENT_SCOPES.map((scope) => {
+                const enabled = consents[scope];
+                const labelId = `dash-switch-label-${scope}`;
+                return (
+                  <li key={scope} class="dash-switch-row">
+                    <span id={labelId} class="dash-switch-label">
+                      {t(CONSENT_LABEL_KEYS[scope])}
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      aria-labelledby={labelId}
+                      class={`dash-switch${enabled ? ' is-on' : ''}`}
+                      onClick={() => {
+                        void handleConsentToggle(scope);
+                      }}
+                    >
+                      <span class="dash-switch-thumb" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <section id="event-saya" class="dash-card">
+            <h2 class="dash-card-title">{t('dashboard.events.heading')}</h2>
+            {rsvps.length === 0 ? (
+              <p class="dash-muted">{t('dashboard.events.empty')}</p>
+            ) : (
+              <ul class="dash-event-list">
+                {rsvps.map((item) => {
+                  const ev = eventMap[item.eventId];
+                  const eventDate = formatDate(
+                    ev?.scheduledStartTime ?? item.updatedAt,
+                    locale,
+                    timezone,
+                  );
+                  return (
+                    <li key={item.eventId} class="dash-event-row">
+                      <div class="dash-event-info">
+                        <span class="dash-event-name">{ev ? ev.name : item.eventId}</span>
+                        {eventDate ? <span class="dash-muted">{eventDate}</span> : null}
+                      </div>
+                      <div class="dash-event-actions">
+                        <span class="dash-status-tag">{t('dashboard.events.statusGoing')}</span>
+                        <button
+                          type="button"
+                          class="dash-btn dash-btn--ghost"
+                          onClick={() => {
+                            void handleCancelRsvp(item.eventId);
+                          }}
+                        >
+                          {t('dashboard.events.cancel')}
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section id="data-saya" class="dash-card">
+            <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
+            <p class="dash-muted">{t('dashboard.data.intro')}</p>
             <div class="dash-data-actions">
-              <button
-                type="button"
-                class="dash-btn dash-btn--primary"
-                onClick={() => {
-                  void handleDownloadCard();
-                }}
-              >
-                {t('dashboard.card.downloadBtn')}
-              </button>
               <button
                 type="button"
                 class="dash-btn dash-btn--secondary"
                 onClick={() => {
-                  void handleShareCard();
+                  void handleExportData();
                 }}
               >
-                {t('dashboard.card.shareBtn')}
+                {t('dashboard.data.exportBtn')}
               </button>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  class="dash-btn dash-btn--danger"
+                  onClick={() => {
+                    setConfirmDelete(true);
+                    setDeleteState('idle');
+                  }}
+                >
+                  {t('dashboard.data.deleteBtn')}
+                </button>
+              ) : null}
             </div>
-            {cardStatus === 'downloaded' ? (
-              <p class="dash-saved-pill" role="status">
-                {t('dashboard.card.downloaded')}
-              </p>
-            ) : null}
-            {cardStatus === 'shared' ? (
-              <p class="dash-saved-pill" role="status">
-                {t('dashboard.card.shared')}
-              </p>
-            ) : null}
-            {cardStatus === 'error' ? (
+
+            {exportError ? (
               <p class="dash-error-text" role="alert">
-                {t('dashboard.card.error')}
+                {t('dashboard.data.exportError')}
               </p>
             ) : null}
-          </div>
-        </div>
-      </section>
 
-      <section id="laporan-saya" class="dash-card">
-        <h2 class="dash-card-title">{t('dashboard.reports.heading')}</h2>
-        {myReports.length === 0 ? (
-          <p class="dash-muted">{t('dashboard.reports.empty')}</p>
-        ) : (
-          <ul class="dash-event-list">
-            {myReports.map((item) => {
-              const reportDate = formatDate(item.updatedAt, locale, timezone);
-              return (
-                <li key={item.id} class="dash-report-row">
-                  <div class="dash-report-head">
-                    <span class="dash-role-tag">{t(REPORT_KIND_KEYS[item.kind])}</span>
-                    <span class="dash-status-tag">{t(REPORT_STATUS_KEYS[item.status])}</span>
-                    {reportDate ? <span class="dash-muted">{reportDate}</span> : null}
-                  </div>
-                  {item.publicNote ? (
-                    <p class="dash-report-note">
-                      <strong>{`${t('dashboard.reports.staffNote')}: `}</strong>
-                      {item.publicNote}
-                    </p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {me.user.role === 'staff' || me.user.role === 'owner' ? (
-        <StaffPanel locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
-      ) : null}
-
-      {me.user.role === 'owner' ? <OwnerPanel locale={locale} csrfToken={me.csrfToken} /> : null}
-
-      <WelcomeChecklist locale={locale} csrfToken={me.csrfToken} />
-
-      <MabarBoard
-        locale={locale}
-        userId={me.user.id}
-        role={me.user.role}
-        csrfToken={me.csrfToken}
-      />
-
-      <IdeasBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
-
-      <MotwCard locale={locale} userId={me.user.id} role={me.user.role} csrfToken={me.csrfToken} />
-
-      <GiveawaysBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
-
-      <BirthdaysCard locale={locale} csrfToken={me.csrfToken} />
-
-      <ShowcaseBoard
-        locale={locale}
-        userId={me.user.id}
-        role={me.user.role}
-        csrfToken={me.csrfToken}
-      />
-
-      <PlaylistBoard
-        locale={locale}
-        userId={me.user.id}
-        role={me.user.role}
-        csrfToken={me.csrfToken}
-      />
-
-      <section id="data-saya" class="dash-card">
-        <h2 class="dash-card-title">{t('dashboard.data.heading')}</h2>
-        <p class="dash-muted">{t('dashboard.data.intro')}</p>
-        <div class="dash-data-actions">
-          <button
-            type="button"
-            class="dash-btn dash-btn--secondary"
-            onClick={() => {
-              void handleExportData();
-            }}
-          >
-            {t('dashboard.data.exportBtn')}
-          </button>
-          {!confirmDelete ? (
-            <button
-              type="button"
-              class="dash-btn dash-btn--danger"
-              onClick={() => {
-                setConfirmDelete(true);
-                setDeleteState('idle');
-              }}
-            >
-              {t('dashboard.data.deleteBtn')}
-            </button>
-          ) : null}
-        </div>
-
-        {exportError ? (
-          <p class="dash-error-text" role="alert">
-            {t('dashboard.data.exportError')}
-          </p>
-        ) : null}
-
-        {confirmDelete ? (
-          <div
-            class="dash-confirm-box"
-            role="region"
-            aria-label={t('dashboard.data.deleteConfirmTitle')}
-          >
-            <p class="dash-confirm-title">{t('dashboard.data.deleteConfirmTitle')}</p>
-            <p class="dash-muted">{t('dashboard.data.deleteConfirmBody')}</p>
-            <div class="dash-data-actions">
-              <button
-                type="button"
-                class="dash-btn dash-btn--danger"
-                disabled={deleteState === 'working'}
-                onClick={() => {
-                  void handleDeleteData();
-                }}
+            {confirmDelete ? (
+              <div
+                class="dash-confirm-box"
+                role="region"
+                aria-label={t('dashboard.data.deleteConfirmTitle')}
               >
-                {t('dashboard.data.deleteConfirmBtn')}
-              </button>
-              <button
-                type="button"
-                class="dash-btn dash-btn--ghost"
-                onClick={() => setConfirmDelete(false)}
-              >
-                {t('dashboard.data.deleteCancelBtn')}
-              </button>
+                <p class="dash-confirm-title">{t('dashboard.data.deleteConfirmTitle')}</p>
+                <p class="dash-muted">{t('dashboard.data.deleteConfirmBody')}</p>
+                <div class="dash-data-actions">
+                  <button
+                    type="button"
+                    class="dash-btn dash-btn--danger"
+                    disabled={deleteState === 'working'}
+                    onClick={() => {
+                      void handleDeleteData();
+                    }}
+                  >
+                    {t('dashboard.data.deleteConfirmBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    class="dash-btn dash-btn--ghost"
+                    onClick={() => setConfirmDelete(false)}
+                  >
+                    {t('dashboard.data.deleteCancelBtn')}
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {deleteState === 'fresh_login' ? (
+              <div class="dash-confirm-box" role="alert">
+                <p class="dash-text">{t('dashboard.data.deleteFreshLogin')}</p>
+                <a href={loginHref} class="dash-btn dash-btn--primary">
+                  {t('dashboard.loginCta')}
+                </a>
+              </div>
+            ) : null}
+
+            {deleteState === 'error' ? (
+              <p class="dash-error-text" role="alert">
+                {t('dashboard.data.deleteError')}
+              </p>
+            ) : null}
+          </section>
+
+          <section id="kartu-saya" class="dash-card">
+            <h2 class="dash-card-title">{t('dashboard.card.heading')}</h2>
+            <p class="dash-muted">{t('dashboard.card.intro')}</p>
+            <div class="dash-card-builder">
+              <div class="dash-card-canvas-wrap">
+                <canvas
+                  ref={cardCanvasRef}
+                  class="dash-card-canvas"
+                  width={MEMBER_CARD_WIDTH}
+                  height={MEMBER_CARD_HEIGHT}
+                  aria-label={t('dashboard.card.canvasLabel')}
+                />
+              </div>
+              <div class="dash-card-controls">
+                <label class="dash-field-label" htmlFor="dash-fav-game">
+                  {t('dashboard.card.favouriteGameLabel')}
+                </label>
+                <input
+                  id="dash-fav-game"
+                  type="text"
+                  class="dash-input"
+                  maxLength={FAVOURITE_GAME_MAX_CHARS}
+                  placeholder={t('dashboard.card.favouriteGamePlaceholder')}
+                  value={favouriteGame}
+                  onInput={(ev) => {
+                    setFavouriteGame((ev.currentTarget as HTMLInputElement).value);
+                    setCardStatus('idle');
+                  }}
+                />
+                <div class="dash-data-actions">
+                  <button
+                    type="button"
+                    class="dash-btn dash-btn--primary"
+                    onClick={() => {
+                      void handleDownloadCard();
+                    }}
+                  >
+                    {t('dashboard.card.downloadBtn')}
+                  </button>
+                  <button
+                    type="button"
+                    class="dash-btn dash-btn--secondary"
+                    onClick={() => {
+                      void handleShareCard();
+                    }}
+                  >
+                    {t('dashboard.card.shareBtn')}
+                  </button>
+                </div>
+                {cardStatus === 'downloaded' ? (
+                  <p class="dash-saved-pill" role="status">
+                    {t('dashboard.card.downloaded')}
+                  </p>
+                ) : null}
+                {cardStatus === 'shared' ? (
+                  <p class="dash-saved-pill" role="status">
+                    {t('dashboard.card.shared')}
+                  </p>
+                ) : null}
+                {cardStatus === 'error' ? (
+                  <p class="dash-error-text" role="alert">
+                    {t('dashboard.card.error')}
+                  </p>
+                ) : null}
+              </div>
             </div>
+          </section>
+
+          <BirthdaysCard locale={locale} csrfToken={me.csrfToken} />
+
+          <WelcomeChecklist locale={locale} csrfToken={me.csrfToken} />
+
+          <section id="laporan-saya" class="dash-card">
+            <h2 class="dash-card-title">{t('dashboard.reports.heading')}</h2>
+            {myReports.length === 0 ? (
+              <p class="dash-muted">{t('dashboard.reports.empty')}</p>
+            ) : (
+              <ul class="dash-event-list">
+                {myReports.map((item) => {
+                  const reportDate = formatDate(item.updatedAt, locale, timezone);
+                  return (
+                    <li key={item.id} class="dash-report-row">
+                      <div class="dash-report-head">
+                        <span class="dash-role-tag">{t(REPORT_KIND_KEYS[item.kind])}</span>
+                        <span class="dash-status-tag">{t(REPORT_STATUS_KEYS[item.status])}</span>
+                        {reportDate ? <span class="dash-muted">{reportDate}</span> : null}
+                      </div>
+                      {item.publicNote ? (
+                        <p class="dash-report-note">
+                          <strong>{`${t('dashboard.reports.staffNote')}: `}</strong>
+                          {item.publicNote}
+                        </p>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <MyActivityCard locale={locale} userId={me.user.id} />
+        </div>
+
+        <div id="komunitas-dashboard" class="dash-section-block">
+          <h2 class="dash-section-label">{t('dashboard.nav.groupCommunity')}</h2>
+          <div class="dash-grid-2">
+            <MabarBoard
+              locale={locale}
+              userId={me.user.id}
+              role={me.user.role}
+              csrfToken={me.csrfToken}
+            />
+
+            <IdeasBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
+
+            <MotwCard
+              locale={locale}
+              userId={me.user.id}
+              role={me.user.role}
+              csrfToken={me.csrfToken}
+            />
+
+            <GiveawaysBoard locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
+
+            <ShowcaseBoard
+              locale={locale}
+              userId={me.user.id}
+              role={me.user.role}
+              csrfToken={me.csrfToken}
+            />
+
+            <PlaylistBoard
+              locale={locale}
+              userId={me.user.id}
+              role={me.user.role}
+              csrfToken={me.csrfToken}
+            />
+          </div>
+        </div>
+
+        {isStaff ? (
+          <div class="dash-section-block">
+            <StaffPanel locale={locale} role={me.user.role} csrfToken={me.csrfToken} />
           </div>
         ) : null}
 
-        {deleteState === 'fresh_login' ? (
-          <div class="dash-confirm-box" role="alert">
-            <p class="dash-text">{t('dashboard.data.deleteFreshLogin')}</p>
-            <a href={loginHref} class="dash-btn dash-btn--primary">
-              {t('dashboard.loginCta')}
-            </a>
+        {isOwner ? (
+          <div class="dash-section-block">
+            <OwnerPanel locale={locale} csrfToken={me.csrfToken} />
           </div>
         ) : null}
-
-        {deleteState === 'error' ? (
-          <p class="dash-error-text" role="alert">
-            {t('dashboard.data.deleteError')}
-          </p>
-        ) : null}
-      </section>
+      </div>
     </div>
   );
 }

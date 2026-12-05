@@ -79,7 +79,30 @@
 .site-header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.nav-locale-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--ln);
+  background-color: var(--alt);
+}
+
+.nav-locale-active {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 36px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background-color: var(--cb);
+  color: var(--tx);
+  font-size: 0.8125rem;
+  font-weight: 700;
 }
 
 .nav-locale-pill {
@@ -87,25 +110,26 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  min-width: 44px;
-  padding: 6px 14px;
+  min-width: 38px;
+  padding: 6px 10px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--ln);
-  background-color: var(--card);
-  color: var(--tx);
-  font-size: 0.875rem;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--mu);
+  font-size: 0.8125rem;
   font-weight: 700;
   text-decoration: none;
   transition:
-    translate var(--dur-fast) var(--ease-out-expo),
-    border-color var(--dur-fast) var(--ease-out-expo);
+    color var(--dur-fast) var(--ease-out-expo),
+    background-color var(--dur-fast) var(--ease-out-expo);
 }
 
 .nav-locale-pill:hover {
-  translate: 0 -2px;
-  border-color: var(--rt);
+  color: var(--tx);
+  background-color: var(--card);
 }
 
+.btn.nav-login-desktop,
 .btn.nav-join-desktop {
   display: none;
 }
@@ -167,6 +191,11 @@
   color: var(--tt);
 }
 
+.nav-mobile-panel .btn-secondary {
+  margin-top: 6px;
+  justify-content: center;
+}
+
 .nav-mobile-panel .btn-primary {
   margin-top: 8px;
   color: var(--on-rd);
@@ -174,7 +203,8 @@
 }
 
 .nav-mobile-panel .btn-primary:hover {
-  background-color: var(--dp);
+  background-color: var(--rd);
+  border-color: var(--tx);
   color: var(--on-rd);
 }
 
@@ -225,7 +255,7 @@
 .hero-accent-word {
   position: relative;
   display: inline-block;
-  color: var(--tx);
+  color: var(--rt);
 }
 
 .hero-accent-word::after {
@@ -563,11 +593,29 @@
   }
 }
 
-@media (min-width: 960px) {
+@media (max-width: 420px) {
+  .site-brand {
+    font-size: 1.0625rem;
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+
+  .nav-mobile-summary {
+    padding: 8px 12px;
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 1040px) {
   .site-nav-desktop {
     display: flex;
   }
 
+  .btn.nav-login-desktop,
   .btn.nav-join-desktop {
     display: inline-flex;
   }

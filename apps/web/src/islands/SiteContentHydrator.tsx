@@ -4,7 +4,7 @@ import {
   type SiteContentKey,
   type SiteContentOverridesMap,
 } from '@barudak-waluh/shared';
-import type { Locale } from '../i18n';
+import { createTranslator, type Locale } from '../i18n';
 
 export interface SiteContentHydratorProps {
   locale: Locale;
@@ -94,8 +94,22 @@ export default function SiteContentHydrator({ locale }: SiteContentHydratorProps
       }
     }
 
+    const t = createTranslator(locale);
+    const onLiveStatus = (ev: Event) => {
+      const custom = ev as CustomEvent<{ onlineCount?: unknown }>;
+      const count = custom.detail?.onlineCount;
+      if (typeof count === 'number' && Number.isFinite(count) && count > 0) {
+        const label = t('hero.onlineShort', { n: count });
+        for (const node of document.querySelectorAll('[data-live-online]')) {
+          setElementTextIfChanged(node, label);
+        }
+      }
+    };
+    window.addEventListener('bw:live-status', onLiveStatus);
+
     void hydrate();
     return () => {
+      window.removeEventListener('bw:live-status', onLiveStatus);
       controller.abort();
       observer?.disconnect();
     };

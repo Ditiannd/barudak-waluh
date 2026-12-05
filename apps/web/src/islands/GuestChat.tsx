@@ -7,6 +7,7 @@ import {
   type GuestThreadResponse,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
+import ChatPeek from './ChatPeek';
 
 export interface GuestChatProps {
   locale: Locale;
@@ -14,6 +15,7 @@ export interface GuestChatProps {
   turnstileSiteKey?: string | undefined;
   maxChars?: number;
   timezone?: string;
+  enablePeek?: boolean;
 }
 
 declare global {
@@ -66,8 +68,11 @@ export default function GuestChat({
   turnstileSiteKey,
   maxChars = GUEST_MESSAGE_MAX_DEFAULT,
   timezone = 'Asia/Jakarta',
+  enablePeek = false,
 }: GuestChatProps) {
   const t = createTranslator(locale);
+  const [activeMode, setActiveMode] = useState<'live' | 'peek'>('live');
+  const [swapTick, setSwapTick] = useState(0);
   const [thread, setThread] = useState<GuestThreadResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
@@ -313,176 +318,252 @@ export default function GuestChat({
   const isClosed = Boolean(thread?.closed);
   const isStale = Boolean(thread?.stale);
   const isReadOnly = isClosed || isStale || muted || unavailable;
+  const swapClass = swapTick === 0 ? '' : swapTick % 2 === 1 ? 'ask-swap-a' : 'ask-swap-b';
+
+  const switchMode = (nextMode: 'live' | 'peek') => {
+    if (nextMode === activeMode) {
+      return;
+    }
+    setActiveMode(nextMode);
+    setSwapTick((prev) => prev + 1);
+  };
+
+  const handleTabKeyDown = (ev: KeyboardEvent, current: 'live' | 'peek') => {
+    if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+      ev.preventDefault();
+      const next = current === 'live' ? 'peek' : 'live';
+      switchMode(next);
+      document.getElementById(`ask-tab-${next}`)?.focus();
+    }
+  };
 
   return (
     <div class="ask-wrap">
-      <div class="ask-header">
-        <h2>{t('ask.heading')}</h2>
-        <p>{t('ask.body')}</p>
-        <div class="ask-rules-row">
-          <span>{t('ask.rulesLine')}</span>
-          <a href={rulesHref}>{t('ask.rulesLink')}</a>
+      <div class="ask-top-bar">
+        <div class="ask-header">
+          <h2>{t('ask.heading')}</h2>
+          <p>{t('ask.body')}</p>
+          <div class="ask-rules-row">
+            <span>{t('ask.rulesLine')}</span>
+            <a href={rulesHref}>{t('ask.rulesLink')}</a>
+          </div>
         </div>
-      </div>
 
-      <div class="card ask-card">
-        {isClosed && (
-          <div class="ask-banner" role="status">
-            <span>{t('state.guestClosed')}</span>
-          </div>
-        )}
-
-        {muted && (
-          <div class="ask-banner" role="status">
-            <span>{t('state.guestMuted')}</span>
-          </div>
-        )}
-
-        {isStale && (
-          <div class="ask-banner" role="status">
-            <span>{t('state.unavailable')}</span>
-          </div>
-        )}
-
-        {loading && (
-          <div role="status">
-            <p>{t('ask.loading')}</p>
-          </div>
-        )}
-
-        {!loading && unavailable && !thread && (
-          <div class="ask-banner" role="status">
-            <span>{t('state.unavailable')}</span>
-            <button type="button" class="btn btn-secondary" onClick={() => void loadThread()}>
-              {t('live.retry')}
+        {enablePeek && (
+          <div class="ask-tablist" role="tablist" aria-label={t('ask.tabsLabel')}>
+            <button
+              id="ask-tab-live"
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'live'}
+              aria-controls="ask-panel-live"
+              tabIndex={activeMode === 'live' ? 0 : -1}
+              class={`ask-tab-btn${activeMode === 'live' ? ' is-active' : ''}`}
+              onClick={() => switchMode('live')}
+              onKeyDown={(ev) => handleTabKeyDown(ev, 'live')}
+            >
+              {t('ask.tab.live')}
+            </button>
+            <button
+              id="ask-tab-peek"
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'peek'}
+              aria-controls="ask-panel-peek"
+              tabIndex={activeMode === 'peek' ? 0 : -1}
+              class={`ask-tab-btn${activeMode === 'peek' ? ' is-active' : ''}`}
+              onClick={() => switchMode('peek')}
+              onKeyDown={(ev) => handleTabKeyDown(ev, 'peek')}
+            >
+              {t('ask.tab.peek')}
             </button>
           </div>
         )}
-
-        {thread && (
-          <div class="ask-thread" aria-live="polite">
-            {thread.messages.length === 0 ? (
-              <p>{t('ask.emptyThread')}</p>
-            ) : (
-              thread.messages.map((msg) => (
-                <div key={msg.id} class={`ask-msg${msg.authorKind === 'guest' ? ' is-guest' : ''}`}>
-                  <div class="ask-msg-meta">
-                    <span class="ask-msg-author">{msg.authorName}</span>
-                    <span
-                      class={`ask-role-badge${
-                        msg.authorKind === 'owner'
-                          ? ' is-owner'
-                          : msg.authorKind === 'staff'
-                            ? ' is-staff'
-                            : ''
-                      }`}
-                    >
-                      {t(ROLE_BADGE_KEYS[msg.authorKind])}
-                    </span>
-                    <span class="ask-msg-time">
-                      {formatMsgTime(msg.createdAt, locale, timezone)}
-                    </span>
-                  </div>
-                  <p class="ask-msg-text">{msg.content}</p>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {showQuietHint && (
-          <div class="ask-quiet-box" role="status">
-            <p>{t('ask.quietNotice')}</p>
-            <a href="#isi">{t('nav.inside')}</a>
-          </div>
-        )}
-
-        {!isReadOnly && !sessionNickname && (
-          <form class="ask-field-stack" onSubmit={(ev) => void handleStartSession(ev)}>
-            <label class="ask-field-label" for="guest-nickname">
-              {t('ask.nicknameLabel')}
-            </label>
-            <div class="ask-form-row">
-              <input
-                id="guest-nickname"
-                type="text"
-                class="input"
-                minLength={3}
-                maxLength={20}
-                required
-                value={nicknameInput}
-                placeholder={t('ask.nicknamePlaceholder')}
-                onInput={(ev) => {
-                  markInteraction(true);
-                  setNicknameInput((ev.target as HTMLInputElement).value);
-                }}
-              />
-              <button type="submit" class="btn btn-primary" disabled={submitting}>
-                {submitting ? t('ask.sending') : t('ask.startSession')}
-              </button>
-            </div>
-            {turnstileSiteKey && <div ref={turnstileBoxRef} />}
-          </form>
-        )}
-
-        {!isReadOnly && sessionNickname && (
-          <form
-            class="ask-field-stack"
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              void sendGuestText(messageInput);
-            }}
-          >
-            <label class="ask-field-label" for="guest-message">
-              {t('ask.inputLabel')}
-            </label>
-            <div class="ask-form-row">
-              <input
-                id="guest-message"
-                type="text"
-                class="input"
-                maxLength={maxChars}
-                required
-                value={messageInput}
-                placeholder={t('ask.inputPlaceholder')}
-                onInput={(ev) => {
-                  markInteraction(true);
-                  setMessageInput((ev.target as HTMLInputElement).value);
-                }}
-              />
-              <button type="submit" class="btn btn-primary" disabled={submitting}>
-                {submitting ? t('ask.sending') : t('ask.send')}
-              </button>
-            </div>
-            <div class="ask-char-meta">
-              <span>{t('ask.charCount', { n: messageInput.length, max: maxChars })}</span>
-            </div>
-
-            <div class="ask-quick-row" role="group" aria-label={t('ask.quickLabel')}>
-              {QUICK_CHIPS.map((key) => {
-                const label = t(key);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    class="ask-quick-chip"
-                    disabled={submitting}
-                    onClick={() => void sendGuestText(label)}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </form>
-        )}
-
-        {errorMsg && (
-          <p class="ask-error" role="alert">
-            {errorMsg}
-          </p>
-        )}
       </div>
+
+      {enablePeek && activeMode === 'peek' ? (
+        <div
+          id="ask-panel-peek"
+          role="tabpanel"
+          aria-labelledby="ask-tab-peek"
+          class={swapClass || undefined}
+        >
+          <ChatPeek locale={locale} timezone={timezone} />
+        </div>
+      ) : (
+        <div
+          id="ask-panel-live"
+          role={enablePeek ? 'tabpanel' : undefined}
+          aria-labelledby={enablePeek ? 'ask-tab-live' : undefined}
+          class={`card ask-card ${swapClass}`.trim()}
+        >
+          <div class="ask-card-head">
+            <span class="ask-channel-pill">
+              <span class="live-dot" aria-hidden="true" />
+              <span>{t('ask.channelBadge')}</span>
+            </span>
+          </div>
+          {isClosed && (
+            <div class="ask-banner" role="status">
+              <span>{t('state.guestClosed')}</span>
+            </div>
+          )}
+
+          {muted && (
+            <div class="ask-banner" role="status">
+              <span>{t('state.guestMuted')}</span>
+            </div>
+          )}
+
+          {isStale && (
+            <div class="ask-banner" role="status">
+              <span>{t('state.unavailable')}</span>
+            </div>
+          )}
+
+          {loading && (
+            <div role="status">
+              <p>{t('ask.loading')}</p>
+            </div>
+          )}
+
+          {!loading && unavailable && !thread && (
+            <div class="ask-banner" role="status">
+              <span>{t('state.unavailable')}</span>
+              <button type="button" class="btn btn-secondary" onClick={() => void loadThread()}>
+                {t('live.retry')}
+              </button>
+            </div>
+          )}
+
+          {thread && (
+            <div class="ask-thread" aria-live="polite">
+              {thread.messages.length === 0 ? (
+                <p>{t('ask.emptyThread')}</p>
+              ) : (
+                thread.messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    class={`ask-msg${msg.authorKind === 'guest' ? ' is-guest' : ''}`}
+                  >
+                    <div class="ask-msg-meta">
+                      <span class="ask-msg-author">{msg.authorName}</span>
+                      <span
+                        class={`ask-role-badge${
+                          msg.authorKind === 'owner'
+                            ? ' is-owner'
+                            : msg.authorKind === 'staff'
+                              ? ' is-staff'
+                              : ''
+                        }`}
+                      >
+                        {t(ROLE_BADGE_KEYS[msg.authorKind])}
+                      </span>
+                      <span class="ask-msg-time">
+                        {formatMsgTime(msg.createdAt, locale, timezone)}
+                      </span>
+                    </div>
+                    <p class="ask-msg-text">{msg.content}</p>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {showQuietHint && (
+            <div class="ask-quiet-box" role="status">
+              <p>{t('ask.quietNotice')}</p>
+              <a href="#isi">{t('nav.inside')}</a>
+            </div>
+          )}
+
+          {!isReadOnly && !sessionNickname && (
+            <form class="ask-field-stack" onSubmit={(ev) => void handleStartSession(ev)}>
+              <label class="ask-field-label" for="guest-nickname">
+                {t('ask.nicknameLabel')}
+              </label>
+              <div class="ask-form-row">
+                <input
+                  id="guest-nickname"
+                  type="text"
+                  class="input"
+                  minLength={3}
+                  maxLength={20}
+                  required
+                  value={nicknameInput}
+                  placeholder={t('ask.nicknamePlaceholder')}
+                  onInput={(ev) => {
+                    markInteraction(true);
+                    setNicknameInput((ev.target as HTMLInputElement).value);
+                  }}
+                />
+                <button type="submit" class="btn btn-primary" disabled={submitting}>
+                  {submitting ? t('ask.sending') : t('ask.startSession')}
+                </button>
+              </div>
+              {turnstileSiteKey && <div ref={turnstileBoxRef} />}
+            </form>
+          )}
+
+          {!isReadOnly && sessionNickname && (
+            <form
+              class="ask-field-stack"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                void sendGuestText(messageInput);
+              }}
+            >
+              <label class="ask-field-label" for="guest-message">
+                {t('ask.inputLabel')}
+              </label>
+              <div class="ask-form-row">
+                <input
+                  id="guest-message"
+                  type="text"
+                  class="input"
+                  maxLength={maxChars}
+                  required
+                  value={messageInput}
+                  placeholder={t('ask.inputPlaceholder')}
+                  onInput={(ev) => {
+                    markInteraction(true);
+                    setMessageInput((ev.target as HTMLInputElement).value);
+                  }}
+                />
+                <button type="submit" class="btn btn-primary" disabled={submitting}>
+                  {submitting ? t('ask.sending') : t('ask.send')}
+                </button>
+              </div>
+              <div class="ask-char-meta">
+                <span>{t('ask.charCount', { n: messageInput.length, max: maxChars })}</span>
+              </div>
+
+              <div class="ask-quick-row" role="group" aria-label={t('ask.quickLabel')}>
+                {QUICK_CHIPS.map((key) => {
+                  const label = t(key);
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      class="ask-quick-chip"
+                      disabled={submitting}
+                      onClick={() => void sendGuestText(label)}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </form>
+          )}
+
+          {errorMsg && (
+            <p class="ask-error" role="alert">
+              {errorMsg}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
