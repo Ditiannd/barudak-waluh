@@ -26,7 +26,7 @@ The agent cannot do these. It MUST stop and ask for them. **Never paste secret v
 
 | ID | Task | Result |
 |---|---|---|
-| H-16 | Create the public text channel `ruang-tamu` (MAIN category, slowmode 3 s, topic stating that messages are shown on the website, pinned explainer) and its webhook | Channel ID in config, secret WEBHOOK_TAMU |
+| H-16 | Create the public text channel `chat-web` (MAIN category, slowmode 3 s, topic stating that messages are shown on the website, pinned explainer) and its webhook | Channel ID in config, secret WEBHOOK_TAMU |
 | H-17 | Provide the role IDs for Owner, Staff, Customer, Server Bot | Fill roleIds in config |
 | H-18 | Choose the peek channel (default chat-su) and post a notice there that opted-in messages may appear on the website | Channel ID in config |
 | H-19 | Decide which staff may ban (default none) and who approves announcements | staffCanBan and approval setting |
