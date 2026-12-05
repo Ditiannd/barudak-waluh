@@ -38,6 +38,7 @@ export default defineConfig({
     staffCanBan: false,
   },
   channels: {
+    // Public guest-chat channel (#chat-web); keeps internal `lobby` key & `WEBHOOK_TAMU` binding.
     lobby: 'TODO',
     peek: 'TODO',
     announcements: 'TODO',

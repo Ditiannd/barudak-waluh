@@ -83,7 +83,7 @@ export default defineConfig({
     staffCanBan: false,
   },
   channels: {
-    lobby: 'TODO',            // public guest chat channel (ruang-tamu)
+    lobby: 'TODO',            // public guest chat channel (#chat-web)
     peek: 'TODO',             // chat-su
     announcements: 'TODO', quotes: 'TODO', rules: 'TODO', welcome: 'TODO', media: 'TODO',
     lfg: 'TODO',              // forum channel for mabar posts

@@ -320,7 +320,7 @@ export async function handleMuteGuestSession(
 
 /**
  * POST /api/staff/messages/:id/delete (`TB-010` / `BW-11`, `DESIGN.md` §6.2):
- * Deletes a guest chat message from Discord (`#ruang-tamu`) and D1, invalidating the thread cache.
+ * Deletes a guest chat message from Discord (`#chat-web`) and D1, invalidating the thread cache.
  */
 export async function handleDeleteGuestMessage(
   options: StaffGuestRouteOptions & { rawMessageId: string },

@@ -50,7 +50,7 @@ English drafts: Busy, Quiet, Open, Playing, Live now, Soon. Hint: Usually busies
 | Place | Indonesian | English (draft) |
 |---|---|---|
 | Heading | Belum join? Tanya dulu. | Not joined yet? Ask first. |
-| Body | Ngobrol sama penghuni tanpa daftar. Pesanmu muncul di channel publik #ruang-tamu dan dibalas langsung dari Discord. | Talk to members without signing up. Your message appears in the public channel #ruang-tamu and is answered right from Discord. |
+| Body | Ngobrol sama penghuni tanpa daftar. Pesanmu muncul di channel publik #chat-web dan dibalas langsung dari Discord. | Talk to members without signing up. Your message appears in the public channel #chat-web and is answered right from Discord. |
 | Rules line | Tanpa akun. Tanpa link atau file. Dimoderasi staff. | No account. No links or files. Moderated by staff. |
 | Tabs | Tanya langsung, Intip obrolan | Ask live, Peek at the chat |
 | Sample thread (preview only) | Tamu · Raka: Hai, servernya seru beneran? / Penghuni · Owner: Seru kok. Mampir aja ke voice. | Guest · Raka: Hi, is the server really fun? / Member · Owner: It is. Drop by a voice room. |
