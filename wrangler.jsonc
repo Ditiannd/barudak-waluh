@@ -25,9 +25,12 @@
       "migrations_dir": "./migrations",
     },
   ],
-  // Enable R2 in Cloudflare Dashboard (code 10042) and run `wrangler r2 bucket create barudak-waluh-media`,
-  // then uncomment the private bucket binding below (never enable public r2.dev):
-  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "barudak-waluh-media" }],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "barudak-waluh-media",
+    },
+  ],
   "images": {
     "binding": "IMAGES",
   },
