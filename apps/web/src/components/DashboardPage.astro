@@ -14,7 +14,6 @@ const { locale } = Astro.props;
 const t = createTranslator(locale);
 const homeHref = locale === 'en' ? '/en' : '/';
 const altHref = locale === 'en' ? '/dashboard' : '/en/dashboard';
-const altLabel = locale === 'en' ? 'ID' : 'EN';
 const privacyHref = locale === 'en' ? '/en/privacy' : '/privacy';
 const termsHref = locale === 'en' ? '/en/terms' : '/terms';
 ---
@@ -29,27 +28,63 @@ const termsHref = locale === 'en' ? '/en/terms' : '/terms';
     <header class="dash-topbar">
       <div class="dash-topbar-inner">
         <a class="dash-brand" href={homeHref}>
-          {PUBLIC_SITE_NAME}
+          <svg class="dash-brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect width="32" height="32" rx="10" fill="var(--rd)"></rect>
+            <path
+              d="M16 7.5C16 6.2 17.1 5.2 18.4 5.2"
+              stroke="var(--tx)"
+              stroke-width="2"
+              stroke-linecap="round"
+            ></path>
+            <ellipse cx="11.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9"></ellipse>
+            <ellipse cx="20.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9"></ellipse>
+            <ellipse cx="16" cy="17.5" rx="4.5" ry="7" fill="var(--on-rd)"></ellipse>
+          </svg>
+          <span translate="no">{PUBLIC_SITE_NAME}</span>
         </a>
         <div class="dash-topbar-links">
+          <div class="dash-locale-switch" role="group" aria-label={t('nav.localeLabel')}>
+            {locale === 'id' ? (
+              <>
+                <span class="dash-locale-active" aria-current="true">
+                  {t('nav.localeId')}
+                </span>
+                <a class="dash-locale-link" href={altHref} aria-label={t('nav.switchLocale')}>
+                  {t('nav.localeEn')}
+                </a>
+              </>
+            ) : (
+              <>
+                <a class="dash-locale-link" href={altHref} aria-label={t('nav.switchLocale')}>
+                  {t('nav.localeId')}
+                </a>
+                <span class="dash-locale-active" aria-current="true">
+                  {t('nav.localeEn')}
+                </span>
+              </>
+            )}
+          </div>
           <a class="dash-top-link" href={homeHref}>
             {t('dashboard.backHome')}
-          </a>
-          <a class="dash-top-link" href={altHref}>
-            {altLabel}
           </a>
         </div>
       </div>
     </header>
 
-    <main id="main-content" class="dash-main">
-      <h1 class="dash-page-title">{t('dashboard.heading')}</h1>
-      <MemberDashboard client:load locale={locale} timezone={hubConfig.site.timezone} />
+    <main id="main-content" class="dash-main" tabindex="-1">
+      <MemberDashboard
+        client:load
+        locale={locale}
+        timezone={hubConfig.site.timezone}
+        siteName={PUBLIC_SITE_NAME}
+        homeHref={homeHref}
+        altHref={altHref}
+      />
     </main>
 
     <footer class="dash-footer">
       <div class="dash-footer-inner">
-        <span>{PUBLIC_SITE_NAME}</span>
+        <span translate="no">{PUBLIC_SITE_NAME}</span>
         <div>
           <a href={termsHref}>{t('footer.rules')}</a>
           {' · '}

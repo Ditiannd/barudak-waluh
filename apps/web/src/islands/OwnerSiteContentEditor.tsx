@@ -135,7 +135,7 @@ export default function OwnerSiteContentEditor({ locale, csrfToken }: OwnerSiteC
   const activeOverride = findActiveOverride(entries, selectedKey, selectedLocale);
 
   return (
-    <div class="dash-staff-block">
+    <div id="owner-site-content" class="dash-staff-block">
       <h3 class="dash-field-label">{t('owner.content.heading')}</h3>
       <p class="dash-muted">{t('owner.content.intro')}</p>
 
