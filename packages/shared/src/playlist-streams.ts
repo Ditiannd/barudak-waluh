@@ -244,10 +244,41 @@ export const SongItemSchema = z.object({
 });
 export type SongItem = z.infer<typeof SongItemSchema>;
 
+const ALLOWED_PLAYLIST_EMBED_PREFIXES = [
+  'https://open.spotify.com/embed/',
+  'https://www.youtube-nocookie.com/embed/',
+] as const;
+
+/**
+ * Verifies a playlist iframe URL strictly matches the two verified CSP `frame-src` embed
+ * prefixes (`https://open.spotify.com/embed/` and `https://www.youtube-nocookie.com/embed/`).
+ */
+export function isAllowedPlaylistEmbedUrl(raw: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username !== '' || parsed.password !== '') {
+    return false;
+  }
+  const normalized = parsed.toString();
+  return ALLOWED_PLAYLIST_EMBED_PREFIXES.some((prefix) => normalized.startsWith(prefix));
+}
+
 export const SongsListResponseSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),
   playlistUrl: z.string().url().nullable(),
-  playlistEmbedUrl: z.string().url().nullable().default(null),
+  playlistEmbedUrl: z
+    .string()
+    .url()
+    .refine((value) => isAllowedPlaylistEmbedUrl(value), {
+      message:
+        'Playlist embed URL must use open.spotify.com/embed/ or www.youtube-nocookie.com/embed/',
+    })
+    .nullable()
+    .default(null),
   songs: z.array(SongItemSchema),
 });
 export type SongsListResponse = z.infer<typeof SongsListResponseSchema>;
