@@ -34,6 +34,7 @@ import IdeasBoard from './IdeasBoard';
 import MabarBoard from './MabarBoard';
 import MotwCard from './MotwCard';
 import OwnerPanel from './OwnerPanel';
+import PlaylistBoard from './PlaylistBoard';
 import ShowcaseBoard from './ShowcaseBoard';
 import StaffPanel from './StaffPanel';
 import WelcomeChecklist from './WelcomeChecklist';
@@ -758,6 +759,13 @@ export default function MemberDashboard({
       <BirthdaysCard locale={locale} csrfToken={me.csrfToken} />
 
       <ShowcaseBoard
+        locale={locale}
+        userId={me.user.id}
+        role={me.user.role}
+        csrfToken={me.csrfToken}
+      />
+
+      <PlaylistBoard
         locale={locale}
         userId={me.user.id}
         role={me.user.role}

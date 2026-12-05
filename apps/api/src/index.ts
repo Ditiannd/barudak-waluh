@@ -103,6 +103,14 @@ import {
 import { handleGetStaffRaid, handlePostStaffRaidLockdown } from './routes/raid';
 import { handleGetWelcome, handlePatchWelcome } from './routes/welcome';
 import {
+  LIVE_STREAMS_CACHE_CONTROL,
+  handleCreateSong,
+  handleDeleteSong,
+  handleGetLiveStreams,
+  handleGetSongs,
+  handleVoteSong,
+} from './routes/playlist-streams';
+import {
   handleCreateShowcase,
   handleDeleteShowcase,
   handleGetShowcase,
@@ -1469,6 +1477,84 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       nowSeconds: options.nowSeconds,
     });
     return c.json(payload, 200, { 'Cache-Control': BIRTHDAYS_TODAY_CACHE_CONTROL });
+  });
+
+  app.get('/api/live/streams', async (c) => {
+    const payload = await handleGetLiveStreams({
+      config: activeHubConfig,
+      db: c.env?.DB,
+      fetchFn: options.fetchFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': LIVE_STREAMS_CACHE_CONTROL });
+  });
+
+  app.get('/api/songs', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const { payload, isAuthenticated } = await handleGetSongs({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': isAuthenticated ? 'private, no-store' : 'public, s-maxage=30',
+    });
+  });
+
+  app.post('/api/songs', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleCreateSong({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 201, { 'Cache-Control': 'no-store' });
+  });
+
+  app.post('/api/songs/:id/vote', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleVoteSong({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.delete('/api/songs/:id', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleDeleteSong({
+      request: c.req.raw,
+      rawId: c.req.param('id'),
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
   });
 
   app.get('/api/showcase', async (c) => {

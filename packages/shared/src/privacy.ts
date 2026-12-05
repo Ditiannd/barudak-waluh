@@ -166,6 +166,17 @@ export const MemberDataExportSchema = z.object({
       }),
     )
     .default([]),
+  songs: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        title: z.string(),
+        artist: z.string(),
+        url: z.string(),
+        createdAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
   activeSessionCount: z.number().int().nonnegative(),
 });
 

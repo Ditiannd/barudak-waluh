@@ -569,5 +569,19 @@
   "showcase.error": "Could not submit showcase item. Check file type, size, or the 3 uploads/day limit.",
   "staff.showcase.heading": "Upload approvals",
   "staff.showcase.approveBtn": "Approve",
-  "staff.showcase.rejectBtn": "Reject"
+  "staff.showcase.rejectBtn": "Reject",
+  "playlist.heading": "Community playlist (Top 10 this month)",
+  "playlist.intro": "Suggest a track from Spotify or YouTube (max 1 suggestion/day) and vote for favourites. Does not control any music bot.",
+  "playlist.openOfficial": "Open official server playlist",
+  "playlist.form.titleLabel": "Song title",
+  "playlist.form.artistLabel": "Artist",
+  "playlist.form.urlLabel": "Spotify or YouTube link (HTTPS)",
+  "playlist.form.submitBtn": "Suggest song",
+  "playlist.voteBtn": "Vote ({count})",
+  "playlist.deleteBtn": "Remove",
+  "playlist.empty": "No song suggestions yet this month.",
+  "playlist.error": "Could not submit song. Use an HTTPS Spotify or YouTube link (max 1/day).",
+  "liveStreams.heading": "Streaming live now",
+  "liveStreams.badge": "Live now",
+  "liveStreams.watchBtn": "Watch"
 }
