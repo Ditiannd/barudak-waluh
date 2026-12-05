@@ -5,6 +5,8 @@ import { createTranslator, type Locale } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TeamSection from './TeamSection.astro';
 import BoosterWall from '../islands/BoosterWall';
+import CommunityHub from '../islands/CommunityHub';
+import EventRsvpList from '../islands/EventRsvpList';
 import FaqAccordion from '../islands/FaqAccordion';
 import GuestChat from '../islands/GuestChat';
 import JoinSection from '../islands/JoinSection';
@@ -16,6 +18,9 @@ import { getConsentedTeamMembers } from '../lib/team-faq';
 import '../styles/home.css';
 import '../styles/motion.css';
 import '../styles/guest-chat.css';
+import '../styles/chat-peek.css';
+import '../styles/community-hub.css';
+import '../styles/event-rsvp.css';
 import '../styles/join-section.css';
 import '../styles/server-spaces.css';
 import '../styles/booster-wall.css';
@@ -30,6 +35,7 @@ const { locale } = Astro.props;
 const t = createTranslator(locale);
 const prefix = locale === 'en' ? '/en' : '';
 const homeHref = locale === 'en' ? '/en' : '/';
+const dashboardHref = `${prefix}/dashboard`;
 const alternateHomeHref = locale === 'en' ? '/' : '/en';
 const alternateLang: Locale = locale === 'en' ? 'id' : 'en';
 const inviteUrl = hubConfig.discord.inviteUrl;
@@ -49,12 +55,13 @@ if (hubConfig.modules.guestChat) {
 if (hubConfig.modules.community) {
   navLinks.push({ href: '#komunitas', label: t('nav.community') });
 }
+if (hubConfig.modules.live) {
+  navLinks.push({ href: '#event', label: t('nav.events') });
+}
 if (teamMembers.length > 0) {
   navLinks.push({ href: '#tim', label: t('nav.team') });
 }
 navLinks.push({ href: '#faq', label: t('nav.faq') });
-navLinks.push({ href: `${prefix}/terms`, label: t('footer.rules') });
-navLinks.push({ href: `${prefix}/contact`, label: t('footer.contact') });
 
 const secondaryCtaHref = hubConfig.modules.guestChat ? '#tanya' : '#live';
 const secondaryCtaLabel = hubConfig.modules.guestChat ? t('hero.ctaAsk') : t('hero.ctaLive');
@@ -91,7 +98,7 @@ const footerLinks = [
           <ellipse cx="20.5" cy="17.5" rx="4.5" ry="6.5" fill="var(--tx)" opacity="0.9"></ellipse>
           <ellipse cx="16" cy="17.5" rx="4.5" ry="7" fill="var(--on-rd)"></ellipse>
         </svg>
-        <span>{PUBLIC_SITE_NAME}</span>
+        <span translate="no">{PUBLIC_SITE_NAME}</span>
       </a>
 
       <nav class="site-nav-desktop" aria-label={t('nav.mainLabel')}>
@@ -103,14 +110,43 @@ const footerLinks = [
       </nav>
 
       <div class="site-header-actions">
-        <a
-          class="nav-locale-pill"
-          href={alternateHomeHref}
-          hreflang={alternateLang}
-          aria-label={t('nav.switchLocale')}
-        >
-          {t('nav.localeShort')}
-        </a>
+        <div class="nav-locale-switch" role="group" aria-label={t('nav.localeLabel')}>
+          {locale === 'id' ? (
+            <>
+              <span class="nav-locale-active" aria-current="true">
+                {t('nav.localeId')}
+              </span>
+              <a
+                class="nav-locale-pill"
+                href={alternateHomeHref}
+                hreflang={alternateLang}
+                aria-label={t('nav.switchLocale')}
+              >
+                {t('nav.localeEn')}
+              </a>
+            </>
+          ) : (
+            <>
+              <a
+                class="nav-locale-pill"
+                href={alternateHomeHref}
+                hreflang={alternateLang}
+                aria-label={t('nav.switchLocale')}
+              >
+                {t('nav.localeId')}
+              </a>
+              <span class="nav-locale-active" aria-current="true">
+                {t('nav.localeEn')}
+              </span>
+            </>
+          )}
+        </div>
+
+        {hubConfig.modules.dashboard && (
+          <a class="btn btn-secondary nav-login-desktop" href={dashboardHref}>
+            {t('nav.login')}
+          </a>
+        )}
 
         <a
           class="btn btn-primary nav-join-desktop"
@@ -127,6 +163,11 @@ const footerLinks = [
             {navLinks.map((item) => (
               <a href={item.href}>{item.label}</a>
             ))}
+            {hubConfig.modules.dashboard && (
+              <a class="btn btn-secondary" href={dashboardHref}>
+                {t('nav.login')}
+              </a>
+            )}
             <a class="btn btn-primary" href={inviteUrl} target="_blank" rel="noopener noreferrer">
               {t('nav.join')}
             </a>
@@ -173,7 +214,7 @@ const footerLinks = [
           {hubConfig.modules.live && (
             <a class="hero-status-link" href="#live">
               <span class="live-dot" aria-hidden="true" />
-              <span>{t('hero.statusLink')}</span>
+              <span data-live-online>{t('hero.statusLink')}</span>
             </a>
           )}
         </div>
@@ -256,6 +297,33 @@ const footerLinks = [
             turnstileSiteKey={PUBLIC_TURNSTILE_SITE_KEY}
             maxChars={hubConfig.limits.guestChars}
             timezone={hubConfig.site.timezone}
+            enablePeek={hubConfig.modules.peek}
+          />
+        </div>
+      </section>
+    )}
+
+    {hubConfig.modules.community && (
+      <section id="komunitas" class="community-section" aria-label={t('community.heading')}>
+        <div class="container" data-reveal>
+          <CommunityHub
+            client:visible
+            locale={locale}
+            dashboardHref={dashboardHref}
+            timezone={hubConfig.site.timezone}
+          />
+        </div>
+      </section>
+    )}
+
+    {hubConfig.modules.live && (
+      <section id="event" class="events-section" aria-label={t('events.heading')}>
+        <div class="container" data-reveal>
+          <EventRsvpList
+            client:visible
+            locale={locale}
+            timezone={hubConfig.site.timezone}
+            returnPath={homeHref}
           />
         </div>
       </section>
@@ -263,7 +331,9 @@ const footerLinks = [
 
     <TeamSection members={teamMembers} locale={locale} />
 
-    {hubConfig.modules.community && <BoosterWall client:idle locale={locale} />}
+    {hubConfig.modules.community && (
+      <BoosterWall client:visible locale={locale} inviteUrl={inviteUrl} />
+    )}
 
     <section id="faq" class="faq-section" aria-label={t('faq.heading')}>
       <div class="container" data-reveal>
@@ -310,7 +380,7 @@ const footerLinks = [
               ></ellipse>
               <ellipse cx="16" cy="17.5" rx="4.5" ry="7" fill="var(--on-rd)"></ellipse>
             </svg>
-            <span>{PUBLIC_SITE_NAME}</span>
+            <span translate="no">{PUBLIC_SITE_NAME}</span>
           </a>
           <p>{t('seo.defaultDescription')}</p>
         </div>
@@ -319,14 +389,37 @@ const footerLinks = [
           {footerLinks.map((item) => (
             <a href={item.href}>{item.label}</a>
           ))}
-          <a
-            class="nav-locale-pill"
-            href={alternateHomeHref}
-            hreflang={alternateLang}
-            aria-label={t('nav.switchLocale')}
-          >
-            {t('nav.localeShort')}
-          </a>
+          <div class="nav-locale-switch" role="group" aria-label={t('nav.localeLabel')}>
+            {locale === 'id' ? (
+              <>
+                <span class="nav-locale-active" aria-current="true">
+                  {t('nav.localeId')}
+                </span>
+                <a
+                  class="nav-locale-pill"
+                  href={alternateHomeHref}
+                  hreflang={alternateLang}
+                  aria-label={t('nav.switchLocale')}
+                >
+                  {t('nav.localeEn')}
+                </a>
+              </>
+            ) : (
+              <>
+                <a
+                  class="nav-locale-pill"
+                  href={alternateHomeHref}
+                  hreflang={alternateLang}
+                  aria-label={t('nav.switchLocale')}
+                >
+                  {t('nav.localeId')}
+                </a>
+                <span class="nav-locale-active" aria-current="true">
+                  {t('nav.localeEn')}
+                </span>
+              </>
+            )}
+          </div>
         </nav>
       </div>
 

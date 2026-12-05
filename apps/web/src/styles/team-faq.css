@@ -1,8 +1,9 @@
 /* Team cards and FAQ accordion (TB-007 / BW-07, BW-08) using Dark Red tokens only. */
 
 .team-section {
-  background-color: var(--bg);
+  background-color: var(--alt);
   padding-block: clamp(56px, 7vw, 96px);
+  scroll-margin-top: 88px;
 }
 
 .section-heading,
@@ -89,6 +90,7 @@
 .faq-section {
   background-color: var(--alt);
   padding-block: clamp(56px, 7vw, 96px);
+  scroll-margin-top: 88px;
 }
 
 .faq-list {

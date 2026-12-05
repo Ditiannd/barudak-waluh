@@ -172,6 +172,13 @@ export default function StatusPanel({
         lastSnapshotRef.current = snapshot;
         lastFetchAtRef.current = Date.now();
         setState({ kind: 'ready', snapshot, stale: false });
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('bw:live-status', {
+              detail: { onlineCount: snapshot.onlineHumans },
+            }),
+          );
+        }
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') {
           return;

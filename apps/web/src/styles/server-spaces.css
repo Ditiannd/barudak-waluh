@@ -3,6 +3,7 @@
 .inside-section {
   background-color: var(--alt);
   padding-block: clamp(56px, 7vw, 96px);
+  scroll-margin-top: 88px;
 }
 
 .inside-wrap {
@@ -201,6 +202,12 @@
 }
 
 @media (min-width: 1024px) {
+  .inside-header {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
   .inside-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

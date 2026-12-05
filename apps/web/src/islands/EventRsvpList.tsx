@@ -176,7 +176,7 @@ export default function EventRsvpList({
   const loginHref = `/auth/login?return_to=${encodeURIComponent(returnPath)}`;
 
   return (
-    <section class="events-rsvp-panel" aria-label={t('events.heading')}>
+    <div class="events-rsvp-panel">
       <div class="events-rsvp-head">
         <h2 class="events-rsvp-heading">{t('events.heading')}</h2>
         <p class="events-rsvp-helper">{t('events.helper')}</p>
@@ -284,6 +284,6 @@ export default function EventRsvpList({
           })}
         </ul>
       ) : null}
-    </section>
+    </div>
   );
 }

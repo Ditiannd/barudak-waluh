@@ -1,10 +1,13 @@
+/* Intip obrolan panel (TB-005 / BW-05) strictly using Dark Red tokens. */
+
 .peek-panel {
   display: grid;
-  gap: 0.875rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
+  gap: 16px;
+  background-color: var(--card);
+  border: 1px solid var(--ln);
   border-radius: var(--radius-card);
-  padding: 1.125rem;
+  box-shadow: var(--shadow-card);
+  padding: 24px;
 }
 
 .peek-header {
@@ -12,46 +15,46 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border);
+  gap: 10px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--ln);
 }
 
 .peek-note {
   margin: 0;
-  font-size: 0.875rem;
-  color: var(--text-muted);
+  font-size: 0.9375rem;
+  color: var(--mu);
 }
 
 .peek-count-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.625rem;
+  padding: 4px 12px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--ln);
+  background-color: var(--tn);
+  color: var(--tt);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .peek-stale-note {
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-strong);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
-  font-size: 0.8125rem;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.875rem;
 }
 
 .peek-state {
   margin: 0;
-  padding: 1rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  color: var(--text-muted);
+  padding: 16px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--alt);
+  color: var(--mu);
   font-size: 0.9375rem;
 }
 
@@ -60,28 +63,30 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .peek-retry-btn {
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  min-height: 44px;
+  padding: 8px 18px;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font-family: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
+  border: 1px solid var(--rd);
+  background-color: var(--rd);
+  color: var(--on-rd);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out-expo);
 }
 
 .peek-retry-btn:hover {
-  background: var(--accent-hover);
+  background-color: var(--rd);
+  border-color: var(--tx);
 }
 
 .peek-retry-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--rt);
   outline-offset: 2px;
 }
 
@@ -90,21 +95,21 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.625rem;
+  gap: 10px;
 }
 
 .peek-item {
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--bg-elevated);
-  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--alt);
+  padding: 12px 14px;
 }
 
 .peek-item--blurred {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .peek-blurred-shell {
@@ -115,11 +120,11 @@
 
 .peek-bar {
   display: block;
-  height: 0.875rem;
+  height: 14px;
   border-radius: var(--radius-pill);
-  background: var(--border-strong);
+  background-color: var(--cb);
   filter: blur(3px);
-  opacity: 0.65;
+  opacity: 0.78;
 }
 
 .peek-bar--short {
@@ -136,19 +141,20 @@
 
 .peek-item--readable {
   display: grid;
-  gap: 0.375rem;
+  gap: 6px;
 }
 
 .peek-item-head {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 8px;
 }
 
 .peek-avatar {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
+  border: 1px solid var(--ln);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -157,28 +163,29 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background-color: var(--rd);
+  color: var(--on-rd);
   font-size: 0.75rem;
   font-weight: 700;
 }
 
 .peek-author {
   font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: var(--tx);
 }
 
 .peek-time {
   margin-left: auto;
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--mu);
+  font-variant-numeric: tabular-nums;
 }
 
 .peek-text {
   margin: 0;
   font-size: 0.9375rem;
   line-height: 1.5;
-  color: var(--text-primary);
+  color: var(--tx);
   overflow-wrap: anywhere;
 }

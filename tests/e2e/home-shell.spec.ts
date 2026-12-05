@@ -389,4 +389,135 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
       await noJsContext.close();
     }
   });
+
+  test('renders reworked Beranda header login, Tanya/Intip tabs, Komunitas hub, and Event section cleanly at 1440px and 360px', async ({
+    page,
+  }) => {
+    await mockPublicApis(page);
+    await page.route('**/api/me', async (route) => {
+      await route.fulfill({ status: 401, contentType: 'application/json', body: '{}' });
+    });
+    await page.route('**/api/birthdays/today', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          date: { day: 6, month: 12 },
+          birthdays: [{ userId: '200000000000000101', day: 6, month: 12 }],
+        }),
+      });
+    });
+    await page.route('**/api/lfg', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          posts: [
+            {
+              id: 11,
+              authorId: '200000000000000101',
+              game: 'VALORANT',
+              note: 'Santai unrated bareng',
+              startsAt: 1796580000,
+              slots: 5,
+              joinedCount: 2,
+              joinedByMe: false,
+              threadId: null,
+              status: 'open',
+              createdAt: 1796570000,
+            },
+          ],
+        }),
+      });
+    });
+    await page.route('**/api/ideas', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ideas: [
+            {
+              id: 21,
+              authorId: '200000000000000101',
+              title: 'Nobar film akhir pekan',
+              body: 'Bikin jadwal nonton bareng tiap Sabtu malam di voice.',
+              status: 'planned',
+              threadId: null,
+              mergedIntoId: null,
+              voteCount: 9,
+              votedByMe: false,
+              createdAt: 1796570000,
+            },
+          ],
+        }),
+      });
+    });
+    await page.route('**/api/peek', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          recentCount10m: 3,
+          bubbles: [
+            {
+              id: '200000000000000701',
+              kind: 'blurred',
+              lengthBucket: 'medium',
+              createdAt: '2026-12-05T19:00:00.000Z',
+            },
+          ],
+          updatedAt: '2026-12-05T19:05:00.000Z',
+          stale: false,
+        }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    // Header segmented ID | EN toggle + Masuk button to /dashboard
+    await expect(page.locator('.site-header .nav-locale-active')).toHaveText('ID');
+    const loginBtn = page.locator('.site-header .nav-login-desktop');
+    await expect(loginBtn).toBeVisible();
+    await expect(loginBtn).toHaveAttribute('href', '/dashboard');
+
+    // Tanya dulu -> switch to Intip obrolan tab
+    const peekTab = page.locator('#ask-tab-peek');
+    await peekTab.scrollIntoViewIfNeeded();
+    await peekTab.click();
+    await expect(peekTab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#ask-panel-peek')).toContainText('3 pesan dalam 10 menit terakhir');
+
+    // Komunitas hub (#komunitas) with today's birthday pill + Mabar / Saran tabs
+    const commSection = page.locator('#komunitas');
+    await commSection.scrollIntoViewIfNeeded();
+    await expect(commSection).toContainText('Seru-seruan bareng');
+    await expect(commSection).toContainText('Ulang tahun hari ini: 1 member');
+    await expect(page.locator('#comm-panel-mabar')).toContainText('VALORANT');
+
+    await page.locator('#comm-tab-ideas').click();
+    await expect(page.locator('#comm-panel-ideas')).toContainText('Nobar film akhir pekan');
+
+    // Dedicated Event section (#event)
+    const eventSection = page.locator('#event');
+    await eventSection.scrollIntoViewIfNeeded();
+    await expect(eventSection).toContainText('Event yang bakal datang');
+    await expect(eventSection).toContainText('Mabar Malam Minggu');
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 360, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+      await waitForMotionSettled(page);
+      const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+      expect(
+        axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+      ).toEqual([]);
+    }
+  });
 });

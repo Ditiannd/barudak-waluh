@@ -5,6 +5,7 @@
   color: var(--on-rd);
   padding-block: clamp(56px, 7vw, 96px);
   border-top: 1px solid var(--ln);
+  scroll-margin-top: 88px;
 }
 
 .join-inner {
