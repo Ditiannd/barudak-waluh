@@ -28,6 +28,7 @@ Status: **decided**, **proposed** (recommended, awaiting owner confirmation), **
 | 20 | Fonts are self-hosted | decided | Strict CSP, privacy, one less third-party request | Google Fonts |
 | 21 | Agent tooling: Antigravity or Gemini CLI first, then Codex and Claude Code. `AGENTS.md` is the single rules source (`CLAUDE.md` imports it, `GEMINI.md` points to it) and `.agents/skills/` the single skills source (`.claude/skills` is a symlink). Skills are limited to the allow-list in `docs/SKILLS.md`. Agents may install allow-listed skills under a review procedure | proposed | One repo works in all three tools, so switching costs nothing. Skills stay below the project rules and are reviewed as supply chain | Separate rule files per tool (drift), a full lifecycle pack plus a second one (ambiguous routing), installing every added pack (token cost, name collisions, network-calling scripts) |
 | 22 | Repository management: trunk-based flow, protected `main`, short-lived branches, Conventional Commits, one task per PR, squash merge and linear history. Agents commit, push their own branches and open PRs; only the owner merges, tags and releases. Rules in `docs/GIT.md` | decided | Every change is traceable, reviewed and reversible. Limits what a compromised agent or skill can do. Confirmed by owner 2026-12-01 | Agents merging their own PRs (rejected, R14), long-lived release branches, committing straight to `main` |
+| 23 | Initial production origin (H-37 / `PRODUCTION.md` §9 #6): launch on the free Cloudflare Workers domain `https://barudak-waluh.langittcerah-tn.workers.dev` | decided | Stays strictly inside free tiers ($0/month) with HTTPS, same-origin Worker + static assets, and D1 (`barudak-waluh-db`) serving as the shared cache because Cloudflare's Cache API is inactive on `*.workers.dev`. `barudakwaluh.dpdns.org` is not currently an active Cloudflare zone; can migrate to a custom domain later by updating `hub.config.ts`, `wrangler.jsonc`, and Discord OAuth/Interactions URLs. Confirmed 2026-12-05 | Active custom domain zone (`barudakwaluh.dpdns.org` or purchased domain — deferred as optional future upgrade for Cache API and HSTS preloading) |
 
 ## 2. Rejected directions (do not reintroduce)
 
@@ -65,7 +66,7 @@ Add a row or an entry here with the date, context, decision and consequences. Ne
 
 ## 5. Open questions (the agent MUST ask before the work that depends on them)
 
-1. (Stack confirmed 2026-12-01: ADR-1 Cloudflare Worker with static assets, ADR-3 Astro + Preact islands.) Open: whether to buy a custom domain (it enables the Cache API).
+1. (Stack confirmed 2026-12-01: ADR-1 Cloudflare Worker with static assets, ADR-3 Astro + Preact islands; H-37 decided 2026-12-05: launch initially on `https://barudak-waluh.langittcerah-tn.workers.dev` per ADR-23, with D1 as shared cache and option to migrate to a custom domain later.)
 2. Which time zone, and does the week start on Monday? (Default Asia/Jakarta, Monday.)
 3. What should the two forum channels (mabar and ideas) be called?
 4. What name and colour should the Member of the Week role have?
@@ -83,7 +84,7 @@ Add a row or an entry here with the date, context, decision and consequences. Ne
 16. Which modules go live first? (Default: the release order in `WORKFLOW.md`.)
 17. Keep the standalone widget page as a fallback route (for example `/widget`) after R1?
 18. (Decided) Fonts are self-hosted, required by the strict CSP.
-19. A custom domain is strongly recommended for the public launch (Cache API, HSTS preloading, cleaner trust). Buy one, or stay on the free address and record the decision?
+19. (Decided 2026-12-05 — H-37 / ADR-23) Launch initially on the free Cloudflare Workers origin `https://barudak-waluh.langittcerah-tn.workers.dev` (`barudakwaluh.dpdns.org` is not an active Cloudflare zone), relying on D1 (`cache_entries`) for shared caching since Cloudflare's Cache API is inactive on `*.workers.dev`, with the option to migrate to a custom domain later.
 20. Which monitored email goes into `security.txt` and the privacy policy for access and deletion requests?
 21. Who reviews and approves the privacy policy, terms and cookie information before launch?
 22. Which backup approach for D1 (point-in-time restore if the plan offers it, plus a private export)?

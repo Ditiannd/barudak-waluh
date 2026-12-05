@@ -63,7 +63,10 @@ describe('Suggestion board with voting & duplicate merge (TB-019 / BW-22)', () =
   });
 
   it('returns 404 when modules.community is false', async () => {
-    const app = createApp({ hubConfig, nowSeconds: () => BASE_NOW });
+    const app = createApp({
+      hubConfig: { ...hubConfig, modules: { ...hubConfig.modules, community: false } },
+      nowSeconds: () => BASE_NOW,
+    });
     const res = await app.fetch(new Request(`${SITE_ORIGIN}/api/ideas`), {
       ENVIRONMENT: 'local',
       DB: testEnv.DB,

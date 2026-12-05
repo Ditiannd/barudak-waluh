@@ -23,6 +23,7 @@ export default defineConfig({
               d1Databases: ['DB'],
               r2Buckets: ['MEDIA'],
               bindings: {
+                ENVIRONMENT: 'local',
                 TEST_MIGRATIONS: migrations,
               },
             },
