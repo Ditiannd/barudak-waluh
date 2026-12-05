@@ -569,5 +569,19 @@
   "showcase.error": "Gagal memproses kiriman showcase. Periksa format, ukuran, atau batas 3 kiriman per hari.",
   "staff.showcase.heading": "Persetujuan unggahan",
   "staff.showcase.approveBtn": "Setujui",
-  "staff.showcase.rejectBtn": "Tolak"
+  "staff.showcase.rejectBtn": "Tolak",
+  "playlist.heading": "Playlist komunitas (Top 10 bulan ini)",
+  "playlist.intro": "Usulkan lagu dari Spotify atau YouTube (maks. 1 usulan per hari) dan dukung lagu favoritmu. Tidak mengontrol bot musik.",
+  "playlist.openOfficial": "Buka playlist resmi server",
+  "playlist.form.titleLabel": "Judul lagu",
+  "playlist.form.artistLabel": "Artis / penyanyi",
+  "playlist.form.urlLabel": "Tautan Spotify atau YouTube (HTTPS)",
+  "playlist.form.submitBtn": "Usulkan lagu",
+  "playlist.voteBtn": "Pilih ({count})",
+  "playlist.deleteBtn": "Hapus",
+  "playlist.empty": "Belum ada usulan lagu bulan ini.",
+  "playlist.error": "Gagal memproses usulan lagu. Gunakan tautan Spotify/YouTube HTTPS (maks. 1/hari).",
+  "liveStreams.heading": "Lagi live sekarang",
+  "liveStreams.badge": "Lagi live",
+  "liveStreams.watchBtn": "Tonton"
 }

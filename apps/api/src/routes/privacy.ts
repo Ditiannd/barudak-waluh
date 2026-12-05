@@ -162,6 +162,12 @@ async function invalidateConsentCachesIfNeeded(
   if (touchedScopes.includes('booster_wall') && /^\d{17,20}$/.test(config.discord.guildId)) {
     keysToDelete.push(`boosters:guild:${config.discord.guildId}`);
   }
+  if (
+    (touchedScopes.includes('song_and_game') || touchedScopes.includes('live_badge')) &&
+    /^\d{17,20}$/.test(config.discord.guildId)
+  ) {
+    keysToDelete.push(`live:streams:${config.discord.guildId}`);
+  }
   if (keysToDelete.length === 0) {
     return;
   }
@@ -401,6 +407,7 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     giveawayEntriesRes,
     birthdayRow,
     showcaseRes,
+    songsRes,
     sessionCountRow,
   ] = await Promise.all([
     loadUserProfile(db, session.userId),
@@ -491,6 +498,12 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
         created_at: number;
       }>(),
     db
+      .prepare(
+        'SELECT id, title, artist, url, created_at FROM songs WHERE author_id = ?1 ORDER BY created_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{ id: number; title: string; artist: string; url: string; created_at: number }>(),
+    db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
       .bind(session.userId)
       .first<{ n: number }>(),
@@ -565,6 +578,13 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       caption: row.caption,
       url: row.url ?? null,
       status: row.status,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
+    songs: (songsRes.results ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      artist: row.artist,
+      url: row.url,
       createdAt: new Date(row.created_at * 1000).toISOString(),
     })),
     activeSessionCount: Number(sessionCountRow?.n ?? 0),
@@ -648,6 +668,13 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
     db.prepare('DELETE FROM giveaway_entries WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM birthdays WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM showcase WHERE author_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM song_votes WHERE user_id = ?1').bind(session.userId),
+    db
+      .prepare(
+        'DELETE FROM song_votes WHERE song_id IN (SELECT id FROM songs WHERE author_id = ?1)',
+      )
+      .bind(session.userId),
+    db.prepare('DELETE FROM songs WHERE author_id = ?1').bind(session.userId),
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
@@ -658,6 +685,8 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
     'guest_chat_anon',
     'peek_messages',
     'booster_wall',
+    'song_and_game',
+    'live_badge',
   ]);
 
   await recordAuditLog({
