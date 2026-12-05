@@ -100,7 +100,10 @@ describe('Mabar finder API & Discord Interaction buttons (TB-018 / BW-20)', () =
   });
 
   it('returns 404 when modules.community is false', async () => {
-    const app = createApp({ hubConfig, nowSeconds: () => BASE_NOW });
+    const app = createApp({
+      hubConfig: { ...hubConfig, modules: { ...hubConfig.modules, community: false } },
+      nowSeconds: () => BASE_NOW,
+    });
     const res = await app.fetch(new Request(`${SITE_ORIGIN}/api/lfg`), {
       ENVIRONMENT: 'local',
       DB: testEnv.DB,

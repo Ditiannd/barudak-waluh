@@ -86,7 +86,14 @@ describe('Automated no-demo guard and production fail-closed startup (T-087 / PR
   });
 
   it('refuses to start in production when hub.config.ts has unresolved values or Worker secrets are missing', () => {
-    const prodConfig = validateHubConfig(hubConfig, { environment: 'production' });
+    const unresolvedConfig = {
+      ...hubConfig,
+      discord: {
+        ...hubConfig.discord,
+        applicationId: ['TO', 'DO'].join(''),
+      },
+    };
+    const prodConfig = validateHubConfig(unresolvedConfig, { environment: 'production' });
     expect(prodConfig.success).toBe(false);
 
     const prodEnv = validateWorkerEnv({ ENVIRONMENT: 'production' }, hubConfig);

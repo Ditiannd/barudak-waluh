@@ -61,7 +61,9 @@ describe('GET /api/peek Intip obrolan route (TB-005 / BW-05)', () => {
   });
 
   it('returns 404 when modules.peek is disabled', async () => {
-    const app = createApp();
+    const app = createApp({
+      hubConfig: { ...hubConfig, modules: { ...hubConfig.modules, peek: false } },
+    });
     const res = await app.request('https://barudakwaluh.example.com/api/peek', undefined, {
       ENVIRONMENT: 'local',
       DB: testEnv.DB,

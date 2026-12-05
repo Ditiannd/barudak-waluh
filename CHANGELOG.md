@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Configure production Cloudflare setup (`H-37` / `ADR-23`): bind D1 `DB` (`barudak-waluh-db`) and `IMAGES` plus public production `vars` (`ENVIRONMENT`, `OAUTH_REDIRECT_URI`, `DISCORD_CLIENT_ID`, `DISCORD_PUBLIC_KEY`) in `wrangler.jsonc`, update `hub.config.ts` (`site.url`, real Discord application/role/channel snowflakes, `modules.peek` and `modules.community` enabled), apply remote D1 migrations `0001`–`0020`, and record the free Workers origin decision in `docs/DECISIONS.md`.
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
 ### Fixed
