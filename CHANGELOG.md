@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Configure production Cloudflare setup (`H-37` / `ADR-23`): bind D1 `DB` (`barudak-waluh-db`), `IMAGES`, custom domain route `barudakwaluh.dpdns.org`, and public production `vars` (`ENVIRONMENT`, `OAUTH_REDIRECT_URI`, `DISCORD_CLIENT_ID`, `DISCORD_PUBLIC_KEY`, `TURNSTILE_SITE_KEY`) in `wrangler.jsonc`, set `PUBLIC_TURNSTILE_SITE_KEY` in `apps/web/astro.config.mjs`, update `hub.config.ts` (`site.url: https://barudakwaluh.dpdns.org`, real Discord application/role/channel snowflakes, all 6 modules enabled), apply remote D1 migrations `0001`–`0020`, and record the domain decision in `docs/DECISIONS.md`.
 - Rename public guest-chat channel copy and documentation references from `#ruang-tamu` to `#chat-web` while keeping internal identifiers (`channels.lobby`, `webhooks.tamu`, `WEBHOOK_TAMU`, `guest_chat_closed`, routes, and migrations) unchanged.
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
