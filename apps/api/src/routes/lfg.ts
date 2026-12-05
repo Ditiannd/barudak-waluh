@@ -28,6 +28,7 @@ import { resolveAuthenticatedSession } from '../auth/sessions';
 import { DiscordApiError, discordFetch } from '../discord/client';
 import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { isReadOnlyMode } from '../lib/kill-switch';
 import { consumeRateLimit } from '../lib/rate-limit';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
@@ -555,6 +556,31 @@ export async function handleLeaveLfgPost(
     nowSeconds: () => now,
   });
 
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_lfg_leave',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: LFG_JOIN_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'DELETE /api/lfg/:id/join' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
   const post = await leaveLfgPostCore(options.db, postId, authorized.user.id, now);
   return LfgMutationResponseSchema.parse({ ok: true, post });
 }
@@ -582,6 +608,31 @@ export async function handleCloseLfgPost(
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_lfg_close',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: LFG_JOIN_LIMIT_PER_MIN,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'DELETE /api/lfg/:id' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
 
   const existing = await fetchLfgPostById(options.db, postId, authorized.user.id);
   if (!existing) {
@@ -628,7 +679,9 @@ export async function handleMabarSlashCommand(
       ephemeral: true,
     });
   }
-  await expireStaleLfgPosts(ctx.db, ctx.now);
+  if (!(await isReadOnlyMode(ctx.db))) {
+    await expireStaleLfgPosts(ctx.db, ctx.now);
+  }
   const rows = await ctx.db
     .prepare(
       `SELECT p.id, p.game, p.slots,
@@ -663,6 +716,11 @@ export async function handleMabarButtonInteraction(
 ): Promise<DiscordInteractionResponse> {
   if (!ctx.config.modules.community || !ctx.db) {
     return buildInteractionMessageResponse('Fitur Mabar belum aktif.', { ephemeral: true });
+  }
+  if (payload.member?.user?.bot || payload.user?.bot) {
+    return buildInteractionMessageResponse('Bot tidak dapat bergabung ke mabar.', {
+      ephemeral: true,
+    });
   }
   const actorId = getInteractionActorId(payload);
   const customId = payload.data?.custom_id ?? '';

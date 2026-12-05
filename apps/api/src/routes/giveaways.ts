@@ -576,10 +576,28 @@ export async function handleStaffCreateGiveaway(
   }
 
   const safeTitle = sanitizeGiveawayText(parsed.data.title, GIVEAWAY_TITLE_MAX_CHARS);
-  const safeOptions =
-    parsed.data.kind === 'poll'
-      ? (parsed.data.options ?? []).map((o) => sanitizeGiveawayText(o, GIVEAWAY_OPTION_MAX_CHARS))
-      : null;
+  if (safeTitle.length < 3) {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Title is too short after sanitization',
+    });
+  }
+  let safeOptions: string[] | null = null;
+  if (parsed.data.kind === 'poll') {
+    const cleaned = (parsed.data.options ?? [])
+      .map((o) => sanitizeGiveawayText(o, GIVEAWAY_OPTION_MAX_CHARS))
+      .filter((o) => o.length > 0);
+    const unique = Array.from(new Set(cleaned));
+    if (unique.length !== (parsed.data.options ?? []).length || unique.length < 2) {
+      throw new AppError({
+        status: 400,
+        code: 'BAD_REQUEST',
+        message: 'Poll options must be at least 2 distinct non-empty choices',
+      });
+    }
+    safeOptions = unique;
+  }
   const winners = parsed.data.kind === 'giveaway' ? (parsed.data.winners ?? 1) : null;
   const endsAt = now + parsed.data.durationSeconds;
 
@@ -664,6 +682,31 @@ export async function handleStaffEndGiveaway(
     nowSeconds: () => now,
   });
 
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_staff_giveaway_end',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: 10,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'POST /api/staff/giveaways/:id/end' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
   const row = await options.db
     .prepare('SELECT * FROM giveaways WHERE id = ?1')
     .bind(giveawayId)
@@ -723,6 +766,31 @@ export async function handleOwnerRerollGiveaway(
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_owner_giveaway_reroll',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: 10,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'POST /api/owner/giveaways/:id/reroll' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many reroll requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
 
   const row = await options.db
     .prepare('SELECT * FROM giveaways WHERE id = ?1')

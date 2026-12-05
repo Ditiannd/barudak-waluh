@@ -13,6 +13,7 @@ import {
 import { sendStaffAlert } from '../lib/alerts';
 import { recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { isReadOnlyMode } from '../lib/kill-switch';
 import { claimInteractionId, verifyDiscordSignature } from './verify';
 
 const MAX_INTERACTION_BODY_BYTES = 65_536;
@@ -300,6 +301,32 @@ export async function handleDiscordInteraction(
     });
   }
 
+  // Reject cross-guild interactions when guildId is configured as a real snowflake.
+  // Mutating MESSAGE_COMPONENT interactions must originate from the configured guild.
+  if (
+    SNOWFLAKE_RE.test(options.config.discord.guildId) &&
+    payload.type !== DISCORD_INTERACTION_TYPES.PING &&
+    ((payload.guild_id !== undefined && payload.guild_id !== options.config.discord.guildId) ||
+      (payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT &&
+        payload.guild_id !== options.config.discord.guildId))
+  ) {
+    await recordSignatureFailure({
+      reason: 'guild_id_mismatch',
+      config: options.config,
+      env: options.env,
+      db: options.db,
+      appVersion: options.appVersion,
+      now,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+    });
+    throw new AppError({
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: 'Invalid interaction guild',
+    });
+  }
+
   const claimed = await claimInteractionId(options.db, payload.id, now);
   if (!claimed) {
     await recordSignatureFailure({
@@ -326,6 +353,13 @@ export async function handleDiscordInteraction(
     return dispatchApplicationCommand(payload, options.config, options.db, now, options.commands);
   }
   if (payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT) {
+    // Respect global read-only kill switch for all mutating Discord button actions (SECURITY.md §8).
+    if (await isReadOnlyMode(options.db)) {
+      return buildInteractionMessageResponse(
+        'Layanan sedang dalam mode baca-saja sementara. Silakan coba lagi nanti.',
+        { ephemeral: true },
+      );
+    }
     return dispatchMessageComponent(payload, options.config, options.db, now, options.components);
   }
 

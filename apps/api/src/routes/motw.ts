@@ -117,6 +117,13 @@ async function checkVoterMembershipAge(options: {
       fetchFn: options.fetchFn,
       sleepFn: options.sleepFn,
     });
+    if (res.data.user?.bot) {
+      throw new AppError({
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Bots are not eligible to vote',
+      });
+    }
     if (res.data.joined_at) {
       const joinedAtMs = Date.parse(res.data.joined_at);
       if (Number.isFinite(joinedAtMs)) {
@@ -135,14 +142,19 @@ async function checkVoterMembershipAge(options: {
     if (err instanceof AppError) {
       throw err;
     }
-    // Fail open only if Discord omits joined_at; upstream outage throws 503.
-    if (err instanceof DiscordApiError && err.status >= 500) {
+    // Fail closed: non-members (404/403) are forbidden; upstream failures return 503.
+    if (err instanceof DiscordApiError && (err.status === 404 || err.status === 403)) {
       throw new AppError({
-        status: 503,
-        code: 'UNAVAILABLE',
-        message: 'Unable to verify server membership age',
+        status: 403,
+        code: 'FORBIDDEN',
+        message: 'Voters must be active server members',
       });
     }
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Unable to verify server membership age',
+    });
   }
 }
 
@@ -606,6 +618,31 @@ export async function handleOwnerAnnounceMotw(
     nowSeconds: () => now,
   });
 
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_owner_motw_announce',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: 10,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'POST /api/owner/motw/announce' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many announce requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
+
   let overrideWinnerId: string | undefined;
   const contentType = options.request.headers.get('content-type') ?? '';
   if (contentType.toLowerCase().includes('application/json')) {
@@ -663,6 +700,31 @@ export async function handleOwnerUndoMotw(options: MotwRouteOptions): Promise<Mo
     sleepFn: options.sleepFn,
     nowSeconds: () => now,
   });
+
+  const rl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_owner_motw_undo',
+    identifier: authorized.user.id,
+    salt: dailySalt(options.env, now),
+    limit: 10,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!rl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'DELETE /api/owner/motw/announce' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many undo requests',
+      retryAfter: rl.retryAfterSeconds,
+    });
+  }
 
   const { week } = getMotwWeekInfo(now, options.config.site.timezone);
   const existing = await options.db

@@ -391,6 +391,9 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     rsvpsRes,
     reportsRes,
     welcomeRes,
+    lfgPostsRes,
+    ideasRes,
+    giveawayEntriesRes,
     sessionCountRow,
   ] = await Promise.all([
     loadUserProfile(db, session.userId),
@@ -438,6 +441,32 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       .bind(session.userId)
       .all<{ step: string; done_at: number }>(),
     db
+      .prepare(
+        'SELECT id, game, note, starts_at, slots, status, created_at FROM lfg_posts WHERE author_id = ?1 ORDER BY created_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{
+        id: number;
+        game: string;
+        note: string | null;
+        starts_at: number;
+        slots: number;
+        status: string;
+        created_at: number;
+      }>(),
+    db
+      .prepare(
+        'SELECT id, title, body, status, created_at FROM ideas WHERE author_id = ?1 ORDER BY created_at DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{ id: number; title: string; body: string; status: string; created_at: number }>(),
+    db
+      .prepare(
+        'SELECT giveaway_id, choice FROM giveaway_entries WHERE user_id = ?1 ORDER BY giveaway_id DESC LIMIT 100',
+      )
+      .bind(session.userId)
+      .all<{ giveaway_id: number; choice: string | null }>(),
+    db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
       .bind(session.userId)
       .first<{ n: number }>(),
@@ -478,6 +507,26 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     welcomeProgress: (welcomeRes.results ?? []).map((row) => ({
       step: row.step,
       doneAt: new Date(row.done_at * 1000).toISOString(),
+    })),
+    lfgPosts: (lfgPostsRes.results ?? []).map((row) => ({
+      id: row.id,
+      game: row.game,
+      note: row.note ?? null,
+      startsAt: new Date(row.starts_at * 1000).toISOString(),
+      slots: row.slots,
+      status: row.status,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
+    ideas: (ideasRes.results ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      body: row.body,
+      status: row.status,
+      createdAt: new Date(row.created_at * 1000).toISOString(),
+    })),
+    giveawayEntries: (giveawayEntriesRes.results ?? []).map((row) => ({
+      giveawayId: row.giveaway_id,
+      choice: row.choice ?? null,
     })),
     activeSessionCount: Number(sessionCountRow?.n ?? 0),
   });

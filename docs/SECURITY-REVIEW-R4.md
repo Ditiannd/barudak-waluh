@@ -1,0 +1,52 @@
+# Release 4 Security Review (`T-089` — R4 Community interactive)
+
+**Date:** 2026-12-05
+**Scope:** Release 4 (`R4 Community interactive` — `T-040` Discord HTTP Interactions endpoint `POST /discord/interactions`, `TB-018` Mabar finder / LFG board `BW-20`, `TB-019` Suggestion board `BW-22`, `TB-020` Member of the week `BW-21`, and `TB-021` Giveaways & polls `BW-24`).
+**Reference:** `docs/SECURITY.md` sections 2, 4, 5, 7, 8, 9, 10, 12, 14, and 15.
+
+## 1. Findings identified & remediated in R4 `T-089`
+
+| ID | Severity | Finding | Remediation |
+|---|---|---|---|
+| SR4-01 | High | `POST /discord/interactions` bypassed the global `read_only_mode` kill switch (`apps/api/src/index.ts` only checked `pathname.startsWith('/api/')`). During an emergency read-only incident, Discord button interactions (`mabar:join`, `mabar:leave`, `giveaway:enter`, `poll:vote`) could still mutate D1, and `/mabar` still ran `expireStaleLfgPosts()` writes. | Added `isReadOnlyMode(options.db)` enforcement before dispatching `MESSAGE_COMPONENT` mutations in `apps/api/src/interactions/handler.ts` (returning a calm ephemeral read-only message while keeping `PING`→`PONG` and read-only slash commands operational), and guarded `expireStaleLfgPosts()` in `handleMabarSlashCommand()` (`apps/api/src/routes/lfg.ts`). |
+| SR4-02 | Medium | `GET /api/me/export` (`N8` data portability) omitted Release 4 member-owned records (`lfgPosts`, `ideas`, `giveawayEntries`), even though `DELETE /api/me` cleared all Release 4 tables. | Added `lfgPosts`, `ideas`, and `giveawayEntries` to `MemberDataExportSchema` (`packages/shared/src/privacy.ts`) and queried them with strict `WHERE author_id = ?1` / `WHERE user_id = ?1` scoping (never exposing other users' votes or hidden MOTW tallies) in `apps/api/src/routes/privacy.ts`. |
+| SR4-03 | Medium | `POST /discord/interactions` validated `application_id` but did not verify `guild_id` against `config.discord.guildId`, allowing cross-guild or guildless `MESSAGE_COMPONENT` payloads if the application were ever installed elsewhere; additionally `handleMabarButtonInteraction()` (`apps/api/src/routes/lfg.ts`) did not exclude bot actors (`AGENTS.md` §4). | Added `guild_id` verification in `apps/api/src/interactions/handler.ts` (rejecting mismatched `guild_id` and guildless `MESSAGE_COMPONENT` payloads with `401` + `signature_failure` event) and blocked `payload.member?.user?.bot \|\| payload.user?.bot` in `handleMabarButtonInteraction()`. |
+| SR4-04 | High | `checkVoterMembershipAge()` in `POST /api/motw/vote` (`apps/api/src/routes/motw.ts`) only rethrew `DiscordApiError` for `status >= 500`, silently failing open when Discord returned `404` (user left the guild) or `403`, and did not reject `user.bot === true`. | Hardened `checkVoterMembershipAge()` to reject `user.bot === true` (`403`), fail closed with `403 FORBIDDEN` on Discord `404`/`403` member lookups, and fail closed with `503 UNAVAILABLE` on any other upstream/network error. |
+| SR4-05 | Medium | Six Release 4 write endpoints (`DELETE /api/lfg/:id/join`, `DELETE /api/lfg/:id`, `POST /api/owner/motw/announce`, `DELETE /api/owner/motw/announce`, `POST /api/staff/giveaways/:id/end`, and `POST /api/owner/giveaways/:id/reroll`) lacked per-user rate limits and `rate_limit_hit` telemetry (`SECURITY.md` §9, §12). | Added per-user `consumeRateLimit()` checks + `recordSecurityEvent('rate_limit_hit')` on `429` across all six routes (`lfg.ts`, `motw.ts`, `giveaways.ts`). |
+| SR4-06 | Low | `POST /api/staff/giveaways` did not re-validate minimum title length or distinct non-empty poll options after `sanitizeGiveawayText()`, allowing duplicate or blank sanitized poll choices to collapse option tallies. | Enforced `safeTitle.length >= 3` and at least 2 distinct non-empty sanitized poll choices (`400 BAD_REQUEST` otherwise) in `apps/api/src/routes/giveaways.ts`. |
+
+All 6 findings are fixed and covered by automated Workers-pool D1 regression tests in `tests/integration/security-review-r4.test.ts`. Zero High or Critical findings remain open.
+
+## 2. Threat Table Review (`docs/SECURITY.md` §2 — Release 4 additions)
+
+- **Forged or replayed Discord HTTP Interactions (`T-040`, `SR4-01`, `SR4-03`):** Mitigated via zero-dependency Web Crypto Ed25519 signature verification over the exact raw request body (`X-Signature-Timestamp + rawBody`), 5-minute timestamp window (+60 s future skew cap), `application_id` and `guild_id` verification (`SR4-03`), atomic D1 `INSERT OR IGNORE` replay guard (`interaction:seen:<id>`), `signature_failure` burst alerting (5+ in 5 min), and global `read_only_mode` enforcement on `MESSAGE_COMPONENT` mutations (`SR4-01`).
+- **Forum/channel spam, mention abuse, and XSS (`TB-018`, `TB-019`, `TB-020`, `TB-021`):** Mitigated via Zod payload validation + bounded request bodies (`MAX_FORM_BODY_BYTES`), mention/control-char neutralization (`validateLfgText`, `sanitizeIdeaText`, `sanitizeMotwReason`, `sanitizeGiveawayText`), mandatory `allowed_mentions: { parse: [] }` on every bot thread/message/webhook/interaction reply (`AGENTS.md` R7), per-member cooldowns & open-post caps (1 LFG / 5 min, max 3 open; 5 ideas / hour), and zero `innerHTML` / `dangerouslySetInnerHTML` across all four Preact islands.
+- **Vote manipulation, bot participation, and biased draws (`TB-020`, `TB-021`, `SR4-03`, `SR4-04`, `SR4-06`):** Mitigated via one-row-per-member composite primary keys in D1 (`motw_votes`, `idea_votes`, `giveaway_entries`), no self-nomination/self-vote checks, hidden MOTW tallies until announced, fail-closed 7-day active-member check (`SR4-04`), bot exclusion across Mabar/MOTW/Giveaways/Polls (`SR4-03`, `SR4-04`), unbiased rejection-sampled `crypto.getRandomValues` winner draws (`drawCryptographicWinners`), server-side `requiredRoleId` enforcement, and `< 30 min` fresh-login + `audit_log` on Owner MOTW announce/undo and giveaway rerolls.
+- **Privacy & data portability (`N8`, `SR4-02`):** Verified that `GET /api/me/export` includes strictly user-scoped `lfgPosts`, `ideas`, and `giveawayEntries` (never exposing other users' votes or hidden MOTW tallies), and `DELETE /api/me` clears every Release 4 user-owned row (`lfg_posts`, `lfg_joins`, `ideas`, `idea_votes`, `motw_nominations`, `motw_votes`, `motw_winners`, `giveaway_entries`).
+
+## 3. Security Checklist Status (`docs/SECURITY.md` §15 — Release 4)
+
+| # | Check | R4 Status | Evidence / Owner Action |
+|---|---|---|---|
+| 1 | No secret in repo, history, `dist/`, logs or screenshots | **Pass** | `pnpm secret-scan` + CI diff & weekly history scans |
+| 2 | `apps/web` reads only public variables; no secret in `astro:env` | **Pass** | Verified (`PUBLIC_SITE_NAME`, `PUBLIC_TURNSTILE_SITE_KEY` only) |
+| 3 | Production uses its own Discord app, bot, webhooks, D1 and R2 | **Owner setup (`H-16`–`H-35`)** | Verified per `docs/LAUNCH-CHECKLIST-R4.md` |
+| 4 | Bot permissions match §3.3; no Administrator; role hierarchy reviewed | **Owner setup (`H-16`, `H-17`)** | Forum thread creation in `#mabar`/`#saran`, message posting in `#giveaway`, Manage Roles for MOTW role rotation (below Owner, never Administrator) |
+| 5 | OAuth: S256 PKCE, bound state, exact redirect URIs, `iss` check, minimal scopes | **Pass** | `auth.test.ts`, `auth-negative.test.ts` |
+| 6 | Discord tokens revoked after login | **Pass** | `auth.test.ts` |
+| 7 | Sessions: opaque IDs, hashed in D1, rotation, role lifetimes, logout everywhere | **Pass** | `auth.test.ts`, `auth-negative.test.ts`, fresh login enforced on Owner MOTW announce/undo & giveaway reroll |
+| 8 | CSRF token & Origin checks on every state-changing route; no wildcard CORS | **Pass** | Enforced on all R1–R4 `/api/*` writes (`POST /discord/interactions` uses Ed25519 signature verification instead of cookies) |
+| 9 | Every route declares role; cross-user (IDOR) & staff-on-owner tests pass | **Pass** | `lfg.test.ts`, `ideas.test.ts`, `motw.test.ts`, `giveaways.test.ts`, `security-review-r4.test.ts` |
+| 10 | All inputs validated by Zod with limits; parameterized SQL only | **Pass** | Verified across all `packages/shared/src/*` and `apps/api/src/*` (`SR4-06` included) |
+| 11 | Strict CSP (no inline script/style) & §7 headers present | **Pass** | `scripts/sync-csp.mjs`, `security-headers.ts` (`X-Robots-Tag: noindex` on `/discord/*`), `security-headers.spec.ts` |
+| 12 | Cookies use `__Host-` and §7 attributes | **Pass** | `apps/api/src/lib/cookies.ts`, `cookies-and-csp.test.ts` |
+| 13 | Interactions signature verification & replay protection | **Pass** | `apps/api/src/interactions/verify.ts` + `handler.ts` (Ed25519 raw body, 5-min window, `application_id` + `guild_id`, D1 replay guard, burst alerts; `interactions.test.ts`, `security-review-r4.test.ts`) |
+| 14 | Webhooks: `allowed_mentions` none, mention stripping, URLs never exposed | **Pass** | `postDiscordWebhook()` + `discordFetch()` + `buildInteractionMessageResponse()` verified in `lfg.test.ts`, `ideas.test.ts`, `motw.test.ts`, `giveaways.test.ts` |
+| 15 | Rate limits, Turnstile, kill switches and read-only mode tested | **Pass** | `read_only_mode` on `/api/*` AND `POST /discord/interactions` components (`SR4-01`) + R4 write rate limits (`SR4-05`) verified in `security-review-r4.test.ts` |
+| 16 | Uploads re-encoded, stripped, staff-approved | **N/A in R4 (R5 `TB-027`)** | Scheduled for Release 5 |
+| 17 | Audit log and security events written; alerts reach a human | **Pass (code) / Owner verify** | `lfg_post_removed`, `idea_status_updated`, `idea_merged`, `motw_announced`, `motw_announcement_undone`, `giveaway_created`, `giveaway_drawn`, `giveaway_rerolled`, `signature_failure`, `rate_limit_hit` tested |
+| 18 | Dependency audit clean; actions pinned to SHAs; branch protection on | **Pass (CI) / Owner (`H-33`)** | `pnpm audit --audit-level high` (0 high/critical vulns), `tests/unit/ci.test.ts` |
+| 19 | 2FA on GitHub, Cloudflare, Discord for everyone with access | **Owner verify (`H-31`–`H-32`)** | Mandatory before enabling `modules.community` and Discord Interactions |
+| 20 | Privacy policy, terms, `security.txt` published; backups tested | **Pass** | 23-page build, 16 expand-safe migrations (`0001`–`0016`), `restore-drill.test.ts` |
+| 21 | Dynamic preview baseline scan & negative tests pass | **Pass (tests) / Preview ZAP** | 69 Vitest suites + 24 Playwright E2E/axe tests pass; run ZAP baseline on preview before launch |
+| 22 | No-demo scan passes; no placeholder or sample data shipped | **Pass** | `pnpm no-demo` + `tests/unit/no-demo-guard.test.ts` green |

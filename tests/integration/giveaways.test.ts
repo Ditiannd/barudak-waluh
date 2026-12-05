@@ -266,6 +266,7 @@ describe('Giveaways and polls full lifecycle (TB-021 / BW-24)', () => {
         {
           id: '700000000000001001',
           application_id: APP_ID,
+          guild_id: COMMUNITY_HUB.discord.guildId,
           type: 3,
           member: { user: { id: MEMBER_B_ID, username: 'memberB' }, roles: [ROLE_IDS.customer] },
           data: { custom_id: `giveaway:enter:${gw.id}`, component_type: 2 },
@@ -283,6 +284,7 @@ describe('Giveaways and polls full lifecycle (TB-021 / BW-24)', () => {
         {
           id: '700000000000001002',
           application_id: APP_ID,
+          guild_id: COMMUNITY_HUB.discord.guildId,
           type: 3,
           member: { user: { id: MEMBER_B_ID, username: 'memberB' }, roles: [ROLE_IDS.customer] },
           data: { custom_id: `poll:vote:${poll.id}:0`, component_type: 2 },
