@@ -267,6 +267,7 @@ describe('Mabar finder API & Discord Interaction buttons (TB-018 / BW-20)', () =
         {
           id: '600000000000001002',
           application_id: APP_ID,
+          guild_id: COMMUNITY_HUB.discord.guildId,
           type: 3,
           member: { user: { id: PLAYER3_ID, username: 'p3' } },
           data: { custom_id: `mabar:join:${created.post.id}`, component_type: 2 },

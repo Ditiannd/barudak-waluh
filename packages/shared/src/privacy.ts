@@ -114,6 +114,38 @@ export const MemberDataExportSchema = z.object({
       }),
     )
     .default([]),
+  lfgPosts: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        game: z.string(),
+        note: z.string().nullable(),
+        startsAt: z.string().datetime(),
+        slots: z.number().int(),
+        status: z.string(),
+        createdAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
+  ideas: z
+    .array(
+      z.object({
+        id: z.number().int(),
+        title: z.string(),
+        body: z.string(),
+        status: z.string(),
+        createdAt: z.string().datetime(),
+      }),
+    )
+    .default([]),
+  giveawayEntries: z
+    .array(
+      z.object({
+        giveawayId: z.number().int(),
+        choice: z.string().nullable(),
+      }),
+    )
+    .default([]),
   activeSessionCount: z.number().int().nonnegative(),
 });
 
