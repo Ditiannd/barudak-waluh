@@ -174,6 +174,18 @@ export default function PlaylistBoard({ locale, userId, role, csrfToken }: Playl
           </div>
           <p class="dash-muted">{t('playlist.intro')}</p>
 
+          {data.playlistEmbedUrl ? (
+            <iframe
+              class="dash-playlist-embed"
+              src={data.playlistEmbedUrl}
+              title={t('playlist.embedTitle')}
+              loading="lazy"
+              referrerPolicy="strict-origin-when-cross-origin"
+              sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+              allow="encrypted-media; picture-in-picture"
+            />
+          ) : null}
+
           {data.playlistUrl ? (
             <p>
               <a

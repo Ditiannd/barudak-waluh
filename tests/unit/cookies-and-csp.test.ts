@@ -24,6 +24,9 @@ describe('strict CSP builder and Astro inline hash validator (T-080)', () => {
     expect(csp).toContain(`script-src 'self' https://challenges.cloudflare.com '${sampleHash}'`);
     expect(csp).toContain(`style-src 'self' '${sampleHash}'`);
     expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain(
+      'frame-src https://challenges.cloudflare.com https://open.spotify.com https://www.youtube-nocookie.com',
+    );
     expect(csp).toContain("object-src 'none'");
 
     expect(() => buildCspHeader({ scriptHashes: ["'unsafe-inline'"] })).toThrow(/Invalid CSP/);

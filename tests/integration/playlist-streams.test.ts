@@ -246,7 +246,24 @@ describe('Community playlist & Live stream badge routes (TB-028 / BW-26, BW-27)'
     );
     expect(bDelete.status).toBe(403);
 
-    // 4. GET /api/me/export includes Member A's song
+    // 4. GET /api/songs exposes canonical Spotify embed URL when Owner sets flags.playlist_url
+    await testEnv.DB.prepare(
+      `INSERT INTO flags (key, value, updated_by, updated_at)
+       VALUES ('playlist_url', 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M', ?1, ?2)`,
+    )
+      .bind(STAFF_ID, NOW)
+      .run();
+    const songsListRes = await app.fetch(new Request(`${SITE_ORIGIN}/api/songs`), workerEnv);
+    expect(songsListRes.status).toBe(200);
+    const songsListBody = (await songsListRes.json()) as {
+      playlistUrl: string | null;
+      playlistEmbedUrl: string | null;
+    };
+    expect(songsListBody.playlistEmbedUrl).toBe(
+      'https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M',
+    );
+
+    // 4b. GET /api/me/export includes Member A's song
     const exportRes = await app.fetch(
       new Request(`${SITE_ORIGIN}/api/me/export`, {
         headers: { Cookie: `__Host-session=${sessA.sessionId}` },

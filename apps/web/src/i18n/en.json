@@ -573,6 +573,7 @@
   "playlist.heading": "Community playlist (Top 10 this month)",
   "playlist.intro": "Suggest a track from Spotify or YouTube (max 1 suggestion/day) and vote for favourites. Does not control any music bot.",
   "playlist.openOfficial": "Open official server playlist",
+  "playlist.embedTitle": "Official community playlist player",
   "playlist.form.titleLabel": "Song title",
   "playlist.form.artistLabel": "Artist",
   "playlist.form.urlLabel": "Spotify or YouTube link (HTTPS)",

@@ -12,6 +12,7 @@ import {
   SongItemSchema,
   SongMutationResponseSchema,
   SongsListResponseSchema,
+  buildPlaylistEmbedUrl,
   getZonedClockParts,
   isHiddenBot,
   parseAllowedSongUrl,
@@ -202,11 +203,15 @@ export async function handleGetSongs(
   ]);
 
   const playlistUrl = flagRow?.value ? (parseAllowedSongUrl(flagRow.value)?.url ?? null) : null;
+  const playlistEmbedUrl = flagRow?.value
+    ? (buildPlaylistEmbedUrl(flagRow.value)?.embedUrl ?? null)
+    : null;
 
   return {
     payload: SongsListResponseSchema.parse({
       month,
       playlistUrl,
+      playlistEmbedUrl,
       songs: (rows.results ?? []).map(mapSongRow),
     }),
     isAuthenticated: viewerId !== null,
