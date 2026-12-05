@@ -573,6 +573,7 @@
   "playlist.heading": "Playlist komunitas (Top 10 bulan ini)",
   "playlist.intro": "Usulkan lagu dari Spotify atau YouTube (maks. 1 usulan per hari) dan dukung lagu favoritmu. Tidak mengontrol bot musik.",
   "playlist.openOfficial": "Buka playlist resmi server",
+  "playlist.embedTitle": "Pemutar playlist resmi komunitas",
   "playlist.form.titleLabel": "Judul lagu",
   "playlist.form.artistLabel": "Artis / penyanyi",
   "playlist.form.urlLabel": "Tautan Spotify atau YouTube (HTTPS)",

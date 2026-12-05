@@ -40,7 +40,7 @@ export function buildCspHeader(options: BuildCspOptions = {}): string {
     "img-src 'self' data: https://cdn.discordapp.com https://media.discordapp.net",
     "font-src 'self'",
     "connect-src 'self' https://discord.com https://api.lanyard.rest",
-    'frame-src https://challenges.cloudflare.com',
+    'frame-src https://challenges.cloudflare.com https://open.spotify.com https://www.youtube-nocookie.com',
     "frame-ancestors 'none'",
     "form-action 'self'",
     "base-uri 'none'",
