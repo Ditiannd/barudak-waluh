@@ -524,6 +524,21 @@
   }
 }
 
+.dash-content-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.dash-live-view-box {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background: var(--bg);
+}
+
 .dash-playlist-embed {
   display: block;
   width: 100%;

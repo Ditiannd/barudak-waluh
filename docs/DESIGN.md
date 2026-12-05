@@ -187,7 +187,9 @@ type StatusResponse = {
 | POST | /api/staff/guests/:hash/mute | staff and CSRF | no-store | Mute a guest session |
 | POST | /api/staff/messages/:id/delete | staff and CSRF | no-store | Delete a guest chat message |
 | PUT | /api/staff/guest-chat | staff and CSRF | no-store | Close or open the guest chat |
+| GET | /api/content | none | public, s-maxage=300 | Public website text overrides by locale |
 | GET | /api/owner/health | owner | no-store | Health and quota meter |
+| GET | /api/owner/content | owner | private, no-store | Active website text overrides and edit history |
 | PUT | /api/owner/content/:key | owner and CSRF | no-store | Edit website text |
 | PUT | /api/owner/flags/:key | owner and CSRF | no-store | Module switches |
 | GET, PUT | /api/owner/bots | staff view, owner edit | private, no-store | Bot list |

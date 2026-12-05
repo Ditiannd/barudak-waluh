@@ -20,7 +20,7 @@ function getInitial(name: string): string {
     <div class="container">
       <h2 class="section-heading">{t('team.heading')}</h2>
       <div class="team-grid">
-        {members.map((member) => (
+        {members.map((member, index) => (
           <article class="card team-card">
             <div class="team-card-header">
               {member.avatarUrl ? (
@@ -37,7 +37,9 @@ function getInitial(name: string): string {
                 <h3 class="team-name">{member.name}</h3>
               </div>
             </div>
-            <p class="team-bio">{member.bio[locale]}</p>
+            <p class="team-bio" data-site-content={`team.bio.${index}`}>
+              {member.bio[locale]}
+            </p>
           </article>
         ))}
       </div>

@@ -354,4 +354,191 @@ test.describe('Member Dashboard (TB-009 / BW-10)', () => {
       results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
   });
+
+  test('renders Owner Website Text Editor with live preview, saves override with CSRF, and passes axe at 1440px and 360px (TB-012 / BW-14)', async ({
+    page,
+  }) => {
+    const ownerMe = {
+      ...SYNTHETIC_ME,
+      user: { ...SYNTHETIC_ME.user, displayName: 'Owner Waluh', role: 'owner' },
+    };
+    let savedValue = '';
+    let lastCsrf = '';
+
+    await page.route('**/api/me', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(ownerMe),
+      });
+    });
+    await page.route('**/api/profile', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_PROFILE),
+      });
+    });
+    await page.route('**/api/events/rsvps', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ rsvps: [] }),
+      });
+    });
+    await page.route('**/api/events', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(SYNTHETIC_EVENTS),
+      });
+    });
+    await page.route('**/api/my/reports', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [] }),
+      });
+    });
+    await page.route('**/api/staff/**', async (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/queue')) {
+        await route.fulfill({ status: 200, contentType: 'application/json', body: '{"items":[]}' });
+        return;
+      }
+      if (url.endsWith('/guest-chat')) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: '{"closed":false,"messages":[]}',
+        });
+        return;
+      }
+      await route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+    });
+    await page.route('**/api/owner/health', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          d1: 'ok',
+          discordBotConfigured: true,
+          staffAlertWebhookConfigured: true,
+          flags: {
+            guest_chat_closed: false,
+            read_only_mode: false,
+            welcome_auto_role: false,
+            raid_lockdown_verify: false,
+          },
+          quota: {
+            workerRequestsLimit: 100000,
+            warningRatio: 0.7,
+            activeSessions: 2,
+            securityEvents24h: 0,
+            auditLogs24h: 1,
+          },
+          checkedAt: '2026-12-05T09:00:00.000Z',
+        }),
+      });
+    });
+    await page.route('**/api/owner/bots', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ bots: [] }),
+      });
+    });
+    await page.route('**/api/owner/links', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ totals: [] }),
+      });
+    });
+    await page.route('**/api/owner/content', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          entries: savedValue
+            ? [
+                {
+                  key: 'hero.pitch',
+                  locale: 'id',
+                  value: savedValue,
+                  updatedBy: '200000000000000901',
+                  updatedAt: '2026-12-05T09:05:00.000Z',
+                },
+              ]
+            : [],
+          history: savedValue
+            ? [
+                {
+                  id: 1,
+                  key: 'hero.pitch',
+                  locale: 'id',
+                  value: savedValue,
+                  previousValue: null,
+                  updatedBy: '200000000000000901',
+                  updatedAt: '2026-12-05T09:05:00.000Z',
+                },
+              ]
+            : [],
+        }),
+      });
+    });
+    await page.route('**/api/owner/content/*', async (route) => {
+      lastCsrf = route.request().headers()['x-csrf-token'] ?? '';
+      const payload = JSON.parse(route.request().postData() ?? '{}') as {
+        locale: string;
+        value: string;
+      };
+      savedValue = payload.value.trim();
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          ok: true,
+          key: 'hero.pitch',
+          locale: payload.locale,
+          value: savedValue,
+          reset: savedValue.length === 0,
+          updatedAt: '2026-12-05T09:05:00.000Z',
+        }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/dashboard');
+
+    await expect(page.getByRole('heading', { name: 'Teks website' })).toBeVisible();
+    const textarea = page.locator('#owner-content-value');
+    await textarea.fill('Mabar santai dan dengerin musik tiap malam.');
+    await expect(page.locator('.dash-live-view-box')).toContainText(
+      'Mabar santai dan dengerin musik tiap malam.',
+    );
+
+    await page.getByRole('button', { name: 'Simpan teks' }).click();
+    expect(lastCsrf).toBe(SYNTHETIC_ME.csrfToken);
+    await expect(page.getByText('Teks website tersimpan.')).toBeVisible();
+    await expect(page.getByText('hero.pitch (id)')).toBeVisible();
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 360, height: 800 },
+    ]) {
+      await page.setViewportSize(viewport);
+      const hasOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(hasOverflow).toBe(false);
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze();
+      expect(
+        results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+      ).toEqual([]);
+    }
+  });
 });

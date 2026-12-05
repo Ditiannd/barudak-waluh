@@ -107,8 +107,12 @@ export default function ServerSpaces({ cards, locale }: ServerSpacesProps) {
                     />
                   </svg>
                 </div>
-                <h3 class="inside-card-title">{t(copy.title)}</h3>
-                <p class="inside-card-body">{t(copy.body)}</p>
+                <h3 class="inside-card-title" data-site-content={copy.title}>
+                  {t(copy.title)}
+                </h3>
+                <p class="inside-card-body" data-site-content={copy.body}>
+                  {t(copy.body)}
+                </p>
                 <div class="inside-channel-list">
                   {card.channels.map((channel) => (
                     <span key={channel} class="inside-channel-pill">
