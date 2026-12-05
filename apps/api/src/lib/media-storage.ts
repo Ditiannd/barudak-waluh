@@ -174,10 +174,68 @@ export async function deleteMediaObject(
   }
 }
 
+async function readBoundedResponseBytes(response: Response, maxBytes: number): Promise<Uint8Array> {
+  const rawLength = response.headers.get('content-length');
+  if (rawLength !== null) {
+    const parsedLength = Number(rawLength);
+    if (Number.isFinite(parsedLength) && parsedLength > maxBytes) {
+      throw new AppError({
+        status: 413,
+        code: 'BAD_REQUEST',
+        message: 'Attachment exceeds maximum allowed size',
+      });
+    }
+  }
+  if (!response.body) {
+    const buf = new Uint8Array(await response.arrayBuffer());
+    if (buf.byteLength > maxBytes) {
+      throw new AppError({
+        status: 413,
+        code: 'BAD_REQUEST',
+        message: 'Attachment exceeds maximum allowed size',
+      });
+    }
+    return buf;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value) {
+        continue;
+      }
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw new AppError({
+          status: 413,
+          code: 'BAD_REQUEST',
+          message: 'Attachment exceeds maximum allowed size',
+        });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return combined;
+}
+
 /**
  * Mirrors an official Discord CDN image attachment (`cdn.discordapp.com` / `media.discordapp.net`)
  * into R2 via `reencodeAndStripImage()` and persists the key in D1 `media` (`T-050` / `M2`)
- * so gallery image URLs never expire.
+ * so gallery image URLs never expire. Blocks redirects and bounds download memory (`SR5-01`).
  */
 export async function mirrorDiscordAttachmentToR2(options: {
   db: D1Database;
@@ -215,7 +273,10 @@ export async function mirrorDiscordAttachmentToR2(options: {
   const timer = setTimeout(() => controller.abort(), 5_000);
   let rawBytes: Uint8Array;
   try {
-    const upstream = await fetchImpl(options.sourceUrl, { signal: controller.signal });
+    const upstream = await fetchImpl(options.sourceUrl, {
+      redirect: 'error',
+      signal: controller.signal,
+    });
     if (!upstream.ok) {
       throw new AppError({
         status: 502,
@@ -223,7 +284,7 @@ export async function mirrorDiscordAttachmentToR2(options: {
         message: 'Could not download Discord attachment',
       });
     }
-    rawBytes = new Uint8Array(await upstream.arrayBuffer());
+    rawBytes = await readBoundedResponseBytes(upstream, SHOWCASE_MAX_IMAGE_BYTES);
   } finally {
     clearTimeout(timer);
   }
@@ -242,13 +303,24 @@ export async function mirrorDiscordAttachmentToR2(options: {
     contentType: processed.contentType,
   });
 
-  await options.db
-    .prepare(
-      `INSERT OR IGNORE INTO media (attachment_id, message_id, r2_key, content_type, created_at)
-       VALUES (?1, ?2, ?3, ?4, ?5)`,
-    )
-    .bind(options.attachmentId, options.messageId, r2Key, processed.contentType, options.nowSeconds)
-    .run();
+  try {
+    await options.db
+      .prepare(
+        `INSERT OR IGNORE INTO media (attachment_id, message_id, r2_key, content_type, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5)`,
+      )
+      .bind(
+        options.attachmentId,
+        options.messageId,
+        r2Key,
+        processed.contentType,
+        options.nowSeconds,
+      )
+      .run();
+  } catch (err) {
+    await deleteMediaObject(options.bucket, r2Key);
+    throw err;
+  }
 
   return { r2Key, contentType: processed.contentType };
 }

@@ -1,4 +1,5 @@
 import {
+  ALLOWED_IMAGE_MIME_TYPES,
   CreateShowcaseClipRequestSchema,
   MAX_FORM_BODY_BYTES,
   MEDIA_KEY_RE,
@@ -13,6 +14,7 @@ import {
   parseAllowedClipUrl,
   sanitizeShowcaseCaption,
   z,
+  type AllowedImageMimeType,
   type HubConfig,
   type ShowcaseItem,
   type ShowcaseListResponse,
@@ -97,6 +99,14 @@ function parseShowcaseId(raw: string): number {
 }
 
 async function readBoundedJson(request: Request): Promise<unknown> {
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Content-Type must be application/json',
+    });
+  }
   const raw = await request.text();
   if (textEncoder.encode(raw).byteLength > MAX_FORM_BODY_BYTES) {
     throw new AppError({
@@ -323,14 +333,27 @@ export async function handleCreateShowcase(
       contentType: processed.contentType,
     });
 
-    const insertRes = await options.db
-      .prepare(
-        `INSERT INTO showcase (author_id, kind, r2_key, content_type, size_bytes, url, caption, status, created_at)
-         VALUES (?1, 'image', ?2, ?3, ?4, NULL, ?5, 'pending', ?6)`,
-      )
-      .bind(authorized.user.id, r2Key, processed.contentType, processed.sizeBytes, safeCaption, now)
-      .run();
-    const id = Number(insertRes.meta.last_row_id ?? 1);
+    let id: number;
+    try {
+      const insertRes = await options.db
+        .prepare(
+          `INSERT INTO showcase (author_id, kind, r2_key, content_type, size_bytes, url, caption, status, created_at)
+           VALUES (?1, 'image', ?2, ?3, ?4, NULL, ?5, 'pending', ?6)`,
+        )
+        .bind(
+          authorized.user.id,
+          r2Key,
+          processed.contentType,
+          processed.sizeBytes,
+          safeCaption,
+          now,
+        )
+        .run();
+      id = Number(insertRes.meta.last_row_id ?? 1);
+    } catch (err) {
+      await deleteMediaObject(options.mediaBucket, r2Key);
+      throw err;
+    }
 
     await maybeAlertStorageGrowth({
       db: options.db,
@@ -480,13 +503,23 @@ export async function handleServeMedia(
   if (!obj) {
     throw new AppError({ status: 404, code: 'NOT_FOUND', message: 'Media object not found' });
   }
-  const contentType = obj.httpMetadata?.contentType ?? 'image/webp';
+  const rawMime = obj.httpMetadata?.contentType ?? '';
+  const contentType: AllowedImageMimeType = (
+    ALLOWED_IMAGE_MIME_TYPES as readonly string[]
+  ).includes(rawMime)
+    ? (rawMime as AllowedImageMimeType)
+    : 'image/webp';
+  const cacheControl = isPrivateAccess
+    ? 'private, no-store'
+    : options.rawKey.startsWith('showcase/')
+      ? 'public, max-age=300, s-maxage=300'
+      : 'public, max-age=86400, immutable';
   return new Response(obj.body, {
     status: 200,
     headers: {
       'Content-Type': contentType,
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': isPrivateAccess ? 'private, no-store' : 'public, max-age=86400, immutable',
+      'Cache-Control': cacheControl,
     },
   });
 }
@@ -774,6 +807,13 @@ export async function handleStaffReviewShowcase(
     .first<ShowcaseRow>();
   if (!existing) {
     throw new AppError({ status: 404, code: 'NOT_FOUND', message: 'Showcase item not found' });
+  }
+  if (existing.status !== 'pending') {
+    throw new AppError({
+      status: 400,
+      code: 'BAD_REQUEST',
+      message: 'Only pending showcase items can be reviewed',
+    });
   }
 
   if (parsed.data.status === 'rejected') {

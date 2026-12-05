@@ -13,6 +13,7 @@ import { requireAuthorizedUser } from '../auth/guards';
 import { DiscordApiError, discordFetch } from '../discord/client';
 import { recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
+import { isReadOnlyMode } from '../lib/kill-switch';
 import { consumeRateLimit } from '../lib/rate-limit';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
@@ -323,6 +324,9 @@ export async function sendDailyBirthdayGreeting(options: {
   sleepFn?: ((ms: number) => Promise<void>) | undefined;
 }): Promise<number> {
   if (!options.config.modules.community) {
+    return 0;
+  }
+  if (await isReadOnlyMode(options.db)) {
     return 0;
   }
   const channelId = options.config.channels.birthdays;

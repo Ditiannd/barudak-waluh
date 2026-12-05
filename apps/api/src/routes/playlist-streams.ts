@@ -476,6 +476,7 @@ async function fetchLanyardStreamForUser(
   try {
     const res = await fetchFn(`https://api.lanyard.rest/v1/users/${userId}`, {
       headers: { Accept: 'application/json' },
+      redirect: 'error',
       signal: controller.signal,
     });
     if (!res.ok) {
