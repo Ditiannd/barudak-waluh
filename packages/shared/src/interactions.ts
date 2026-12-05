@@ -35,18 +35,19 @@ export type DiscordInteractionOption = z.infer<typeof DiscordInteractionOptionSc
 
 export const DiscordInteractionUserSchema = z.object({
   id: z.string().regex(SNOWFLAKE_RE),
-  username: z.string().min(1).max(64).optional(),
-  global_name: z.string().max(64).nullable().optional(),
-  bot: z.boolean().optional(),
+  username: z.string().min(1).max(64).nullish(),
+  global_name: z.string().max(64).nullish(),
+  bot: z.boolean().nullish(),
 });
 
 export const DiscordInteractionDataSchema = z.object({
-  id: z.string().regex(SNOWFLAKE_RE).optional(),
-  name: z.string().min(1).max(32).optional(),
-  custom_id: z.string().min(1).max(100).optional(),
-  component_type: z.number().int().optional(),
-  options: z.array(DiscordInteractionOptionSchema).max(25).optional(),
-  values: z.array(z.string().max(100)).max(25).optional(),
+  // Application commands send a snowflake string; Components V2 message components send a 32-bit integer id (FACTS.md #54).
+  id: z.union([z.string().regex(SNOWFLAKE_RE), z.number().int().nonnegative()]).nullish(),
+  name: z.string().min(1).max(32).nullish(),
+  custom_id: z.string().min(1).max(100).nullish(),
+  component_type: z.number().int().nullish(),
+  options: z.array(DiscordInteractionOptionSchema).max(25).nullish(),
+  values: z.array(z.string().max(100)).max(25).nullish(),
 });
 export type DiscordInteractionData = z.infer<typeof DiscordInteractionDataSchema>;
 
@@ -55,17 +56,17 @@ export const DiscordInteractionPayloadSchema = z.object({
   id: z.string().regex(SNOWFLAKE_RE),
   application_id: z.string().regex(SNOWFLAKE_RE),
   type: z.number().int().min(1).max(5),
-  guild_id: z.string().regex(SNOWFLAKE_RE).optional(),
-  channel_id: z.string().regex(SNOWFLAKE_RE).optional(),
-  token: z.string().min(1).max(512).optional(),
+  guild_id: z.string().regex(SNOWFLAKE_RE).nullish(),
+  channel_id: z.string().regex(SNOWFLAKE_RE).nullish(),
+  token: z.string().min(1).max(2048).nullish(),
   member: z
     .object({
-      user: DiscordInteractionUserSchema.optional(),
-      roles: z.array(z.string().regex(SNOWFLAKE_RE)).max(250).optional(),
+      user: DiscordInteractionUserSchema.nullish(),
+      roles: z.array(z.string().regex(SNOWFLAKE_RE)).max(250).nullish(),
     })
-    .optional(),
-  user: DiscordInteractionUserSchema.optional(),
-  data: DiscordInteractionDataSchema.optional(),
+    .nullish(),
+  user: DiscordInteractionUserSchema.nullish(),
+  data: DiscordInteractionDataSchema.nullish(),
 });
 export type DiscordInteractionPayload = z.infer<typeof DiscordInteractionPayloadSchema>;
 

@@ -85,6 +85,16 @@ describe('Member of the week full cycle (TB-020 / BW-21)', () => {
       const url =
         typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = init?.method ?? 'GET';
+      if (url.includes(`/guilds/${COMMUNITY_HUB.discord.guildId}?with_counts=true`)) {
+        return new Response(
+          JSON.stringify({
+            id: COMMUNITY_HUB.discord.guildId,
+            approximate_member_count: 10,
+            approximate_presence_count: 0,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
       if (url.includes('/widget.json')) {
         return new Response(
           JSON.stringify({

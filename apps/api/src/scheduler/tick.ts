@@ -5,6 +5,7 @@ import {
   getZonedClockParts,
   resolveScheduledJobs,
   transformWidgetSnapshot,
+  z,
   type CachedRaidSnapshot,
   type HubConfig,
   type SchedulerJobName,
@@ -50,34 +51,69 @@ export interface ScheduledTickReport {
   raidSnapshot?: CachedRaidSnapshot | null | undefined;
 }
 
+const DiscordGuildCountsSchema = z.object({
+  id: z.string().min(1),
+  approximate_presence_count: z.number().int().nonnegative().optional(),
+  approximate_member_count: z.number().int().nonnegative().optional(),
+});
+
+function readBotToken(env?: Record<string, unknown>): string | null {
+  const token = env?.DISCORD_BOT_TOKEN;
+  return typeof token === 'string' && token.trim().length > 0 ? token.trim() : null;
+}
+
 /**
- * Fetches the public guild widget via discordFetch(), strips hidden bots, and upserts
- * the hourly peak into `hourly_stats` so Jam ramai collects its 7-day baseline silently.
+ * Fetches online human counts via discordFetch() and upserts the hourly peak into `hourly_stats`.
+ * Uses Bot-authenticated `GET /guilds/:id?with_counts=true` when `botToken` is configured so
+ * Cloudflare Workers stay on the bot's own 50 req/s bucket instead of shared-IP unauthenticated
+ * rate limits (FACTS.md #55); falls back to public `widget.json` when no bot token is set.
  */
 export async function recordHourlyStatsSnapshot(options: {
   config: HubConfig;
   db: D1Database;
   appVersion: string;
   nowSeconds: number;
+  botToken?: string | null | undefined;
   fetchFn?: typeof fetch | undefined;
   sleepFn?: ((ms: number) => Promise<void>) | undefined;
 }): Promise<HourlySnapshotResult> {
-  const result = await discordFetch({
-    path: `/guilds/${options.config.discord.guildId}/widget.json`,
-    auth: 'none',
-    schema: DiscordWidgetResponseSchema,
-    userAgentUrl: options.config.site.url,
-    appVersion: options.appVersion,
-    fetchFn: options.fetchFn,
-    sleepFn: options.sleepFn,
-  });
+  const botToken = options.botToken?.trim() || null;
+  let peopleOnline: number;
+  let voicePeople = 0;
 
-  const snapshot = transformWidgetSnapshot(
-    result.data,
-    options.config.discord.hiddenMembers,
-    new Date(options.nowSeconds * 1000),
-  );
-  const voicePeople = snapshot.voiceChannels.reduce((sum, ch) => sum + ch.members.length, 0);
+  if (botToken) {
+    const guildRes = await discordFetch({
+      path: `/guilds/${options.config.discord.guildId}?with_counts=true`,
+      auth: 'bot',
+      botToken,
+      schema: DiscordGuildCountsSchema,
+      userAgentUrl: options.config.site.url,
+      appVersion: options.appVersion,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+    });
+    const rawOnline = guildRes.data.approximate_presence_count ?? 0;
+    peopleOnline = Math.max(0, rawOnline - options.config.discord.botCount);
+  } else {
+    const result = await discordFetch({
+      path: `/guilds/${options.config.discord.guildId}/widget.json`,
+      auth: 'none',
+      schema: DiscordWidgetResponseSchema,
+      userAgentUrl: options.config.site.url,
+      appVersion: options.appVersion,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+    });
+
+    const snapshot = transformWidgetSnapshot(
+      result.data,
+      options.config.discord.hiddenMembers,
+      new Date(options.nowSeconds * 1000),
+    );
+    peopleOnline = snapshot.onlineHumans;
+    voicePeople = snapshot.voiceChannels.reduce((sum, ch) => sum + ch.members.length, 0);
+  }
+
   const { day, hour } = getZonedClockParts(options.nowSeconds, options.config.site.timezone);
 
   await options.db
@@ -88,13 +124,13 @@ export async function recordHourlyStatsSnapshot(options: {
          people_online = MAX(people_online, excluded.people_online),
          voice_people = MAX(voice_people, excluded.voice_people)`,
     )
-    .bind(day, hour, snapshot.onlineHumans, voicePeople)
+    .bind(day, hour, peopleOnline, voicePeople)
     .run();
 
   return {
     day,
     hour,
-    peopleOnline: snapshot.onlineHumans,
+    peopleOnline,
     voicePeople,
   };
 }
@@ -172,6 +208,7 @@ export async function runScheduledTick(
             db,
             appVersion: options.appVersion,
             nowSeconds,
+            botToken: readBotToken(options.env),
             fetchFn: options.fetchFn,
             sleepFn: options.sleepFn,
           }),

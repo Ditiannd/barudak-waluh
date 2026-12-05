@@ -39,8 +39,9 @@ export default defineConfig({
   },
   channels: {
     // Public guest-chat channel (#chat-web); keeps internal `lobby` key & `WEBHOOK_TAMU` binding.
-    lobby: '1569118341560279200',
-    peek: '1578736822488531014',
+    lobby: '1578736822488531014',
+    // Public opt-in chat peek channel (#chat-su).
+    peek: '1569118341560279200',
     announcements: '1569407716278145194',
     quotes: '1570290721502535691',
     rules: '1569407717951541320',

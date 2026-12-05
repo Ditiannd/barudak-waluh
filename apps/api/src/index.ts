@@ -345,6 +345,7 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
         config: activeHubConfig,
         db: c.env?.DB,
         appVersion: APP_VERSION,
+        botToken: c.env?.DISCORD_BOT_TOKEN,
         fetchFn: options.fetchFn,
         nowSeconds: options.nowSeconds,
       });

@@ -16,7 +16,7 @@ import { AppError } from '../lib/errors';
 import { isReadOnlyMode } from '../lib/kill-switch';
 import { claimInteractionId, verifyDiscordSignature } from './verify';
 
-const MAX_INTERACTION_BODY_BYTES = 65_536;
+const MAX_INTERACTION_BODY_BYTES = 262_144;
 const SIGNATURE_FAILURE_BURST_THRESHOLD = 5;
 const SIGNATURE_FAILURE_BURST_WINDOW_SECONDS = 300;
 const SNOWFLAKE_RE = /^\d{17,20}$/;
@@ -271,10 +271,16 @@ export async function handleDiscordInteraction(
 
   const parsed = DiscordInteractionPayloadSchema.safeParse(rawJson);
   if (!parsed.success) {
+    const issuePaths = parsed.error.issues
+      .map((issue) => issue.path.join('.') || 'root')
+      .slice(0, 5)
+      .join(', ');
     throw new AppError({
       status: 400,
       code: 'BAD_REQUEST',
-      message: 'Invalid Discord interaction payload',
+      message: issuePaths
+        ? `Invalid Discord interaction payload (${issuePaths})`
+        : 'Invalid Discord interaction payload',
     });
   }
   const payload = parsed.data;
@@ -306,7 +312,7 @@ export async function handleDiscordInteraction(
   if (
     SNOWFLAKE_RE.test(options.config.discord.guildId) &&
     payload.type !== DISCORD_INTERACTION_TYPES.PING &&
-    ((payload.guild_id !== undefined && payload.guild_id !== options.config.discord.guildId) ||
+    ((payload.guild_id != null && payload.guild_id !== options.config.discord.guildId) ||
       (payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT &&
         payload.guild_id !== options.config.discord.guildId))
   ) {
