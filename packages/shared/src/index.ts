@@ -153,6 +153,22 @@ export {
 } from './staff-guest';
 
 export {
+  MAX_DAYS_PER_MONTH,
+  MemberBirthdaySchema,
+  MyBirthdayResponseSchema,
+  TodayBirthdayItemSchema,
+  TodayBirthdaysResponseSchema,
+  UpsertBirthdayRequestSchema,
+  getZonedMonthDay,
+  isValidBirthdayDayMonth,
+  type MemberBirthday,
+  type MyBirthdayResponse,
+  type TodayBirthdayItem,
+  type TodayBirthdaysResponse,
+  type UpsertBirthdayRequest,
+} from './birthdays';
+
+export {
   GIVEAWAY_KINDS,
   GIVEAWAY_MAX_DURATION_SECONDS,
   GIVEAWAY_MAX_WINNERS,

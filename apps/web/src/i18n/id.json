@@ -531,5 +531,17 @@
   "giveaways.form.optionsLabel": "Pilihan polling (pisahkan koma, 2–5 opsi)",
   "giveaways.form.durationLabel": "Durasi (jam, maks. 336)",
   "giveaways.form.submitBtn": "Buat sekarang",
-  "giveaways.error": "Gagal memproses giveaway atau polling."
+  "giveaways.error": "Gagal memproses giveaway atau polling.",
+  "birthdays.heading": "Ulang tahun (opsional)",
+  "birthdays.noYearNote": "Hanya menyimpan tanggal dan bulan. Tahun lahir tidak pernah diminta atau disimpan.",
+  "birthdays.todayHeading": "Berulang tahun hari ini",
+  "birthdays.todayItem": "Selamat ulang tahun untuk member {userId}!",
+  "birthdays.todayEmpty": "Belum ada ulang tahun publik hari ini.",
+  "birthdays.form.monthLabel": "Bulan (1–12)",
+  "birthdays.form.dayLabel": "Tanggal (1–31)",
+  "birthdays.form.publicLabel": "Tampilkan ke publik dan ikut ucapan tengah malam",
+  "birthdays.form.saveBtn": "Simpan tanggal lahir",
+  "birthdays.form.removeBtn": "Hapus",
+  "birthdays.saved": "Tanggal lahir tersimpan.",
+  "birthdays.error": "Gagal memperbarui tanggal lahir. Pastikan tanggal dan bulan valid."
 }

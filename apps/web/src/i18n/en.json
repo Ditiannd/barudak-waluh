@@ -531,5 +531,17 @@
   "giveaways.form.optionsLabel": "Poll options (comma-separated, 2–5)",
   "giveaways.form.durationLabel": "Duration (hours, max 336)",
   "giveaways.form.submitBtn": "Create now",
-  "giveaways.error": "Could not update giveaway or poll."
+  "giveaways.error": "Could not update giveaway or poll.",
+  "birthdays.heading": "Birthdays (optional)",
+  "birthdays.noYearNote": "Only day and month are stored. Birth year is never requested or saved.",
+  "birthdays.todayHeading": "Celebrating today",
+  "birthdays.todayItem": "Happy birthday to member {userId}!",
+  "birthdays.todayEmpty": "No public birthdays today.",
+  "birthdays.form.monthLabel": "Month (1–12)",
+  "birthdays.form.dayLabel": "Day (1–31)",
+  "birthdays.form.publicLabel": "Show publicly and include in midnight greeting",
+  "birthdays.form.saveBtn": "Save birthday",
+  "birthdays.form.removeBtn": "Remove",
+  "birthdays.saved": "Birthday saved.",
+  "birthdays.error": "Could not update birthday. Check that the day and month are valid."
 }

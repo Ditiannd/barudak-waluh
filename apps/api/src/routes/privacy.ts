@@ -394,6 +394,7 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
     lfgPostsRes,
     ideasRes,
     giveawayEntriesRes,
+    birthdayRow,
     sessionCountRow,
   ] = await Promise.all([
     loadUserProfile(db, session.userId),
@@ -467,6 +468,10 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       .bind(session.userId)
       .all<{ giveaway_id: number; choice: string | null }>(),
     db
+      .prepare('SELECT day, month, public FROM birthdays WHERE user_id = ?1')
+      .bind(session.userId)
+      .first<{ day: number; month: number; public: number }>(),
+    db
       .prepare('SELECT COUNT(*) AS n FROM sessions WHERE user_id = ?1')
       .bind(session.userId)
       .first<{ n: number }>(),
@@ -528,6 +533,13 @@ export async function handleExportMyData(options: PrivacyRouteOptions): Promise<
       giveawayId: row.giveaway_id,
       choice: row.choice ?? null,
     })),
+    birthday: birthdayRow
+      ? {
+          day: Number(birthdayRow.day),
+          month: Number(birthdayRow.month),
+          public: Number(birthdayRow.public) === 1,
+        }
+      : null,
     activeSessionCount: Number(sessionCountRow?.n ?? 0),
   });
 }
@@ -598,6 +610,7 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
       .bind(session.userId),
     db.prepare('DELETE FROM motw_winners WHERE user_id = ?1').bind(session.userId),
     db.prepare('DELETE FROM giveaway_entries WHERE user_id = ?1').bind(session.userId),
+    db.prepare('DELETE FROM birthdays WHERE user_id = ?1').bind(session.userId),
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
