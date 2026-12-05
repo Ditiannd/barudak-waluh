@@ -95,9 +95,9 @@ export default defineConfig({
   modules: {
     home: true,
     live: true,
-    guestChat: false,
+    guestChat: true,
     peek: true,
-    dashboard: false,
+    dashboard: true,
     community: true,
   },
   theme: {
