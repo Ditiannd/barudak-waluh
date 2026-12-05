@@ -85,6 +85,12 @@ import {
   handlePutOwnerBot,
   handlePutOwnerFlag,
 } from './routes/owner';
+import {
+  SITE_CONTENT_CACHE_CONTROL,
+  handleGetOwnerSiteContent,
+  handleGetPublicSiteContent,
+  handlePutOwnerSiteContent,
+} from './routes/site-content';
 import { PEEK_CACHE_CONTROL, fetchChatPeek } from './routes/peek';
 import {
   handleCreateAppeal,
@@ -1050,6 +1056,55 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
     const envRecord = (c.env ?? {}) as Record<string, unknown>;
     const payload = await handlePutOwnerBot({
       request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'no-store',
+    });
+  });
+
+  app.get('/api/content', async (c) => {
+    const payload = await handleGetPublicSiteContent({
+      request: c.req.raw,
+      config: activeHubConfig,
+      db: c.env?.DB,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': SITE_CONTENT_CACHE_CONTROL,
+    });
+  });
+
+  app.get('/api/owner/content', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetOwnerSiteContent({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.put('/api/owner/content/:key', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePutOwnerSiteContent({
+      request: c.req.raw,
+      rawKey: c.req.param('key'),
       config: activeHubConfig,
       env: envRecord,
       db: c.env?.DB,

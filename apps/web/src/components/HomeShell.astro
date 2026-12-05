@@ -10,6 +10,7 @@ import GuestChat from '../islands/GuestChat';
 import JoinSection from '../islands/JoinSection';
 import MotionReveals from '../islands/MotionReveals';
 import ServerSpaces from '../islands/ServerSpaces';
+import SiteContentHydrator from '../islands/SiteContentHydrator';
 import StatusPanel from '../islands/StatusPanel';
 import { getConsentedTeamMembers } from '../lib/team-faq';
 import '../styles/home.css';
@@ -141,11 +142,15 @@ const footerLinks = [
         <div class="hero-copy">
           <span class="hero-badge">{t('hero.badge')}</span>
           <h1 class="hero-headline">
-            {t('hero.headlineBefore')}
-            <span class="hero-accent-word">{t('hero.headlineAccent')}</span>
-            {t('hero.headlineAfter')}
+            <span data-site-content="hero.headlineBefore">{t('hero.headlineBefore')}</span>{' '}
+            <span class="hero-accent-word" data-site-content="hero.headlineAccent">
+              {t('hero.headlineAccent')}
+            </span>{' '}
+            <span data-site-content="hero.headlineAfter">{t('hero.headlineAfter')}</span>
           </h1>
-          <p class="hero-pitch">{t('hero.pitch')}</p>
+          <p class="hero-pitch" data-site-content="hero.pitch">
+            {t('hero.pitch')}
+          </p>
 
           <div class="hero-actions">
             <a class="btn btn-primary" href={inviteUrl} target="_blank" rel="noopener noreferrer">
@@ -331,5 +336,6 @@ const footerLinks = [
     </div>
   </footer>
 
+  {hubConfig.modules.home && <SiteContentHydrator client:idle locale={locale} />}
   <MotionReveals client:load />
 </BaseLayout>

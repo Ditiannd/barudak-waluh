@@ -10,6 +10,7 @@ import {
   type OwnerHealthResponse,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale } from '../i18n';
+import OwnerSiteContentEditor from './OwnerSiteContentEditor';
 
 export interface OwnerPanelProps {
   locale: Locale;
@@ -176,6 +177,8 @@ export default function OwnerPanel({ locale, csrfToken }: OwnerPanelProps) {
           </ul>
         </div>
       ) : null}
+
+      <OwnerSiteContentEditor locale={locale} csrfToken={csrfToken} />
 
       <div class="dash-staff-block">
         <h3 class="dash-field-label">{t('owner.bots.heading')}</h3>
