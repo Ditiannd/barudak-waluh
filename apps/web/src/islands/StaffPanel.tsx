@@ -3,6 +3,7 @@ import {
   GuestChatToggleResponseSchema,
   RaidLockdownResponseSchema,
   RaidStateResponseSchema,
+  ShowcaseListResponseSchema,
   StaffGuestChatStateResponseSchema,
   StaffQueueListResponseSchema,
   type AuthRole,
@@ -11,6 +12,7 @@ import {
   type QueueKind,
   type QueueStatus,
   type RaidStateResponse,
+  type ShowcaseItem,
   type StaffGuestMessageItem,
   type StaffQueueItem,
 } from '@barudak-waluh/shared';
@@ -46,6 +48,7 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
   const [guestMessages, setGuestMessages] = useState<StaffGuestMessageItem[]>([]);
   const [raidState, setRaidState] = useState<RaidStateResponse | null>(null);
   const [raidReason, setRaidReason] = useState('');
+  const [pendingShowcase, setPendingShowcase] = useState<ShowcaseItem[]>([]);
   const [staffError, setStaffError] = useState(false);
 
   const [targetUserId, setTargetUserId] = useState('');
@@ -55,7 +58,7 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
 
   const loadStaffData = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [queueRes, guestRes, raidRes] = await Promise.all([
+      const [queueRes, guestRes, raidRes, showcaseRes] = await Promise.all([
         fetch('/api/staff/queue', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
@@ -65,6 +68,10 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           signal: signal ?? null,
         }),
         fetch('/api/staff/raid', {
+          headers: { Accept: 'application/json' },
+          signal: signal ?? null,
+        }),
+        fetch('/api/staff/showcase', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
         }),
@@ -89,6 +96,12 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           setGuestClosed(parsed.data.guestChatClosed);
         }
       }
+      if (showcaseRes.ok) {
+        const parsed = ShowcaseListResponseSchema.safeParse(await showcaseRes.json());
+        if (parsed.success) {
+          setPendingShowcase(parsed.data.items);
+        }
+      }
     } catch {
       // Ignore abort / network errors on initial load.
     }
@@ -99,6 +112,28 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
     void loadStaffData(controller.signal);
     return () => controller.abort();
   }, [loadStaffData]);
+
+  const handleReviewShowcase = async (id: number, status: 'approved' | 'rejected') => {
+    setStaffError(false);
+    try {
+      const res = await fetch(`/api/staff/showcase/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        setStaffError(true);
+        return;
+      }
+      setPendingShowcase((prev) => prev.filter((item) => item.id !== id));
+    } catch {
+      setStaffError(true);
+    }
+  };
 
   const handleAdvanceQueue = async (item: StaffQueueItem, nextStatus: QueueStatus) => {
     setStaffError(false);
@@ -414,6 +449,37 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           <p class="dash-muted">{t('staff.raid.manualSteps')}</p>
         ) : null}
       </div>
+
+      {pendingShowcase.length > 0 ? (
+        <div class="dash-staff-block">
+          <h3 class="dash-field-label">{t('staff.showcase.heading')}</h3>
+          <ul class="dash-list">
+            {pendingShowcase.map((item) => (
+              <li key={item.id} class="dash-list-row">
+                <div class="dash-stack">
+                  <span class="dash-text">{item.caption || item.clipUrl || `#${item.id}`}</span>
+                  <div class="dash-data-actions">
+                    <button
+                      type="button"
+                      class="dash-btn dash-btn--primary"
+                      onClick={() => void handleReviewShowcase(item.id, 'approved')}
+                    >
+                      {t('staff.showcase.approveBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      class="dash-btn dash-btn--danger"
+                      onClick={() => void handleReviewShowcase(item.id, 'rejected')}
+                    >
+                      {t('staff.showcase.rejectBtn')}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <form class="dash-staff-block" onSubmit={(ev) => void handleSubmitModAction(ev)}>
         <h3 class="dash-field-label">{t('staff.mod.heading')}</h3>
