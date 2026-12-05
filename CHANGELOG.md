@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Rename public guest-chat channel copy and documentation references from `#ruang-tamu` to `#chat-web` while keeping internal identifiers (`channels.lobby`, `webhooks.tamu`, `WEBHOOK_TAMU`, `guest_chat_closed`, routes, and migrations) unchanged.
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
 ### Fixed

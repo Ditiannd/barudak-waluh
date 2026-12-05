@@ -68,7 +68,7 @@ The six Isi server cards map channel groups: Obrolan santai (chat-su, quote, med
 
 Discord setup (human steps H-16 to H-22 in `SETUP.md`):
 
-- A public text channel named `ruang-tamu` (configurable) in the MAIN category, readable by everyone, slowmode 3 s. Its topic says that messages are shown on the website. A pinned message explains this and how to switch to an anonymous name.
+- A public text channel named `chat-web` (configurable) in the MAIN category, readable by everyone, slowmode 3 s. Its topic says that messages are shown on the website. A pinned message explains this and how to switch to an anonymous name.
 - One webhook in that channel, stored as `WEBHOOK_TAMU`. Guest messages are posted as `Tamu · nickname` with a generic avatar.
 - The bot needs View Channel, Read Message History and Manage Messages in that channel, plus the Message Content intent.
 
