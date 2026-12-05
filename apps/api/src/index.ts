@@ -39,6 +39,13 @@ import {
 } from './routes/guest-chat';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
 import {
+  BIRTHDAYS_TODAY_CACHE_CONTROL,
+  handleDeleteMyBirthday,
+  handleGetMyBirthday,
+  handleGetTodayBirthdays,
+  handlePutMyBirthday,
+} from './routes/birthdays';
+import {
   handleEnterGiveaway,
   handleGetGiveaways,
   handleGiveawayButtonInteraction,
@@ -1370,6 +1377,70 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       nowSeconds: options.nowSeconds,
     });
     return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/birthday', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetMyBirthday({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'private, no-store' });
+  });
+
+  app.put('/api/birthday', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handlePutMyBirthday({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.delete('/api/birthday', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleDeleteMyBirthday({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/birthdays/today', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetTodayBirthdays({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, { 'Cache-Control': BIRTHDAYS_TODAY_CACHE_CONTROL });
   });
 
   app.post('/discord/interactions', async (c) => {

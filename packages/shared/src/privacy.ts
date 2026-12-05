@@ -146,6 +146,14 @@ export const MemberDataExportSchema = z.object({
       }),
     )
     .default([]),
+  birthday: z
+    .object({
+      day: z.number().int().min(1).max(31),
+      month: z.number().int().min(1).max(12),
+      public: z.boolean(),
+    })
+    .nullable()
+    .default(null),
   activeSessionCount: z.number().int().nonnegative(),
 });
 

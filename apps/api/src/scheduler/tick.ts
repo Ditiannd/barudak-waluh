@@ -16,6 +16,7 @@ import { purgeExpiredAuditLog, purgeExpiredSecurityEvents } from '../lib/audit';
 import { createLogger } from '../lib/logger';
 import { runMonitoredJob } from '../lib/monitoring';
 import { purgeExpiredRateLimits } from '../lib/rate-limit';
+import { sendDailyBirthdayGreeting } from '../routes/birthdays';
 import { drawDueGiveaways, purgeExpiredGiveaways } from '../routes/giveaways';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
 import { expireStaleLfgPosts, purgeExpiredLfgPosts } from '../routes/lfg';
@@ -217,6 +218,15 @@ export async function runScheduledTick(
           await purgeExpiredAuditLog(db, nowSeconds);
           await purgeExpiredLfgPosts(db, nowSeconds);
           await purgeExpiredGiveaways(db, nowSeconds);
+          await sendDailyBirthdayGreeting({
+            db,
+            config: options.config,
+            env: options.env,
+            appVersion: options.appVersion,
+            nowSeconds,
+            fetchFn: options.fetchFn,
+            sleepFn: options.sleepFn,
+          });
           return purgedStats;
         },
       });
