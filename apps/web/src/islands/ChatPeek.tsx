@@ -5,6 +5,7 @@ import { createTranslator, type Locale } from '../i18n';
 export interface ChatPeekProps {
   locale: Locale;
   timezone?: string;
+  embedded?: boolean;
 }
 
 function formatPeekTime(iso: string, locale: Locale, timezone: string): string {
@@ -79,7 +80,11 @@ function renderBubble(bubble: PeekBubble, locale: Locale, timezone: string, blur
  * Displays 60 s delayed `#chat-su` bubbles: blurred placeholders by default (no text, no avatar),
  * and sanitized readable messages only for members who opted in via `peek_messages`.
  */
-export default function ChatPeek({ locale, timezone = 'Asia/Jakarta' }: ChatPeekProps) {
+export default function ChatPeek({
+  locale,
+  timezone = 'Asia/Jakarta',
+  embedded = false,
+}: ChatPeekProps) {
   const t = createTranslator(locale);
   const [data, setData] = useState<PeekResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,7 +124,10 @@ export default function ChatPeek({ locale, timezone = 'Asia/Jakarta' }: ChatPeek
   }, [loadPeek]);
 
   return (
-    <section class="peek-panel" aria-label={t('peek.heading')}>
+    <section
+      class={embedded ? 'peek-panel peek-panel--embedded' : 'peek-panel'}
+      aria-label={t('peek.heading')}
+    >
       <div class="peek-header">
         <p class="peek-note">{t('peek.note')}</p>
         {data ? (

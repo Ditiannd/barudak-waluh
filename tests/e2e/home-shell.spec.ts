@@ -520,4 +520,190 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
       ).toEqual([]);
     }
   });
+
+  test('renders 2-column Tanya dulu split card, contrasting bubbles, and on-demand Turnstile verification sheet cleanly at 1440px and 360px', async ({
+    page,
+  }) => {
+    await mockPublicApis(page);
+
+    const sentMessages: string[] = [];
+    const threadMessages: Array<{
+      id: string;
+      authorKind: 'guest' | 'owner' | 'staff' | 'member';
+      authorName: string;
+      content: string;
+      createdAt: string;
+    }> = [
+      {
+        id: '300000000000000001',
+        authorKind: 'guest',
+        authorName: 'Raka',
+        content: 'Halo, servernya rame malam ini?',
+        createdAt: '2026-12-05T19:00:00.000Z',
+      },
+      {
+        id: '300000000000000002',
+        authorKind: 'owner',
+        authorName: 'Owner',
+        content: 'Rame kok, langsung mampir aja ke voice.',
+        createdAt: '2026-12-05T19:01:00.000Z',
+      },
+    ];
+
+    await page.addInitScript(() => {
+      const renderCalls: Array<Record<string, unknown>> = [];
+      (
+        window as unknown as { __turnstileRenderCalls?: Array<Record<string, unknown>> }
+      ).__turnstileRenderCalls = renderCalls;
+      (
+        window as unknown as {
+          turnstile?: {
+            render: (el: HTMLElement, opts: Record<string, unknown>) => string;
+            reset: () => void;
+            remove: () => void;
+          };
+        }
+      ).turnstile = {
+        render: (_el, opts) => {
+          renderCalls.push(opts);
+          const cb = opts.callback as ((token: string) => void) | undefined;
+          if (cb) {
+            window.setTimeout(() => cb('synthetic_turnstile_token_ok'), 20);
+          }
+          return 'synthetic-widget-1';
+        },
+        reset: () => {},
+        remove: () => {},
+      };
+    });
+
+    await page.route('**/api/guest/thread', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          closed: false,
+          messages: threadMessages,
+          updatedAt: '2026-12-05T19:02:00.000Z',
+          stale: false,
+        }),
+      });
+    });
+
+    await page.route('**/api/guest/session', async (route) => {
+      const body = route.request().postDataJSON() as { nickname: string; turnstileToken: string };
+      expect(body.nickname).toBe('Nadia');
+      expect(body.turnstileToken).toBe('synthetic_turnstile_token_ok');
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ ok: true, nickname: body.nickname }),
+      });
+    });
+
+    await page.route('**/api/guest/messages', async (route) => {
+      const body = route.request().postDataJSON() as { content: string };
+      sentMessages.push(body.content);
+      threadMessages.push({
+        id: '300000000000000003',
+        authorKind: 'guest',
+        authorName: 'Nadia',
+        content: body.content,
+        createdAt: '2026-12-05T19:03:00.000Z',
+      });
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          id: '300000000000000003',
+          nickname: 'Nadia',
+          content: body.content,
+          createdAt: '2026-12-05T19:03:00.000Z',
+        }),
+      });
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const askSection = page.locator('#tanya');
+    await askSection.scrollIntoViewIfNeeded();
+    await waitForMotionSettled(page);
+
+    // 1. Desktop 2-column split: right chat card sits to the right of left intro column.
+    const introBox = await askSection.locator('.ask-intro').boundingBox();
+    const windowBox = await askSection.locator('.ask-window').boundingBox();
+    expect(introBox).not.toBeNull();
+    expect(windowBox).not.toBeNull();
+    expect((windowBox?.x ?? 0) > (introBox?.x ?? 0)).toBe(true);
+
+    // 2. Resting state matches clean chat UI: guest/resident bubbles, quick chips, composer visible; verify sheet hidden.
+    await expect(askSection.locator('.ask-bubble--guest')).toContainText('Tamu · Raka');
+    await expect(askSection.locator('.ask-bubble--resident')).toContainText('Penghuni · Owner');
+    await expect(askSection.locator('.ask-quick-chip')).toHaveCount(3);
+    await expect(askSection.locator('#guest-message')).toBeVisible();
+    await expect(askSection.locator('.ask-verify-sheet')).toHaveCount(0);
+
+    // Contrast & WCAG 2.2 AA check at 1440px in resting state.
+    const axeRest = await new AxeBuilder({ page }).include('#tanya').withTags(WCAG_TAGS).analyze();
+    expect(
+      axeRest.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    // 3. Clicking a quick chip opens the in-card verification sheet with interaction-only flexible Turnstile.
+    await askSection.locator('.ask-quick-chip', { hasText: 'Ada game apa aja?' }).click();
+    await expect(askSection.locator('.ask-verify-sheet')).toBeVisible();
+    await expect(askSection.locator('.ask-verify-draft')).toContainText('Ada game apa aja?');
+    await expect(askSection.locator('#guest-nickname')).toBeFocused();
+    await expect(askSection.locator('.ask-verify-status')).toContainText(
+      'Verifikasi anti-bot siap',
+    );
+
+    const turnstileOpts = await page.evaluate(
+      () =>
+        (window as unknown as { __turnstileRenderCalls?: Array<Record<string, unknown>> })
+          .__turnstileRenderCalls?.[0] ?? null,
+    );
+    expect(turnstileOpts?.size).toBe('flexible');
+    expect(turnstileOpts?.appearance).toBe('interaction-only');
+    expect(turnstileOpts?.theme).toBe('dark');
+
+    // WCAG 2.2 AA check with verification sheet open.
+    const axeVerify = await new AxeBuilder({ page })
+      .include('#tanya')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(
+      axeVerify.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    // 4. Submitting nickname verifies session and automatically sends the queued quick question.
+    await askSection.locator('#guest-nickname').fill('Nadia');
+    await askSection.locator('.ask-verify-sheet button[type="submit"]').click();
+    await expect(askSection.locator('.ask-verify-sheet')).toHaveCount(0);
+    await expect(askSection.locator('#guest-message')).toBeVisible();
+    expect(sentMessages).toEqual(['Ada game apa aja?']);
+    await expect(askSection.locator('.ask-bubble--guest').last()).toContainText(
+      'Ada game apa aja?',
+    );
+
+    // 5. Mobile 360px stacks cleanly with zero horizontal overflow and zero axe violations.
+    await page.setViewportSize({ width: 360, height: 800 });
+    const mobileIntro = await askSection.locator('.ask-intro').boundingBox();
+    const mobileWindow = await askSection.locator('.ask-window').boundingBox();
+    expect((mobileWindow?.y ?? 0) >= (mobileIntro?.y ?? 0) + (mobileIntro?.height ?? 0) - 2).toBe(
+      true,
+    );
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(hasOverflow).toBe(false);
+    const axeMobile = await new AxeBuilder({ page })
+      .include('#tanya')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(
+      axeMobile.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+  });
 });

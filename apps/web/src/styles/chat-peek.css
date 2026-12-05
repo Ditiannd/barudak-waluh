@@ -10,6 +10,18 @@
   padding: 24px;
 }
 
+.peek-panel--embedded {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 20px;
+  min-height: 360px;
+  max-height: 460px;
+  overflow-y: auto;
+  align-content: start;
+}
+
 .peek-header {
   display: flex;
   flex-wrap: wrap;
