@@ -193,4 +193,60 @@ describe('Scheduler tick and hourly_stats snapshot job (TB-016)', () => {
     expect(event?.kind).toBe('job_failed');
     expect(event?.detail).toContain('hourly_stats_snapshot');
   });
+
+  it('uses Bot-authenticated GET /guilds/:id?with_counts=true when DISCORD_BOT_TOKEN is configured', async () => {
+    const requestedUrls: string[] = [];
+    const authHeaders: Array<string | null> = [];
+    const mockFetch = vi.fn<typeof fetch>(async (input, init) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      requestedUrls.push(url);
+      authHeaders.push(new Headers(init?.headers).get('Authorization'));
+      if (url.includes('/members')) {
+        return new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes(`/guilds/${hubConfig.discord.guildId}?with_counts=true`)) {
+        return new Response(
+          JSON.stringify({
+            id: hubConfig.discord.guildId,
+            approximate_member_count: 50,
+            approximate_presence_count: 20,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify({ global: true, retry_after: 60 }), {
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'X-RateLimit-Global': 'true' },
+      });
+    });
+
+    const report = await runScheduledTick({
+      scheduledTimeMs: Date.UTC(2026, 11, 4, 7, 15, 0),
+      config: hubConfig,
+      env: { ENVIRONMENT: 'local', DISCORD_BOT_TOKEN: 'synthetic_bot_token_for_stats' },
+      db: testEnv.DB,
+      appVersion: '0.1.0',
+      fetchFn: mockFetch,
+      sleepFn: async () => {},
+    });
+
+    const expectedHumans = Math.max(0, 20 - hubConfig.discord.botCount);
+    expect(report.snapshot).toEqual({
+      day: '2026-12-04',
+      hour: 14,
+      peopleOnline: expectedHumans,
+      voicePeople: 0,
+    });
+    expect(requestedUrls.some((u) => u.includes('/widget.json'))).toBe(false);
+    expect(
+      requestedUrls.some((u) =>
+        u.includes(`/guilds/${hubConfig.discord.guildId}?with_counts=true`),
+      ),
+    ).toBe(true);
+    expect(authHeaders.every((h) => h === 'Bot synthetic_bot_token_for_stats')).toBe(true);
+  });
 });

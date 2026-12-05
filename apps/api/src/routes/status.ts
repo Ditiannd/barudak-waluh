@@ -19,6 +19,7 @@ export interface FetchInviteStatusOptions {
   config: HubConfig;
   db: D1Database | undefined;
   appVersion: string;
+  botToken?: string | null | undefined;
   fetchFn?: typeof fetch | undefined;
   nowSeconds?: (() => number) | undefined;
 }
@@ -49,9 +50,11 @@ export async function fetchInviteStatus(
     ttlSeconds: STATUS_CACHE_TTL_SECONDS,
     schema: CachedStatusDataSchema,
     fetcher: async () => {
+      const botToken = options.botToken?.trim() || undefined;
       const result = await discordFetch({
         path: `/invites/${inviteCode}?with_counts=true`,
-        auth: 'none',
+        auth: botToken ? 'bot' : 'none',
+        botToken,
         schema: DiscordInviteResponseSchema,
         userAgentUrl: options.config.site.url,
         appVersion: options.appVersion,

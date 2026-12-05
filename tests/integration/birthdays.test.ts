@@ -72,6 +72,16 @@ describe('Birthdays opt-in routes, privacy, and midnight greeting (TB-025 / BW-2
     const mockFetch = vi.fn<typeof fetch>(async (input, init) => {
       const url =
         typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes(`/guilds/${COMMUNITY_HUB.discord.guildId}?with_counts=true`)) {
+        return new Response(
+          JSON.stringify({
+            id: COMMUNITY_HUB.discord.guildId,
+            approximate_member_count: 10,
+            approximate_presence_count: 0,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
       if (url.includes('/widget.json')) {
         return new Response(
           JSON.stringify({

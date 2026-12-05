@@ -259,4 +259,63 @@ describe('POST /discord/interactions endpoint (T-040 / J1 / SECURITY.md §9, §1
     expect(Number(failureCount?.n ?? 0)).toBeGreaterThanOrEqual(5);
     expect(webhookCalls).toHaveLength(1);
   });
+
+  it('accepts Discord Components V2 MESSAGE_COMPONENT button clicks with integer data.id and nullable fields', async () => {
+    const now = BASE_NOW;
+    const { privateKey, publicKeyHex } = await generateEd25519Keypair();
+    const workerEnv = {
+      ENVIRONMENT: 'local',
+      DB: testEnv.DB,
+      DISCORD_PUBLIC_KEY: publicKeyHex,
+    };
+    const app = createApp({
+      hubConfig: INTERACTIONS_HUB,
+      nowSeconds: () => now,
+      sleepFn: async () => {},
+    });
+
+    await testEnv.DB.prepare(
+      `INSERT INTO lfg_posts (id, author_id, game, note, starts_at, slots, status, created_at)
+       VALUES (1, '200000000000000111', 'Valorant', NULL, ?1, 4, 'open', ?2)`,
+    )
+      .bind(now + 1800, now)
+      .run();
+    await testEnv.DB.prepare(
+      'INSERT INTO lfg_joins (post_id, user_id, created_at) VALUES (1, ?, ?)',
+    )
+      .bind('200000000000000111', now)
+      .run();
+
+    const buttonPayload = {
+      id: '300000000000009001',
+      application_id: APP_ID,
+      type: 3,
+      guild_id: INTERACTIONS_HUB.discord.guildId,
+      channel_id: '300000000000009010',
+      token: 'synthetic_interaction_token_v2',
+      member: {
+        user: {
+          id: '200000000000000222',
+          username: 'tester_waluh',
+          global_name: null,
+        },
+        roles: ['1570293176261152848'],
+      },
+      user: null,
+      data: {
+        id: 2,
+        component_type: 2,
+        custom_id: 'mabar:join:1',
+        values: null,
+      },
+    };
+
+    const res = await app.fetch(await makeSignedRequest(privateKey, buttonPayload, now), workerEnv);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { type: number; data: { content: string; flags: number } };
+    expect(body.type).toBe(4);
+    expect(body.data.flags).toBe(64);
+    expect(body.data.content).toContain('Valorant');
+    expect(body.data.content).toContain('2/4');
+  });
 });

@@ -14,6 +14,9 @@ All notable changes to this project will be documented in this file.
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
 ### Fixed
+- Swap `channels.lobby` (`#chat-web`: `1578736822488531014`) and `channels.peek` (`#chat-su`: `1569118341560279200`) in `hub.config.ts` to match the real Discord server channels.
+- Fix Discord Components V2 `MESSAGE_COMPONENT` button timeouts on `POST /discord/interactions` (`Ikut mabar`, `Batal ikut`, `Ikut giveaway`, poll buttons): allow 32-bit integer `data.id` and nullable optional interaction fields in `DiscordInteractionPayloadSchema` (`packages/shared/src/interactions.ts`) and handle `null` `guild_id` checks cleanly in `apps/api/src/interactions/handler.ts` (`FACTS.md` #54).
+- Fix `hourly_stats_snapshot` (`Discord global rate limit reached` / `HTTP 503`) and harden `/api/status` on Cloudflare Workers by switching to Bot-authenticated `GET /guilds/:id?with_counts=true` and `GET /invites/:code?with_counts=true` whenever `DISCORD_BOT_TOKEN` is configured (`apps/api/src/scheduler/tick.ts`, `apps/api/src/routes/status.ts`, `FACTS.md` #55).
 - Harden `packages/shared/src/config.ts` validation: catch embedded bracket placeholders, restrict `WEBHOOK_*` values to official Discord webhook URLs, and reject `http://localhost` `site.url` in `production`.
 - Count Astro `<astro-island>` (`component-url`, `renderer-url`), `<link rel="modulepreload">`, and dynamic `import()` chunks in `scripts/bundle-budget.mjs`, and harden directory boundary checks.
 - Rename `.github/CODEOWNER` to `.github/CODEOWNERS` so GitHub enforces code owner review on protected paths (`H-33`, `H-50`).
