@@ -1,79 +1,94 @@
 # Barudak Waluh Web Hub
 
-A free-to-run community website for the **Barudak Waluh** Discord server, built as a reusable Discord-to-web kit called **Discord Web Hub (DWH)**. The first deployment serves one server. Nothing server-specific may be hard-coded: it all lives in `hub.config.ts` and environment secrets.
+Community website for the **Barudak Waluh** Discord server, live at [barudakwaluh.dpdns.org](https://barudakwaluh.dpdns.org).
 
-The owner wants a **conventional community website**: clear sections, a fresh and warm look in a fixed **Dark Red** palette, real interactivity and tasteful animation. It is not a themed or roleplay site, and it avoids a futuristic look.
+Built to run entirely on free tiers with a fixed **Dark Red** palette, Indonesian (`id`) default and English (`/en`) secondary copy, strict server-side authorization, and WCAG 2.2 AA accessibility. All server-specific IDs and settings live in [`hub.config.ts`](hub.config.ts) and environment secrets, making the codebase reusable for any Discord community.
 
-It is a **public production website** from the first release: no demo code, no sample data, no placeholders, no prototype structure, and a security-first design (`docs/SECURITY.md`, `docs/PRODUCTION.md`).
+## Features
 
-## Status
+- **Live Server Status** — Real-time voice rooms, active games, scheduled Discord events, busiest hours, and online human count (excluding server bots).
+- **Tanya dulu & Intip obrolan** — Visitors can chat directly with `#chat-web` without creating an account (protected by on-demand Cloudflare Turnstile and rate limits) or peek at `#chat-su` with privacy-by-default blurred bubbles unless members opt in.
+- **Community Hub** — Mabar (LFG) finder with Discord forum threads and interactive buttons, suggestion board, Member of the Week voting, cryptographic giveaways and polls, community playlist, moderated clips/screenshots showcase, booster wall, and opt-in birthdays (day and month only).
+- **Member, Staff & Owner Dashboards (`/dashboard`)** — Discord OAuth2 (PKCE) sign-in with opaque server-side sessions, granular privacy switches, JSON data export and full account data deletion, client-side PNG member card generator, staff moderation and raid lockdown tools, and owner kill switches and website text editor.
 
-| Layer | State |
+## Tech Stack
+
+| Layer | Technology |
 |---|---|
-| Live today | A single-page widget (`index.html`) at https://barudakwaluh.netlify.app showing live server status. See `docs/WIDGET.md` |
-| Designed | An interactive design preview (home page and three dashboards) in Dark Red. Owner-only link: https://claude.ai/artifact/7UeLGeRSvM1JaWzThvxv1G |
-| Specified | This documentation set, which is the source of truth. (An earlier editable copy at https://claude.ai/artifact/6QxUf78F4NgAJbNv5xenba is no longer maintained.) |
-| Not built yet | The full site, the API, the bot interactions, the dashboards |
+| Frontend | [Astro](https://astro.build) (static-first), [Preact](https://preactjs.com) islands, Dark Red CSS design tokens |
+| API & Runtime | [Hono](https://hono.dev) on [Cloudflare Workers](https://workers.cloudflare.com) (Static Assets + Cron Triggers) |
+| Data & Storage | Cloudflare D1 (SQLite), Cloudflare R2, Cloudflare Images |
+| Security & Validation | [Zod](https://zod.dev), Cloudflare Turnstile, Ed25519 Discord HTTP Interactions, strict SHA-256 CSP |
+| Quality & Testing | TypeScript strict, Vitest (Workers pool), Playwright + axe-core, ESLint, Prettier |
 
-## Document map
+## Repository Structure
 
-| File | What it holds |
+```text
+├── apps/
+│   ├── web/            # Astro pages, Preact islands, i18n (id/en), CSS tokens
+│   └── api/            # Hono Worker API, OAuth2, Discord client, interactions, cron jobs
+├── packages/
+│   └── shared/         # Shared Zod schemas, config validator, sanitizers, CSP & headers
+├── migrations/         # Cloudflare D1 SQLite migrations
+├── tests/              # Unit, Workers-pool integration, and Playwright E2E/a11y tests
+├── scripts/            # Build, CSP sync, bundle budget, secret-scan, and migration checks
+├── docs/               # Architecture, security, setup, and operational documentation
+├── hub.config.ts       # Server configuration (see hub.config.example.ts to adapt)
+└── wrangler.jsonc      # Cloudflare Worker bindings and routes
+```
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 22+
+- `pnpm` 12+
+
+### Local Development
+
+```bash
+# 1. Install dependencies
+pnpm install
+
+# 2. Create local environment variables (never commit .dev.vars)
+cp .dev.vars.example .dev.vars
+
+# 3. Apply D1 migrations locally
+pnpm db:migrate:local
+
+# 4. Start web + Worker API dev servers
+pnpm dev
+```
+
+### Verification Commands
+
+```bash
+pnpm verify     # Lint, typecheck, migration check, unit & integration tests, build, budget & scans
+pnpm test       # Vitest unit + Workers-pool integration tests
+pnpm e2e        # Playwright E2E and WCAG 2.2 AA axe checks
+pnpm build      # Production static build, CSP hash sync, and Worker dry-run
+```
+
+## Deploying for Your Own Server
+
+1. Copy [`hub.config.example.ts`](hub.config.example.ts) to `hub.config.ts` and fill in your Discord guild, role, and channel IDs.
+2. Follow [`docs/SETUP.md`](docs/SETUP.md) to configure your Discord application, Cloudflare D1/R2/Turnstile resources, and Wrangler secrets.
+3. Deploy via Cloudflare Workers (`wrangler deploy` or Cloudflare Workers Builds from `main`).
+
+## Documentation
+
+| Document | Description |
 |---|---|
-| `AGENTS.md` | Rules every AI agent MUST follow, including the skills rules (section 14) |
-| `CLAUDE.md`, `GEMINI.md` | Entry points for Claude Code and Gemini. Both point to `AGENTS.md` |
-| `docs/GIT.md` | Branches, commits, PRs, merge and release rules, and what agents may do in Git |
-| `.github/PULL_REQUEST_TEMPLATE.md` | The PR template |
-| `docs/SKILLS.md` | Skill allow-list and the install runbook the agent follows |
-| `skills/` | Vault of skill packs added by hand. Not active until installed by `docs/SKILLS.md` |
-| `docs/SECURITY.md` | Security requirements: secrets, Discord login and sessions, headers, abuse controls, supply chain, launch checklist |
-| `docs/PRODUCTION.md` | Production readiness: no-demo rules, preview-to-production mapping, legal pages, operations, launch checklist |
-| `docs/PRD.md` | Product requirements: goals, personas, every feature with acceptance criteria, NFRs, risks |
-| `docs/DESIGN.md` | Architecture, stack, API, data model, security, design system, motion system, testing |
-| `docs/BARUDAK-WALUH.md` | Everything specific to this server: facts, pages, guest chat, dashboards, round-2 features, scheduler |
-| `docs/CONTENT.md` | All UI copy (Indonesian first, English second) |
-| `docs/WORKFLOW.md` | Build order (releases R1 to R5), task lists, agent loop, CI gates, release checklist |
-| `docs/DECISIONS.md` | Decisions (ADRs), rejected directions, project history, open questions |
-| `docs/FACTS.md` | Researched platform facts with confidence level and where to re-check them |
-| `docs/SETUP.md` | Human-only setup steps (Discord, Cloudflare, secrets) |
-| `docs/RUNBOOK.md` | Incident procedures |
-| `docs/WIDGET.md` | The widget page that is live today |
+| [`docs/SETUP.md`](docs/SETUP.md) | Discord, Cloudflare, and secret setup guide |
+| [`docs/DESIGN.md`](docs/DESIGN.md) | Architecture, API routes, data model, design tokens, and budgets |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Security controls, auth/sessions, headers, and release checklist |
+| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Incident response, kill switches, and rollback procedures |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release history and notable changes |
+| [`SECURITY.md`](SECURITY.md) | Vulnerability disclosure policy |
+| [`AGENTS.md`](AGENTS.md) | Engineering and workflow rules for contributors and AI agents |
 
-## Reading order
+## License
 
-- **Agent:** `AGENTS.md`, `docs/SECURITY.md`, `docs/PRODUCTION.md`, `docs/BARUDAK-WALUH.md`, `docs/PRD.md`, `docs/DESIGN.md`, `docs/WORKFLOW.md`, then the rest.
-- **Precedence when statements conflict:** `AGENTS.md` > `docs/SECURITY.md` > `docs/PRODUCTION.md` > `docs/BARUDAK-WALUH.md` > `docs/PRD.md` > `docs/DESIGN.md` > `docs/WORKFLOW.md` > `docs/FACTS.md`. Record the conflict in `docs/DECISIONS.md`.
-- **Human:** `README.md`, `docs/SETUP.md`, `docs/DECISIONS.md` (open questions), then `docs/WORKFLOW.md`.
+Released under the [MIT License](LICENSE).
 
-## Proposed stack (confirm before building)
-
-Astro (static-first) with small Preact islands, a Hono API in the same Cloudflare Worker (static assets plus API routes), Cloudflare D1 (data and shared cache), R2 (media), Turnstile (abuse control), Zod, TypeScript strict, Vitest, msw, Playwright, axe, GitHub Actions. Details and the reasoning are in `docs/DESIGN.md` and `docs/DECISIONS.md`. Status: **recommended, not yet confirmed by the owner.**
-
-## Key decisions at a glance
-
-- Dark Red palette is fixed for the whole site and dashboards. No light theme, no theme switcher.
-- Indonesian is the default language, English is secondary.
-- The hero feature is the guest chat: visitors can talk to members before joining.
-- Everything runs on free tiers. No paid service, no paid dependency.
-- Secrets never reach the browser. Every privileged action is authorized on the server.
-- Production from day one: nothing demo, sample or placeholder ever ships. A CI guard enforces it.
-- Login uses Discord OAuth2 with PKCE and opaque server-side sessions. The web app contains no secrets at all.
-- Moderation, privacy and consent come before engagement features.
-- Release order: R1 public site, R2 members, R3 team tools and safety, R4 community play, R5 extras.
-
-## Starter prompt for the coding agent
-
-```
-You are an AI coding agent building Barudak Waluh Web Hub.
-Read AGENTS.md first, then docs/SECURITY.md, docs/PRODUCTION.md, docs/BARUDAK-WALUH.md,
-docs/PRD.md, docs/DESIGN.md, docs/WORKFLOW.md and docs/FACTS.md.
-This is a public production website: never write demo code, sample data or placeholders,
-and follow docs/SECURITY.md for anything that touches auth, sessions, secrets or headers.
-Confirm the stack with the owner (docs/DECISIONS.md, ADR-1 and ADR-3) before T-001.
-Follow the agent loop in docs/WORKFLOW.md and obey every rule in AGENTS.md.
-Start with Release R1. Do one task per PR.
-Never ask me for secrets. If a task needs a human-only step, stop and list the
-matching items from docs/SETUP.md.
-After each task, report: what changed, how you verified it (commands and results),
-what is next, and any risks.
-Before relying on any Discord or hosting limit, re-check it in docs/FACTS.md.
-```
+*Barudak Waluh Web Hub is an independent community website and is not affiliated with Discord Inc.*
