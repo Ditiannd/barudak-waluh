@@ -28,7 +28,10 @@ describe('Discord widget parser and bot filtering (T-007 / A1)', () => {
   it('normalizes member names ignoring case, spaces, emoji, and symbols', () => {
     expect(normalizeMemberName('  🤖 ProBot ✨ ')).toBe('probot');
     expect(normalizeMemberName('Jockie Music (1)')).toBe('jockiemusic1');
+    expect(normalizeMemberName('Discortics™')).toBe('discortics');
+    expect(normalizeMemberName('ProBot℠')).toBe('probot');
     expect(isHiddenBot('✨ ProBot ✨', HIDDEN_BOTS)).toBe(true);
+    expect(isHiddenBot('Discortics™', HIDDEN_BOTS)).toBe(true);
     expect(isHiddenBot('jockie-music (2)', HIDDEN_BOTS)).toBe(true);
     expect(isHiddenBot('Raka', HIDDEN_BOTS)).toBe(false);
   });
@@ -63,6 +66,12 @@ describe('Discord widget parser and bot filtering (T-007 / A1)', () => {
           username: 'Jockie Music (1)',
           status: 'online',
           avatar_url: 'https://cdn.discordapp.com/widget-avatars/bot2.png',
+        },
+        {
+          id: '5',
+          username: 'Discortics™',
+          status: 'online',
+          avatar_url: 'https://cdn.discordapp.com/widget-avatars/discortics.png',
         },
         {
           id: '3',
