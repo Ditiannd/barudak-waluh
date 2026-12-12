@@ -15,6 +15,7 @@ All notable changes to this project will be documented in this file.
 - Set Wrangler Worker name to `barudak-waluh` and add `"previews": {}` in `wrangler.jsonc` for Cloudflare Workers Builds preview deployments.
 
 ### Fixed
+- Deduplicate leading role prefixes (`Tamu · ` / `Penghuni · `) in `formatGuestBubbleAuthor()` (`packages/shared/src/guest-chat.ts`, `apps/web/src/islands/GuestChat.tsx`) so **Tanya dulu** guest bubbles render `Tamu · <name>` (or `Guest · <name>` in English) instead of `Tamu · Tamu · <name>`, and anonymous member bubbles render `Penghuni · <color>` without doubling.
 - Fix an infinite `/api/guest/thread` refetch loop in `GuestChat.tsx` caused by `loadThread` depending on `[thread]` state, restoring the intended adaptive 4 s / 10 s / 30 s polling schedule.
 - Swap `channels.lobby` (`#chat-web`: `1578736822488531014`) and `channels.peek` (`#chat-su`: `1569118341560279200`) in `hub.config.ts` to match the real Discord server channels.
 - Fix Discord Components V2 `MESSAGE_COMPONENT` button timeouts on `POST /discord/interactions` (`Ikut mabar`, `Batal ikut`, `Ikut giveaway`, poll buttons): allow 32-bit integer `data.id` and nullable optional interaction fields in `DiscordInteractionPayloadSchema` (`packages/shared/src/interactions.ts`) and handle `null` `guild_id` checks cleanly in `apps/api/src/interactions/handler.ts` (`FACTS.md` #54).

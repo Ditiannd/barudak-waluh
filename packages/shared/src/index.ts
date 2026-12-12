@@ -590,6 +590,7 @@ export {
 } from './status';
 
 export {
+  ANON_MEMBER_PREFIX,
   DEFAULT_PROFANITY_LIST,
   DiscordChannelMessageSchema,
   DiscordChannelMessagesListSchema,
@@ -611,10 +612,12 @@ export {
   GuestThreadResponseSchema,
   RESERVED_GUEST_WORDS,
   computeGuestPollDelayMs,
+  formatGuestBubbleAuthor,
   normalizeGuestText,
   transformGuestThreadMessages,
   validateGuestMessage,
   validateGuestNickname,
+  type GuestBubbleRoleLabels,
   type GuestMessageValidationResult,
   type GuestPollInput,
   type GuestThreadMessage,

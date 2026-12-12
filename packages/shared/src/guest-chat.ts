@@ -16,6 +16,7 @@ export const GUEST_POLL_MAX_PER_SESSION = 120;
 export const GUEST_POLL_IDLE_STOP_MS = 15 * 60 * 1000;
 
 export const GUEST_PREFIX = 'Tamu · ';
+export const ANON_MEMBER_PREFIX = 'Penghuni · ';
 
 export const RESERVED_GUEST_WORDS = [
   'owner',
@@ -259,7 +260,62 @@ function deterministicAnonName(userId: string): string {
     acc = (acc * 31 + userId.charCodeAt(i)) >>> 0;
   }
   const color = ANON_MEMBER_COLORS[acc % ANON_MEMBER_COLORS.length] ?? ANON_MEMBER_COLORS[0];
-  return `Penghuni · ${color}`;
+  return `${ANON_MEMBER_PREFIX}${color}`;
+}
+
+export interface GuestBubbleRoleLabels {
+  guest: string;
+  owner: string;
+  staff: string;
+  member: string;
+}
+
+function stripLeadingRolePrefix(rawName: string, prefixes: readonly string[]): string {
+  let name = normalizeGuestText(rawName);
+  let stripped = true;
+  while (stripped) {
+    stripped = false;
+    for (const prefix of prefixes) {
+      const normalizedPrefix = normalizeGuestText(prefix).toLowerCase();
+      if (!normalizedPrefix) {
+        continue;
+      }
+      const prefixLen = normalizedPrefix.length;
+      const head = name.slice(0, prefixLen).toLowerCase();
+      const nextChar = name.charAt(prefixLen);
+      if (head === normalizedPrefix && (nextChar === '' || nextChar === ' ')) {
+        name = name.slice(prefixLen).trim();
+        stripped = true;
+        break;
+      }
+    }
+  }
+  return name;
+}
+
+/**
+ * Formats a guest chat bubble author label without duplicating role prefixes
+ * already embedded by webhook usernames (`Tamu · ...`) or anonymous member labels (`Penghuni · ...`).
+ */
+export function formatGuestBubbleAuthor(
+  msg: Pick<GuestThreadMessage, 'authorKind' | 'authorName'>,
+  labels: GuestBubbleRoleLabels,
+): string {
+  if (msg.authorKind === 'guest') {
+    const cleanName = stripLeadingRolePrefix(msg.authorName, [GUEST_PREFIX, `${labels.guest} ·`]);
+    return cleanName ? `${labels.guest} · ${cleanName}` : labels.guest;
+  }
+  if (msg.authorKind === 'owner') {
+    return `${labels.member} · ${labels.owner}`;
+  }
+  if (msg.authorKind === 'staff') {
+    return `${labels.member} · ${labels.staff}`;
+  }
+  const cleanName = stripLeadingRolePrefix(msg.authorName, [
+    ANON_MEMBER_PREFIX,
+    `${labels.member} ·`,
+  ]);
+  return cleanName ? `${labels.member} · ${cleanName}` : labels.member;
 }
 
 function stripRemoteDisplayText(raw: string): string {

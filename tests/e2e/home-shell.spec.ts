@@ -537,7 +537,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
       {
         id: '300000000000000001',
         authorKind: 'guest',
-        authorName: 'Raka',
+        authorName: 'Tamu · Raka',
         content: 'Halo, servernya rame malam ini?',
         createdAt: '2026-12-05T19:00:00.000Z',
       },
@@ -607,7 +607,7 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
       threadMessages.push({
         id: '300000000000000003',
         authorKind: 'guest',
-        authorName: 'Nadia',
+        authorName: 'Tamu · Nadia',
         content: body.content,
         createdAt: '2026-12-05T19:03:00.000Z',
       });
@@ -638,7 +638,12 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     expect((windowBox?.x ?? 0) > (introBox?.x ?? 0)).toBe(true);
 
     // 2. Resting state matches clean chat UI: guest/resident bubbles, quick chips, composer visible; verify sheet hidden.
-    await expect(askSection.locator('.ask-bubble--guest')).toContainText('Tamu · Raka');
+    await expect(askSection.locator('.ask-bubble--guest .ask-bubble-meta')).toContainText(
+      'Tamu · Raka',
+    );
+    await expect(askSection.locator('.ask-bubble--guest .ask-bubble-meta')).not.toContainText(
+      'Tamu · Tamu',
+    );
     await expect(askSection.locator('.ask-bubble--resident')).toContainText('Penghuni · Owner');
     await expect(askSection.locator('.ask-quick-chip')).toHaveCount(3);
     await expect(askSection.locator('#guest-message')).toBeVisible();
@@ -686,6 +691,12 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
     await expect(askSection.locator('.ask-bubble--guest').last()).toContainText(
       'Ada game apa aja?',
     );
+    await expect(
+      askSection.locator('.ask-bubble--guest').last().locator('.ask-bubble-meta'),
+    ).toContainText('Tamu · Nadia');
+    await expect(
+      askSection.locator('.ask-bubble--guest').last().locator('.ask-bubble-meta'),
+    ).not.toContainText('Tamu · Tamu');
 
     // 5. Mobile 360px stacks cleanly with zero horizontal overflow and zero axe violations.
     await page.setViewportSize({ width: 360, height: 800 });
