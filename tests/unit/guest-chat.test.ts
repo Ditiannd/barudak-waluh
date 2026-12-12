@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   GUEST_POLL_MAX_PER_SESSION,
   computeGuestPollDelayMs,
+  formatGuestBubbleAuthor,
   transformGuestThreadMessages,
   validateGuestMessage,
   validateGuestNickname,
@@ -163,5 +164,42 @@ describe('Tanya dulu shared validation, filters, and polling schedule (TB-004 / 
     expect(msgs[1]?.authorKind).toBe('member');
     expect(msgs[1]?.authorName).toMatch(/^Penghuni · /);
     expect(msgs[1]?.content).toBe('Ada kok, mampir ke voice');
+  });
+
+  it('formats bubble author labels without duplicating Tamu or Penghuni prefixes in id and en', () => {
+    const idLabels = { guest: 'Tamu', owner: 'Owner', staff: 'Staff', member: 'Penghuni' };
+    const enLabels = { guest: 'Guest', owner: 'Owner', staff: 'Staff', member: 'Member' };
+
+    expect(
+      formatGuestBubbleAuthor({ authorKind: 'guest', authorName: 'Tamu · hola' }, idLabels),
+    ).toBe('Tamu · hola');
+    expect(
+      formatGuestBubbleAuthor({ authorKind: 'guest', authorName: 'Tamu · hola' }, enLabels),
+    ).toBe('Guest · hola');
+    expect(
+      formatGuestBubbleAuthor({ authorKind: 'guest', authorName: 'Tamu · Tamu · hola' }, idLabels),
+    ).toBe('Tamu · hola');
+    expect(formatGuestBubbleAuthor({ authorKind: 'guest', authorName: 'Raka' }, idLabels)).toBe(
+      'Tamu · Raka',
+    );
+    expect(formatGuestBubbleAuthor({ authorKind: 'guest', authorName: 'Tamu · ' }, idLabels)).toBe(
+      'Tamu',
+    );
+
+    expect(
+      formatGuestBubbleAuthor({ authorKind: 'member', authorName: 'Penghuni · Merah' }, idLabels),
+    ).toBe('Penghuni · Merah');
+    expect(
+      formatGuestBubbleAuthor({ authorKind: 'member', authorName: 'Penghuni · Merah' }, enLabels),
+    ).toBe('Member · Merah');
+    expect(
+      formatGuestBubbleAuthor({ authorKind: 'member', authorName: 'dekawafer' }, idLabels),
+    ).toBe('Penghuni · dekawafer');
+    expect(formatGuestBubbleAuthor({ authorKind: 'owner', authorName: 'Owner' }, idLabels)).toBe(
+      'Penghuni · Owner',
+    );
+    expect(formatGuestBubbleAuthor({ authorKind: 'staff', authorName: 'Staff' }, enLabels)).toBe(
+      'Member · Staff',
+    );
   });
 });

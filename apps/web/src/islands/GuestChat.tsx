@@ -3,6 +3,7 @@ import {
   GUEST_MESSAGE_MAX_DEFAULT,
   GuestThreadResponseSchema,
   computeGuestPollDelayMs,
+  formatGuestBubbleAuthor,
   type GuestThreadMessage,
   type GuestThreadResponse,
 } from '@barudak-waluh/shared';
@@ -68,16 +69,12 @@ function formatMsgTime(iso: string, locale: Locale, timezone: string): string {
 }
 
 function formatBubbleAuthor(msg: GuestThreadMessage, t: (key: MessageKey) => string): string {
-  if (msg.authorKind === 'guest') {
-    return `${t('ask.role.guest')} · ${msg.authorName}`;
-  }
-  if (msg.authorKind === 'owner') {
-    return `${t('ask.role.member')} · ${t('ask.role.owner')}`;
-  }
-  if (msg.authorKind === 'staff') {
-    return `${t('ask.role.member')} · ${t('ask.role.staff')}`;
-  }
-  return `${t('ask.role.member')} · ${msg.authorName}`;
+  return formatGuestBubbleAuthor(msg, {
+    guest: t('ask.role.guest'),
+    owner: t('ask.role.owner'),
+    staff: t('ask.role.staff'),
+    member: t('ask.role.member'),
+  });
 }
 
 /** Interactive Tanya dulu guest chat island (TB-004 / BW-04). */
