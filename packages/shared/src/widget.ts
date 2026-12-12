@@ -52,9 +52,13 @@ export interface LiveWidgetSnapshot {
   fetchedAt: string;
 }
 
+const PRE_NFKC_SYMBOLS_RE = /[\u00A9\u00AE\u2116\u2120-\u2122]/g;
+
 /** Normalizes display names ignoring case, spaces, emoji, and symbols for bot matching. */
 export function normalizeMemberName(name: string): string {
+  // Strip trademark/service-mark symbols before NFKC so `™` (U+2122) does not expand into "tm".
   return name
+    .replace(PRE_NFKC_SYMBOLS_RE, '')
     .normalize('NFKC')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '');
