@@ -299,6 +299,72 @@
   gap: 12px;
 }
 
+.comm-quote-card {
+  margin: 0;
+  border-left: 3px solid var(--rt);
+}
+
+.comm-blockquote {
+  margin: 0;
+  color: var(--tx);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  flex-grow: 1;
+}
+
+.comm-quote-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ln);
+}
+
+.comm-quote-author {
+  font-weight: 700;
+  color: var(--tt);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.comm-stale-note {
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.comm-skeleton-card {
+  min-height: 140px;
+}
+
+.comm-skeleton-line {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--tn);
+}
+
+.comm-skeleton-line--lg {
+  width: 90%;
+}
+
+.comm-skeleton-line--md {
+  width: 72%;
+}
+
+.comm-skeleton-line--sm {
+  width: 40%;
+  margin-top: auto;
+}
+
 .comm-footnote {
   margin: 0;
   color: var(--mu);

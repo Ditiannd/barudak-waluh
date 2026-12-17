@@ -11,6 +11,13 @@ export const DISCORD_INTERACTION_TYPES = {
   MODAL_SUBMIT: 5,
 } as const;
 
+/** Discord ApplicationCommandType values (docs/FACTS.md #58). */
+export const DISCORD_APPLICATION_COMMAND_TYPES = {
+  CHAT_INPUT: 1,
+  USER: 2,
+  MESSAGE: 3,
+} as const;
+
 /** Discord InteractionCallbackType values (docs/FACTS.md #52). */
 export const DISCORD_CALLBACK_TYPES = {
   PONG: 1,
@@ -40,10 +47,46 @@ export const DiscordInteractionUserSchema = z.object({
   bot: z.boolean().nullish(),
 });
 
+export const DiscordInteractionResolvedMessageSchema = z.object({
+  id: z.string().regex(SNOWFLAKE_RE),
+  channel_id: z.string().regex(SNOWFLAKE_RE).nullish(),
+  content: z.string().max(4_000).nullish(),
+  timestamp: z.string().min(1).max(64).nullish(),
+  author: DiscordInteractionUserSchema.nullish(),
+  member: z
+    .object({
+      nick: z.string().max(64).nullish(),
+    })
+    .nullish(),
+});
+export type DiscordInteractionResolvedMessage = z.infer<
+  typeof DiscordInteractionResolvedMessageSchema
+>;
+
+export const DiscordInteractionResolvedSchema = z.object({
+  messages: z
+    .record(z.string().regex(SNOWFLAKE_RE), DiscordInteractionResolvedMessageSchema)
+    .nullish(),
+  users: z.record(z.string().regex(SNOWFLAKE_RE), DiscordInteractionUserSchema).nullish(),
+  members: z
+    .record(
+      z.string().regex(SNOWFLAKE_RE),
+      z.object({
+        nick: z.string().max(64).nullish(),
+      }),
+    )
+    .nullish(),
+});
+export type DiscordInteractionResolved = z.infer<typeof DiscordInteractionResolvedSchema>;
+
 export const DiscordInteractionDataSchema = z.object({
   // Application commands send a snowflake string; Components V2 message components send a 32-bit integer id (FACTS.md #54).
   id: z.union([z.string().regex(SNOWFLAKE_RE), z.number().int().nonnegative()]).nullish(),
   name: z.string().min(1).max(32).nullish(),
+  // ApplicationCommandType: 1 = CHAT_INPUT, 2 = USER, 3 = MESSAGE context menu (FACTS.md #58).
+  type: z.number().int().min(1).max(3).nullish(),
+  target_id: z.string().regex(SNOWFLAKE_RE).nullish(),
+  resolved: DiscordInteractionResolvedSchema.nullish(),
   custom_id: z.string().min(1).max(100).nullish(),
   component_type: z.number().int().nullish(),
   options: z.array(DiscordInteractionOptionSchema).max(25).nullish(),
@@ -122,4 +165,15 @@ export function getInteractionStringOption(
 ): string | null {
   const option = payload.data?.options?.find((opt) => opt.name === optionName);
   return typeof option?.value === 'string' ? option.value.trim() : null;
+}
+
+/** Resolves the targeted Discord message for a MESSAGE context-menu interaction (`data.type === 3`). */
+export function getResolvedTargetMessage(
+  payload: DiscordInteractionPayload,
+): DiscordInteractionResolvedMessage | null {
+  const targetId = payload.data?.target_id;
+  if (!targetId) {
+    return null;
+  }
+  return payload.data?.resolved?.messages?.[targetId] ?? null;
 }
