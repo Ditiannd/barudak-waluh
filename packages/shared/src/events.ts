@@ -127,3 +127,145 @@ export function transformScheduledEvents(raw: unknown): PublicScheduledEvent[] {
       return Date.parse(a.scheduledStartTime) - Date.parse(b.scheduledStartTime);
     });
 }
+
+export interface BuildEventIcsOptions {
+  event: Pick<
+    PublicScheduledEvent,
+    'id' | 'name' | 'description' | 'scheduledStartTime' | 'scheduledEndTime' | 'location'
+  >;
+  siteUrl?: string | undefined;
+  productId?: string | undefined;
+  now?: Date | undefined;
+}
+
+const DEFAULT_ICS_DURATION_MS = 60 * 60 * 1000;
+const DEFAULT_ICS_PRODID = '-//Barudak Waluh//Discord Web Hub//EN';
+const ICS_FOLD_MAX_OCTETS = 75;
+const utf8Encoder = new TextEncoder();
+
+function formatIcsUtc(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}` +
+    `T${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}Z`
+  );
+}
+
+function escapeIcsText(raw: string): string {
+  return raw
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(/[\p{Cc}\p{Cf}]+/gu, '')
+        .replace(/\\/g, '\\\\')
+        .replace(/;/g, '\\;')
+        .replace(/,/g, '\\,'),
+    )
+    .join('\\n');
+}
+
+function foldIcsLine(line: string): string {
+  if (utf8Encoder.encode(line).byteLength <= ICS_FOLD_MAX_OCTETS) {
+    return line;
+  }
+  const chunks: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+  let limit = ICS_FOLD_MAX_OCTETS;
+
+  for (const ch of line) {
+    const chBytes = utf8Encoder.encode(ch).byteLength;
+    if (currentBytes + chBytes > limit && current.length > 0) {
+      chunks.push(current);
+      current = ` ${ch}`;
+      currentBytes = 1 + chBytes;
+      limit = ICS_FOLD_MAX_OCTETS;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current.length > 0) {
+    chunks.push(current);
+  }
+  return chunks.join('\r\n');
+}
+
+function parseSafeSiteOrigin(siteUrl: string | undefined): { host: string; url: string } | null {
+  if (!siteUrl) {
+    return null;
+  }
+  try {
+    const parsed = new URL(siteUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return null;
+    }
+    return { host: parsed.hostname, url: `${parsed.origin}/#event` };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Generates an RFC 5545 iCalendar (`.ics`) payload for a scheduled Discord event (T-024 / D8).
+ * Uses CRLF line endings, RFC 5545 text escaping, UTC timestamps, 75-octet line folding,
+ * and a 1-hour default duration when `scheduledEndTime` is absent.
+ */
+export function buildEventIcs(options: BuildEventIcsOptions): string {
+  const { event } = options;
+  const startMs = Date.parse(event.scheduledStartTime);
+  if (!Number.isFinite(startMs)) {
+    throw new Error('Invalid event scheduledStartTime');
+  }
+  const parsedEndMs = event.scheduledEndTime ? Date.parse(event.scheduledEndTime) : Number.NaN;
+  const endMs =
+    Number.isFinite(parsedEndMs) && parsedEndMs > startMs
+      ? parsedEndMs
+      : startMs + DEFAULT_ICS_DURATION_MS;
+
+  const siteInfo = parseSafeSiteOrigin(options.siteUrl);
+  const uidHost = siteInfo?.host ?? 'barudak-waluh.local';
+  const prodId = escapeIcsText(options.productId ?? DEFAULT_ICS_PRODID);
+  const dtStamp = formatIcsUtc(options.now ?? new Date());
+
+  const lines: string[] = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    `PRODID:${prodId}`,
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:discord-event-${event.id}@${uidHost}`,
+    `DTSTAMP:${dtStamp}`,
+    `DTSTART:${formatIcsUtc(new Date(startMs))}`,
+    `DTEND:${formatIcsUtc(new Date(endMs))}`,
+    `SUMMARY:${escapeIcsText(event.name)}`,
+  ];
+
+  if (event.description && event.description.trim().length > 0) {
+    lines.push(`DESCRIPTION:${escapeIcsText(event.description.trim())}`);
+  }
+  if (event.location && event.location.trim().length > 0) {
+    lines.push(`LOCATION:${escapeIcsText(event.location.trim())}`);
+  }
+  if (siteInfo) {
+    lines.push(`URL:${siteInfo.url}`);
+  }
+
+  lines.push('END:VEVENT', 'END:VCALENDAR');
+  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
+}
+
+/** Builds a safe ASCII `.ics` download filename for a scheduled event. */
+export function buildEventIcsFilename(event: Pick<PublicScheduledEvent, 'id' | 'name'>): string {
+  const slug = event.name
+    .normalize('NFKD')
+    .replace(/[^\x20-\x7E]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return slug.length > 0 ? `${slug}-${event.id}.ics` : `event-${event.id}.ics`;
+}

@@ -1,6 +1,7 @@
 import { useEffect } from 'preact/hooks';
 import {
   PublicSiteContentResponseSchema,
+  normalizeCounterPath,
   type SiteContentKey,
   type SiteContentOverridesMap,
 } from '@barudak-waluh/shared';
@@ -55,8 +56,29 @@ function hasInsideCardOverrides(entries: SiteContentOverridesMap): boolean {
   return Object.keys(entries).some((key) => key.startsWith('inside.card.'));
 }
 
+let pageViewPingSent = false;
+
+function sendPageViewPing(): void {
+  if (pageViewPingSent || typeof window === 'undefined') {
+    return;
+  }
+  const normalizedPath = normalizeCounterPath(window.location.pathname);
+  if (!normalizedPath) {
+    return;
+  }
+  pageViewPingSent = true;
+  void fetch('/api/metrics/pageview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ path: normalizedPath }),
+    keepalive: true,
+  }).catch(() => {
+    // Best-effort aggregate counter; ignore offline or read-only failures silently.
+  });
+}
+
 /**
- * Progressive-enhancement homepage hydrator (`TB-012` / `BW-14`):
+ * Progressive-enhancement homepage hydrator (`TB-012` / `BW-14`, `BW-18`):
  * Fetches `GET /api/content?locale=<locale>` (cached 5 min) and applies non-empty Owner text
  * overrides via DOM `.textContent`. Leaves static Astro copy untouched when empty or offline.
  */
@@ -108,6 +130,7 @@ export default function SiteContentHydrator({ locale }: SiteContentHydratorProps
     window.addEventListener('bw:live-status', onLiveStatus);
 
     void hydrate();
+    sendPageViewPing();
     return () => {
       window.removeEventListener('bw:live-status', onLiveStatus);
       controller.abort();

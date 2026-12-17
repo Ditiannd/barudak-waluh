@@ -193,6 +193,8 @@ type StatusResponse = {
 | PUT | /api/owner/content/:key | owner and CSRF | no-store | Edit website text |
 | PUT | /api/owner/flags/:key | owner and CSRF | no-store | Module switches |
 | GET, PUT | /api/owner/bots | staff view, owner edit | private, no-store | Bot list |
+| POST | /api/metrics/pageview | same-origin | no-store | Increment privacy-friendly daily page-view counter for allow-listed public paths (BW-18; zero cookies, zero IP stored) |
+| GET | /api/owner/pageviews | owner | private, no-store | Aggregate 7-day and 30-day page-view summary by allow-listed path (BW-18) |
 
 ### 6.3 Round-2 routes
 
