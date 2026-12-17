@@ -1,0 +1,45 @@
+/* Config-driven channel content pages (T-022 / D2): Dark Red tokens only. */
+
+.content-page-body {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.content-page-meta {
+  margin: 0;
+  color: var(--mu);
+  font-size: 0.9375rem;
+}
+
+.content-page-edited {
+  color: var(--mu);
+  font-size: 0.8125rem;
+}
+
+.content-page-noscript {
+  margin: 0;
+  padding: 16px 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--ln);
+  background-color: var(--card);
+  color: var(--mu);
+}
+
+.content-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feed-card,
+  .feed-attachment-link {
+    transition: none;
+  }
+
+  .feed-card:hover {
+    translate: none;
+  }
+}

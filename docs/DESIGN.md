@@ -154,6 +154,7 @@ type StatusResponse = {
 | GET | /api/health | none | no-store | 60/min/IP | ok, version, time |
 | GET | /api/status | none | public, max-age=30, s-maxage=60, stale-while-revalidate=300 | 120/min/IP | StatusResponse |
 | GET | /api/feed/:key | none | public, max-age=30, s-maxage=120 | 60/min/IP | Messages of a configured channel |
+| GET | /api/pages/:slug | none | public, max-age=30, s-maxage=120 | 60/min/IP | Config-driven channel content page (`T-022` / `D2`, allow-listed slugs only) |
 | GET | /api/events | none | public, s-maxage=300 | 60/min/IP | Scheduled events |
 | GET | /api/roster | none | public, s-maxage=600 | 30/min/IP | Opted-in staff and role legend |
 | GET | /api/quotes | none | public, s-maxage=300 | 60/min/IP | Quote wall |

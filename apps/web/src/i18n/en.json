@@ -687,5 +687,25 @@
   "owner.content.historyHeading": "Recent edit history",
   "owner.content.historyEmpty": "No website text edits recorded yet.",
   "owner.content.historyResetTag": "Restored to default text",
-  "owner.content.restoreBtn": "Restore"
+  "owner.content.restoreBtn": "Restore",
+
+  "contentPages.navLabel": "Channel info pages navigation",
+  "contentPages.defaultTitle": "Server information",
+  "contentPages.defaultDescription": "Latest content straight from the official Discord server channel.",
+  "contentPages.pageTitle": "{heading} — {siteName}",
+  "contentPages.rules.heading": "Server rules",
+  "contentPages.rules.description": "Latest official rules straight from #rules on Discord.",
+  "contentPages.welcome.heading": "Welcome",
+  "contentPages.welcome.description": "A quick guide for new members straight from #welcome on Discord.",
+  "contentPages.announcements.heading": "Announcements",
+  "contentPages.announcements.description": "Latest announcements straight from #announcements on Discord.",
+  "contentPages.quotes.heading": "Featured quotes",
+  "contentPages.quotes.description": "Latest memorable quotes straight from #quote on Discord.",
+  "contentPages.loading": "Loading channel content...",
+  "contentPages.empty": "No messages to display on this page yet.",
+  "contentPages.retry": "Try again",
+  "contentPages.edited": "Edited",
+  "contentPages.sourceHint": "Content is synced directly from Discord and refreshed automatically.",
+  "contentPages.noJsFallback": "Enable JavaScript to load the latest channel content, or open it directly on Discord.",
+  "contentPages.openDiscord": "Open in Discord"
 }
