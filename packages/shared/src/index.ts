@@ -536,6 +536,22 @@ export {
 } from './short-links';
 
 export {
+  PAGE_VIEW_MAX_BODY_BYTES,
+  PAGE_VIEW_RATE_LIMIT_PER_MINUTE,
+  PAGE_VIEW_RETENTION_DAYS,
+  PUBLIC_COUNTER_PATHS,
+  OwnerPageViewsResponseSchema,
+  PageViewPathSummarySchema,
+  PublicCounterPathSchema,
+  RecordPageViewRequestSchema,
+  normalizeCounterPath,
+  type OwnerPageViewsResponse,
+  type PageViewPathSummary,
+  type PublicCounterPath,
+  type RecordPageViewRequest,
+} from './page-views';
+
+export {
   BugFormSchema,
   ContactFormSchema,
   FORM_SCHEMAS,
@@ -638,7 +654,10 @@ export {
   EventsResponseSchema,
   MyEventRsvpsResponseSchema,
   PublicScheduledEventSchema,
+  buildEventIcs,
+  buildEventIcsFilename,
   transformScheduledEvents,
+  type BuildEventIcsOptions,
   type CachedEventsData,
   type EventRsvpItem,
   type EventRsvpMutationResponse,

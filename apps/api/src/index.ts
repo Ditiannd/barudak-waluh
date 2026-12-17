@@ -91,6 +91,7 @@ import {
   handleGetPublicSiteContent,
   handlePutOwnerSiteContent,
 } from './routes/site-content';
+import { handleGetOwnerPageViews, handleRecordPageView } from './routes/page-views';
 import { PEEK_CACHE_CONTROL, fetchChatPeek } from './routes/peek';
 import {
   handleCreateAppeal,
@@ -1123,6 +1124,36 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
   app.get('/api/owner/links', async (c) => {
     const envRecord = (c.env ?? {}) as Record<string, unknown>;
     const payload = await handleGetOwnerLinks({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      appVersion: APP_VERSION,
+      fetchFn: options.fetchFn,
+      sleepFn: options.sleepFn,
+      nowSeconds: options.nowSeconds,
+    });
+    return c.json(payload, 200, {
+      'Cache-Control': 'private, no-store',
+    });
+  });
+
+  app.post('/api/metrics/pageview', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    return handleRecordPageView({
+      request: c.req.raw,
+      config: activeHubConfig,
+      env: envRecord,
+      db: c.env?.DB,
+      environment: getEnvironmentName(envRecord),
+      nowSeconds: options.nowSeconds,
+    });
+  });
+
+  app.get('/api/owner/pageviews', async (c) => {
+    const envRecord = (c.env ?? {}) as Record<string, unknown>;
+    const payload = await handleGetOwnerPageViews({
       request: c.req.raw,
       config: activeHubConfig,
       env: envRecord,
