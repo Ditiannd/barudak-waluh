@@ -105,30 +105,17 @@ function resolveDistFile(rawPath) {
 
 const headerRules = loadHeaderRules();
 
-const server = createServer((req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Method Not Allowed');
-    return;
-  }
-
-  const pathname = (req.url ?? '/').split('?')[0] ?? '/';
-  const filePath = resolveDistFile(pathname);
-  if (!filePath) {
-    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end('Not Found');
-    return;
-  }
-
-  const ext = extname(filePath).toLowerCase();
-  const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
-  const body = readFileSync(filePath);
-
+/**
+ * Merges base response headers with matching Cloudflare `_headers` rules for a pathname.
+ * @param {string} pathname
+ * @param {Record<string, string>} baseHeaders
+ * @returns {Record<string, string>}
+ */
+function buildResponseHeaders(pathname, baseHeaders) {
   /** @type {Record<string, string>} */
   const headers = {
-    'Content-Type': contentType,
-    'Content-Length': String(body.byteLength),
     'X-Content-Type-Options': 'nosniff',
+    ...baseHeaders,
   };
 
   for (const rule of headerRules) {
@@ -138,6 +125,39 @@ const server = createServer((req, res) => {
       }
     }
   }
+  return headers;
+}
+
+const server = createServer((req, res) => {
+  const pathname = (req.url ?? '/').split('?')[0] ?? '/';
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(
+      405,
+      buildResponseHeaders(pathname, { 'Content-Type': 'text/plain; charset=utf-8' }),
+    );
+    res.end('Method Not Allowed');
+    return;
+  }
+
+  const filePath = resolveDistFile(pathname);
+  if (!filePath) {
+    res.writeHead(
+      404,
+      buildResponseHeaders(pathname, { 'Content-Type': 'text/plain; charset=utf-8' }),
+    );
+    res.end('Not Found');
+    return;
+  }
+
+  const ext = extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
+  const body = readFileSync(filePath);
+
+  const headers = buildResponseHeaders(pathname, {
+    'Content-Type': contentType,
+    'Content-Length': String(body.byteLength),
+  });
 
   res.writeHead(200, headers);
   res.end(req.method === 'HEAD' ? undefined : body);

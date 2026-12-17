@@ -72,6 +72,9 @@ jobs:
     permissions:
       contents: read
       deployments: write
+    outputs:
+      enabled: ${{ steps.creds.outputs.enabled }}
+      preview_url: ${{ steps.deploy.outputs.deployment-url }}
     steps:
       - name: Check Cloudflare preview credentials
         id: creds
@@ -122,3 +125,108 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: versions upload --preview-alias pr-${{ github.event.pull_request.number }}
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
+  lighthouse:
+    name: Lighthouse CI
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.16.0'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build site and sync CSP
+        run: pnpm build
+
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12.6.2
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+          artifactName: lighthouse-results
+
+  zap-baseline:
+    name: OWASP ZAP baseline
+    needs: [verify, preview]
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve ZAP scan target
+        id: target
+        env:
+          PREVIEW_URL: ${{ needs.preview.outputs.preview_url }}
+        run: |
+          if [ -n "$PREVIEW_URL" ] && [[ "$PREVIEW_URL" =~ ^https:// ]]; then
+            echo "url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
+            echo "mode=preview" >> "$GITHUB_OUTPUT"
+            echo "::notice::Running OWASP ZAP baseline against live Cloudflare preview URL."
+          else
+            echo "url=http://127.0.0.1:4321" >> "$GITHUB_OUTPUT"
+            echo "mode=local" >> "$GITHUB_OUTPUT"
+            echo "::notice::Preview URL unavailable; running OWASP ZAP baseline against local built site server."
+          fi
+
+      - name: Setup pnpm
+        if: steps.target.outputs.mode == 'local'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        if: steps.target.outputs.mode == 'local'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.16.0'
+          cache: pnpm
+
+      - name: Install dependencies
+        if: steps.target.outputs.mode == 'local'
+        run: pnpm install --frozen-lockfile
+
+      - name: Build site and sync CSP
+        if: steps.target.outputs.mode == 'local'
+        run: pnpm build
+
+      - name: Start local built site server for ZAP fallback
+        if: steps.target.outputs.mode == 'local'
+        run: |
+          nohup node scripts/serve-dist.mjs > /tmp/zap-serve-dist.log 2>&1 &
+          echo $! > /tmp/zap-serve-dist.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4321/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/zap-serve-dist.log
+          exit 1
+
+      - name: Run OWASP ZAP baseline scan
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          target: ${{ steps.target.outputs.url }}
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-I'
+          fail_action: true
+          allow_issue_writing: false
+          artifact_name: 'zap-baseline-report'
+
+      - name: Stop local built site server
+        if: always() && steps.target.outputs.mode == 'local'
+        run: |
+          if [ -f /tmp/zap-serve-dist.pid ]; then
+            kill "$(cat /tmp/zap-serve-dist.pid)" || true
+          fi
