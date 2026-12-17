@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import {
   EventsResponseSchema,
   HourlyStatsResponseSchema,
+  StageStatusResponseSchema,
   aggregateLiveGames,
   matchLanyardUserId,
   resolveGameIconUrl,
@@ -10,6 +11,7 @@ import {
   type HourlyStatsResponse,
   type LanyardSong,
   type LiveWidgetSnapshot,
+  type StageStatusResponse,
   type WidgetMemberView,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
@@ -150,6 +152,7 @@ export default function StatusPanel({
   const [state, setState] = useState<PanelState>({ kind: 'loading' });
   const [eventsState, setEventsState] = useState<EventsState>({ kind: 'loading' });
   const [hoursState, setHoursState] = useState<HoursState>({ kind: 'idle' });
+  const [stageState, setStageState] = useState<StageStatusResponse | null>(null);
   const [gameIcons, setGameIcons] = useState<Map<string, string>>(() => new Map());
   const [lanyardSongs, setLanyardSongs] = useState<Map<string, LanyardSong>>(() => new Map());
   const lastSnapshotRef = useRef<LiveWidgetSnapshot | null>(null);
@@ -247,6 +250,44 @@ export default function StatusPanel({
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [loadWidget]);
+
+  const loadStage = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch('/api/stage', {
+        headers: { Accept: 'application/json' },
+        signal: signal ?? null,
+      });
+      if (!response.ok) {
+        return;
+      }
+      const raw: unknown = await response.json();
+      const parsed = StageStatusResponseSchema.safeParse(raw);
+      if (parsed.success) {
+        setStageState(parsed.data);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        return;
+      }
+      // Keep the live stage badge hidden when stage status is unavailable (R15).
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadStage(controller.signal);
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadStage(controller.signal);
+      }
+    }, POLL_INTERVAL_MS);
+
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [loadStage]);
 
   useEffect(() => {
     if (activeTab !== 'event') {
@@ -377,6 +418,25 @@ export default function StatusPanel({
           {t('nav.join')}
         </a>
       </div>
+
+      {stageState?.active && (
+        <div
+          class="stage-live-banner"
+          role="status"
+          aria-live="polite"
+          aria-label={
+            stageState.topic
+              ? t('live.stage.ariaLabel', { topic: stageState.topic })
+              : t('live.stage.ariaLabelNoTopic')
+          }
+        >
+          <span class="stage-live-pill">
+            <span class="stage-live-dot" aria-hidden="true" />
+            <span>{t('live.stage.badge')}</span>
+          </span>
+          {stageState.topic && <span class="stage-live-topic">{stageState.topic}</span>}
+        </div>
+      )}
 
       <div class="live-toolbar">
         <div class="live-tablist" role="tablist" aria-label={t('live.tabsLabel')}>

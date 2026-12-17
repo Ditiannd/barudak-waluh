@@ -78,7 +78,8 @@ const footerLinks = [
   { href: `${prefix}/cookies`, label: t('footer.cookies') },
   { href: `${prefix}/accessibility`, label: t('footer.accessibility') },
   { href: `${prefix}/contact`, label: t('footer.contact') },
-] as const;
+  ...(hubConfig.modules.live ? [{ href: `${prefix}/widget`, label: t('footer.widget') }] : []),
+];
 ---
 
 <BaseLayout

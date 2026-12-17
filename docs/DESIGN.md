@@ -153,6 +153,8 @@ type StatusResponse = {
 |---|---|---|---|---|---|
 | GET | /api/health | none | no-store | 60/min/IP | ok, version, time |
 | GET | /api/status | none | public, max-age=30, s-maxage=60, stale-while-revalidate=300 | 120/min/IP | StatusResponse |
+| GET | /api/stage | none | public, s-maxage=60 | 60/min/IP | Active public Discord stage instance status (D9) |
+| GET | /api/widget-image | none | public, s-maxage=300 | 60/min/IP | Same-origin PNG proxy for the 5 official Discord widget styles (A2) |
 | GET | /api/feed/:key | none | public, max-age=30, s-maxage=120 | 60/min/IP | Messages of a configured channel |
 | GET | /api/events | none | public, s-maxage=300 | 60/min/IP | Scheduled events |
 | GET | /api/roster | none | public, s-maxage=600 | 30/min/IP | Opted-in staff and role legend |

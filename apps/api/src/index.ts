@@ -133,6 +133,11 @@ import {
   handleMuteGuestSession,
   handleToggleGuestChat,
 } from './routes/staff-guest';
+import {
+  STAGE_CACHE_CONTROL,
+  handleGetStageStatus,
+  handleGetWidgetImage,
+} from './routes/stage-widget';
 import { STATS_HOURS_CACHE_CONTROL, fetchHourlyStats } from './routes/stats';
 import { STATUS_CACHE_CONTROL, fetchInviteStatus } from './routes/status';
 import { runScheduledTick } from './scheduler/tick';
@@ -352,6 +357,38 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       });
       return c.json(statusPayload, 200, {
         'Cache-Control': STATUS_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/stage', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const stagePayload = await handleGetStageStatus({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(stagePayload, 200, {
+        'Cache-Control': STAGE_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/widget-image', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      return handleGetWidgetImage({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        nowSeconds: options.nowSeconds,
       });
     });
 
