@@ -6,6 +6,7 @@ import {
   LfgListResponseSchema,
   LiveStreamsResponseSchema,
   MotwStateResponseSchema,
+  QuotesResponseSchema,
   ShowcaseListResponseSchema,
   SongsListResponseSchema,
   TodayBirthdaysResponseSchema,
@@ -16,10 +17,12 @@ import {
   type LfgPostItem,
   type LiveStreamItem,
   type MotwStateResponse,
+  type QuotesResponse,
   type ShowcaseItem,
   type SongsListResponse,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
+import QuoteWall from './QuoteWall';
 
 export interface CommunityHubProps {
   locale: Locale;
@@ -27,11 +30,12 @@ export interface CommunityHubProps {
   timezone?: string;
 }
 
-type CommunityTabId = 'mabar' | 'ideas' | 'motw' | 'giveaways' | 'playlist' | 'showcase';
+type CommunityTabId = 'mabar' | 'ideas' | 'quotes' | 'motw' | 'giveaways' | 'playlist' | 'showcase';
 
 const TABS: readonly { id: CommunityTabId; labelKey: MessageKey }[] = [
   { id: 'mabar', labelKey: 'community.tab.mabar' },
   { id: 'ideas', labelKey: 'community.tab.ideas' },
+  { id: 'quotes', labelKey: 'community.tab.quotes' },
   { id: 'motw', labelKey: 'community.tab.motw' },
   { id: 'giveaways', labelKey: 'community.tab.giveaways' },
   { id: 'playlist', labelKey: 'community.tab.playlist' },
@@ -88,6 +92,7 @@ export default function CommunityHub({
 
   const [lfgPosts, setLfgPosts] = useState<LfgPostItem[] | null>(null);
   const [ideas, setIdeas] = useState<IdeaItem[] | null>(null);
+  const [quotesData, setQuotesData] = useState<QuotesResponse | null>(null);
   const [motw, setMotw] = useState<MotwStateResponse | null>(null);
   const [giveaways, setGiveaways] = useState<GiveawayItem[] | null>(null);
   const [songsData, setSongsData] = useState<SongsListResponse | null>(null);
@@ -142,6 +147,10 @@ export default function CommunityHub({
         if (!res.ok) throw new Error('ideas');
         const parsed = IdeasListResponseSchema.parse(await res.json());
         setIdeas(parsed.ideas);
+      } else if (tab === 'quotes') {
+        const res = await fetch('/api/quotes', init);
+        if (!res.ok) throw new Error('quotes');
+        setQuotesData(QuotesResponseSchema.parse(await res.json()));
       } else if (tab === 'motw') {
         const res = await fetch('/api/motw', init);
         if (!res.ok) throw new Error('motw');
@@ -657,7 +666,17 @@ export default function CommunityHub({
         aria-labelledby={`comm-tab-${activeTab}`}
         class={`comm-tabpanel ${swapClass}`.trim()}
       >
-        {loadingTab === activeTab ? (
+        {activeTab === 'quotes' ? (
+          <QuoteWall
+            locale={locale}
+            quotes={quotesData?.quotes ?? null}
+            loading={loadingTab === 'quotes'}
+            error={tabError === 'quotes'}
+            stale={quotesData?.stale ?? false}
+            onRetry={() => void fetchTabData('quotes')}
+            timezone={timezone}
+          />
+        ) : loadingTab === activeTab ? (
           <p class="comm-empty" role="status" aria-live="polite">
             {t('community.loading')}
           </p>

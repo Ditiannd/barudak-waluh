@@ -605,6 +605,7 @@
   "community.tabsLabel": "Community sections",
   "community.tab.mabar": "Mabar",
   "community.tab.ideas": "Suggestions",
+  "community.tab.quotes": "Quotes",
   "community.tab.motw": "Member of the week",
   "community.tab.giveaways": "Giveaways and polls",
   "community.tab.playlist": "Playlist",
@@ -687,5 +688,17 @@
   "owner.content.historyHeading": "Recent edit history",
   "owner.content.historyEmpty": "No website text edits recorded yet.",
   "owner.content.historyResetTag": "Restored to default text",
-  "owner.content.restoreBtn": "Restore"
+  "owner.content.restoreBtn": "Restore",
+  "quotes.heading": "Quote wall",
+  "quotes.loading": "Loading curated quotes...",
+  "quotes.empty": "No curated quotes yet.",
+  "quotes.staleNotice": "Showing saved quotes while Discord is temporarily unreachable.",
+  "quotes.error": "Could not load the quote wall. Please try again shortly.",
+  "quotes.retry": "Try again",
+  "staff.quotes.heading": "Quote moderation",
+  "staff.quotes.empty": "No saved quotes yet.",
+  "staff.quotes.visibleBadge": "Visible",
+  "staff.quotes.hiddenBadge": "Hidden",
+  "staff.quotes.hideBtn": "Hide",
+  "staff.quotes.unhideBtn": "Unhide"
 }

@@ -678,6 +678,9 @@ export async function handleDeleteMyData(options: PrivacyRouteOptions): Promise<
     db
       .prepare('DELETE FROM cache_entries WHERE key = ?1')
       .bind(`auth:member:${options.config.discord.guildId}:${session.userId}`),
+    db
+      .prepare('DELETE FROM cache_entries WHERE key = ?1')
+      .bind(`quotes:public:${options.config.discord.guildId}`),
   ]);
 
   const sessionsDeleted = await revokeAllUserSessions(db, session.userId);

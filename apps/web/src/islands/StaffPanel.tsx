@@ -6,6 +6,8 @@ import {
   ShowcaseListResponseSchema,
   StaffGuestChatStateResponseSchema,
   StaffQueueListResponseSchema,
+  StaffQuoteMutationResponseSchema,
+  StaffQuotesListResponseSchema,
   type AuthRole,
   type GuestMuteDuration,
   type ModerationAction,
@@ -15,6 +17,7 @@ import {
   type ShowcaseItem,
   type StaffGuestMessageItem,
   type StaffQueueItem,
+  type StaffQuoteItem,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
 
@@ -49,6 +52,7 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
   const [raidState, setRaidState] = useState<RaidStateResponse | null>(null);
   const [raidReason, setRaidReason] = useState('');
   const [pendingShowcase, setPendingShowcase] = useState<ShowcaseItem[]>([]);
+  const [staffQuotes, setStaffQuotes] = useState<StaffQuoteItem[]>([]);
   const [staffError, setStaffError] = useState(false);
 
   const [targetUserId, setTargetUserId] = useState('');
@@ -58,7 +62,7 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
 
   const loadStaffData = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [queueRes, guestRes, raidRes, showcaseRes] = await Promise.all([
+      const [queueRes, guestRes, raidRes, showcaseRes, quotesRes] = await Promise.all([
         fetch('/api/staff/queue', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
@@ -72,6 +76,10 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           signal: signal ?? null,
         }),
         fetch('/api/staff/showcase', {
+          headers: { Accept: 'application/json' },
+          signal: signal ?? null,
+        }),
+        fetch('/api/staff/quotes', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
         }),
@@ -102,6 +110,12 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           setPendingShowcase(parsed.data.items);
         }
       }
+      if (quotesRes.ok) {
+        const parsed = StaffQuotesListResponseSchema.safeParse(await quotesRes.json());
+        if (parsed.success) {
+          setStaffQuotes(parsed.data.quotes);
+        }
+      }
     } catch {
       // Ignore abort / network errors on initial load.
     }
@@ -112,6 +126,33 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
     void loadStaffData(controller.signal);
     return () => controller.abort();
   }, [loadStaffData]);
+
+  const handleToggleQuoteHidden = async (quote: StaffQuoteItem) => {
+    setStaffError(false);
+    try {
+      const res = await fetch(`/api/staff/quotes/${encodeURIComponent(quote.messageId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'X-CSRF-Token': csrfToken,
+        },
+        body: JSON.stringify({ hidden: !quote.hidden }),
+      });
+      if (!res.ok) {
+        setStaffError(true);
+        return;
+      }
+      const parsed = StaffQuoteMutationResponseSchema.safeParse(await res.json());
+      if (parsed.success) {
+        setStaffQuotes((prev) =>
+          prev.map((q) => (q.messageId === quote.messageId ? parsed.data.quote : q)),
+        );
+      }
+    } catch {
+      setStaffError(true);
+    }
+  };
 
   const handleReviewShowcase = async (id: number, status: 'approved' | 'rejected') => {
     setStaffError(false);
@@ -480,6 +521,38 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           </ul>
         </div>
       ) : null}
+
+      <div class="dash-staff-block">
+        <h3 class="dash-field-label">{t('staff.quotes.heading')}</h3>
+        {staffQuotes.length === 0 ? (
+          <p class="dash-muted">{t('staff.quotes.empty')}</p>
+        ) : (
+          <ul class="dash-event-list">
+            {staffQuotes.map((quote) => (
+              <li key={quote.messageId} class="dash-report-row">
+                <div class="dash-report-head">
+                  <span class="dash-event-name">{quote.authorName}</span>
+                  <span class={quote.hidden ? 'dash-role-tag' : 'dash-status-tag'}>
+                    {quote.hidden ? t('staff.quotes.hiddenBadge') : t('staff.quotes.visibleBadge')}
+                  </span>
+                </div>
+                <p class="dash-report-note">{quote.content}</p>
+                <div class="dash-data-actions">
+                  <button
+                    type="button"
+                    class={
+                      quote.hidden ? 'dash-btn dash-btn--secondary' : 'dash-btn dash-btn--danger'
+                    }
+                    onClick={() => void handleToggleQuoteHidden(quote)}
+                  >
+                    {quote.hidden ? t('staff.quotes.unhideBtn') : t('staff.quotes.hideBtn')}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <form class="dash-staff-block" onSubmit={(ev) => void handleSubmitModAction(ev)}>
         <h3 class="dash-field-label">{t('staff.mod.heading')}</h3>

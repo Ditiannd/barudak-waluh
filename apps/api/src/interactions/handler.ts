@@ -1,19 +1,28 @@
 import {
   CachedEventsDataSchema,
+  DISCORD_APPLICATION_COMMAND_TYPES,
   DISCORD_INTERACTION_TYPES,
   DiscordInteractionPayloadSchema,
   buildInteractionMessageResponse,
   buildPongResponse,
+  getInteractionActorId,
   getInteractionStringOption,
+  getResolvedTargetMessage,
+  isQuoteAuthorExcluded,
+  isQuoteContextCommandName,
   parseShortLinkSource,
+  resolveMemberRole,
+  sanitizeQuoteAuthorName,
+  sanitizeQuoteText,
   type DiscordInteractionPayload,
   type DiscordInteractionResponse,
   type HubConfig,
 } from '@barudak-waluh/shared';
 import { sendStaffAlert } from '../lib/alerts';
-import { recordSecurityEvent } from '../lib/audit';
+import { recordAuditLog, recordSecurityEvent } from '../lib/audit';
 import { AppError } from '../lib/errors';
 import { isReadOnlyMode } from '../lib/kill-switch';
+import { invalidateQuotesCache } from '../routes/quotes';
 import { claimInteractionId, verifyDiscordSignature } from './verify';
 
 const MAX_INTERACTION_BODY_BYTES = 262_144;
@@ -154,6 +163,153 @@ function handleSiteCommand(config: HubConfig): DiscordInteractionResponse {
   );
 }
 
+function resolveTargetQuoteFields(
+  payload: DiscordInteractionPayload,
+  config: HubConfig,
+  now: number,
+):
+  | {
+      ok: true;
+      messageId: string;
+      channelId: string;
+      authorId: string;
+      authorName: string;
+      content: string;
+      createdAt: number;
+    }
+  | { ok: false; message: string } {
+  const target = getResolvedTargetMessage(payload);
+  if (!target || !target.author) {
+    return { ok: false, message: 'Pesan target tidak ditemukan.' };
+  }
+  if (isQuoteAuthorExcluded(target.author, config.discord.hiddenMembers)) {
+    return { ok: false, message: 'Pesan dari bot tidak dapat ditambahkan ke dinding kutipan.' };
+  }
+
+  const content = sanitizeQuoteText(target.content ?? '');
+  if (content.length === 0) {
+    return { ok: false, message: 'Pesan tidak memiliki teks yang bisa dikutip.' };
+  }
+
+  const rawAuthor =
+    target.member?.nick?.trim() ||
+    target.author.global_name?.trim() ||
+    target.author.username?.trim() ||
+    '';
+  const authorName = sanitizeQuoteAuthorName(rawAuthor);
+  if (authorName.length === 0) {
+    return { ok: false, message: 'Nama penulis pesan tidak valid.' };
+  }
+
+  const channelId = target.channel_id ?? payload.channel_id ?? '';
+  if (!SNOWFLAKE_RE.test(channelId)) {
+    return { ok: false, message: 'Channel pesan tidak valid.' };
+  }
+
+  const parsedMs = target.timestamp ? Date.parse(target.timestamp) : Number.NaN;
+  const createdAt = Number.isFinite(parsedMs) && parsedMs > 0 ? Math.floor(parsedMs / 1000) : now;
+  return {
+    ok: true,
+    messageId: target.id,
+    channelId,
+    authorId: target.author.id,
+    authorName,
+    content,
+    createdAt,
+  };
+}
+
+/** Handles `J2` Message Context Menu ("Send to website") to curate a message into D1 `quotes`. */
+async function handleQuoteContextCommand(
+  payload: DiscordInteractionPayload,
+  config: HubConfig,
+  db: D1Database | undefined,
+  now: number,
+): Promise<DiscordInteractionResponse> {
+  if (!config.modules.community) {
+    return buildInteractionMessageResponse('Dinding kutipan sedang tidak aktif.', {
+      ephemeral: true,
+    });
+  }
+  if (!db) {
+    return buildInteractionMessageResponse('Basis data sementara tidak tersedia.', {
+      ephemeral: true,
+    });
+  }
+  if (await isReadOnlyMode(db)) {
+    return buildInteractionMessageResponse(
+      'Layanan sedang dalam mode baca-saja sementara. Silakan coba lagi nanti.',
+      { ephemeral: true },
+    );
+  }
+
+  const actorId = getInteractionActorId(payload);
+  const actorRoles = payload.member?.roles ?? [];
+  const actorIsBot =
+    payload.member?.user?.bot === true ||
+    payload.user?.bot === true ||
+    (SNOWFLAKE_RE.test(config.discord.roleIds.serverBot) &&
+      actorRoles.includes(config.discord.roleIds.serverBot));
+  const actorRole = resolveMemberRole(actorRoles, Boolean(payload.member), config.discord.roleIds);
+  if (!actorId || actorIsBot || (actorRole !== 'staff' && actorRole !== 'owner')) {
+    await recordSecurityEvent({
+      db,
+      kind: 'role_check_denied',
+      userId: actorId,
+      detail: { route: 'POST /discord/interactions', command: 'quote_context_menu', actorRole },
+      nowSeconds: () => now,
+    });
+    return buildInteractionMessageResponse(
+      'Hanya Staff atau Owner yang dapat mengirim kutipan ke website.',
+      { ephemeral: true },
+    );
+  }
+
+  const quote = resolveTargetQuoteFields(payload, config, now);
+  if (!quote.ok) {
+    return buildInteractionMessageResponse(quote.message, { ephemeral: true });
+  }
+
+  await db
+    .prepare(
+      `INSERT INTO quotes (message_id, channel_id, author_id, author_name, content, hidden, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6)
+       ON CONFLICT(message_id) DO UPDATE SET
+         author_name = excluded.author_name,
+         content = excluded.content,
+         hidden = 0`,
+    )
+    .bind(
+      quote.messageId,
+      quote.channelId,
+      quote.authorId,
+      quote.authorName,
+      quote.content,
+      quote.createdAt,
+    )
+    .run();
+
+  await invalidateQuotesCache(db, config.discord.guildId);
+  await recordAuditLog({
+    db,
+    actorId,
+    action: 'quote_curated',
+    target: quote.messageId,
+    detail: {
+      channelId: quote.channelId,
+      authorId: quote.authorId,
+      source: 'context_menu',
+    },
+    nowSeconds: () => now,
+  });
+
+  const wallUrl = `${config.site.url.replace(/\/+$/, '')}/#komunitas`;
+  return buildInteractionMessageResponse(
+    `Kutipan dari **${quote.authorName}** berhasil dikirim ke website: ${wallUrl}`,
+    { ephemeral: true },
+  );
+}
+
 async function dispatchApplicationCommand(
   payload: DiscordInteractionPayload,
   config: HubConfig,
@@ -161,6 +317,14 @@ async function dispatchApplicationCommand(
   now: number,
   extraCommands?: Readonly<Record<string, InteractionCommandHandler>>,
 ): Promise<DiscordInteractionResponse> {
+  if (payload.data?.type === DISCORD_APPLICATION_COMMAND_TYPES.MESSAGE) {
+    if (isQuoteContextCommandName(payload.data?.name)) {
+      return handleQuoteContextCommand(payload, config, db, now);
+    }
+    return buildInteractionMessageResponse('Perintah pesan ini belum didukung.', {
+      ephemeral: true,
+    });
+  }
   const name = payload.data?.name?.toLowerCase();
   if (name && extraCommands?.[name]) {
     return extraCommands[name](payload, { config, db, now });
@@ -308,12 +472,15 @@ export async function handleDiscordInteraction(
   }
 
   // Reject cross-guild interactions when guildId is configured as a real snowflake.
-  // Mutating MESSAGE_COMPONENT interactions must originate from the configured guild.
+  // Mutating MESSAGE_COMPONENT and MESSAGE context-menu commands must originate from the configured guild.
+  const isMessageContextMenu =
+    payload.type === DISCORD_INTERACTION_TYPES.APPLICATION_COMMAND &&
+    payload.data?.type === DISCORD_APPLICATION_COMMAND_TYPES.MESSAGE;
   if (
     SNOWFLAKE_RE.test(options.config.discord.guildId) &&
     payload.type !== DISCORD_INTERACTION_TYPES.PING &&
     ((payload.guild_id != null && payload.guild_id !== options.config.discord.guildId) ||
-      (payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT &&
+      ((payload.type === DISCORD_INTERACTION_TYPES.MESSAGE_COMPONENT || isMessageContextMenu) &&
         payload.guild_id !== options.config.discord.guildId))
   ) {
     await recordSignatureFailure({

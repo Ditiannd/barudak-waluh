@@ -156,7 +156,9 @@ type StatusResponse = {
 | GET | /api/feed/:key | none | public, max-age=30, s-maxage=120 | 60/min/IP | Messages of a configured channel |
 | GET | /api/events | none | public, s-maxage=300 | 60/min/IP | Scheduled events |
 | GET | /api/roster | none | public, s-maxage=600 | 30/min/IP | Opted-in staff and role legend |
-| GET | /api/quotes | none | public, s-maxage=300 | 60/min/IP | Quote wall |
+| GET | /api/quotes | none | public, s-maxage=300 | 60/min/IP | Quote wall (D3) |
+| GET | /api/staff/quotes | staff | private, no-store | 60/min/user | List all curated quotes including hidden items (D3) |
+| PATCH | /api/staff/quotes/:messageId | staff and CSRF | no-store | 20/min/user | Hide or unhide a curated quote with audit log (D3) |
 | POST | /api/forms/:type | Turnstile token | no-store | 5 per 10 min/IP | Relay to webhook, 202 |
 | GET | /auth/login | none | no-store | 30/min/IP | Redirect to Discord authorize with state and PKCE |
 | GET | /auth/callback | state | no-store | 30/min/IP | Exchange code, set cookie, redirect |
@@ -222,7 +224,7 @@ type StatusResponse = {
 | GET, PATCH /api/welcome | member | Checklist progress and self-reported steps |
 | GET /api/staff/raid, POST /api/staff/raid/lockdown | staff | Raid state, quick actions with undo |
 | GET /api/my/reports | member | Status of my reports, appeals and tickets |
-| POST /discord/interactions | signature | Handlers: mabar Join and Leave, giveaway Enter, poll vote, /mabar, /intip |
+| POST /discord/interactions | signature | Handlers: mabar Join and Leave, giveaway Enter, poll vote, /mabar, /intip, Message context menu "Send to website" (J2) |
 
 ## 7. Data model (D1)
 

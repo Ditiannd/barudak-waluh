@@ -94,6 +94,12 @@ import {
 import { handleGetOwnerPageViews, handleRecordPageView } from './routes/page-views';
 import { PEEK_CACHE_CONTROL, fetchChatPeek } from './routes/peek';
 import {
+  QUOTES_CACHE_CONTROL,
+  handleGetQuotes,
+  handleGetStaffQuotes,
+  handlePatchStaffQuote,
+} from './routes/quotes';
+import {
   handleCreateAppeal,
   handleCreateReport,
   handleGetMyReports,
@@ -1772,6 +1778,63 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       nowSeconds: options.nowSeconds,
     });
   });
+
+  if (activeHubConfig.modules.community) {
+    app.get('/api/quotes', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handleGetQuotes({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': QUOTES_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/staff/quotes', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handleGetStaffQuotes({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': 'private, no-store',
+      });
+    });
+
+    app.patch('/api/staff/quotes/:messageId', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handlePatchStaffQuote({
+        request: c.req.raw,
+        rawMessageId: c.req.param('messageId'),
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': 'no-store',
+      });
+    });
+  }
 
   app.post('/discord/interactions', async (c) => {
     const envRecord = (c.env ?? {}) as Record<string, unknown>;
