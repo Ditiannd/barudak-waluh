@@ -6,7 +6,12 @@ import {
   type ShowcaseItem,
   type ShowcaseKind,
 } from '@barudak-waluh/shared';
-import { createTranslator, type Locale } from '../i18n';
+import { createTranslator, type Locale, type MessageKey } from '../i18n';
+import {
+  ShowcaseImagePrepError,
+  prepareShowcaseImage,
+  type PreparedShowcaseImage,
+} from '../lib/showcase-image';
 
 export interface ShowcaseBoardProps {
   locale: Locale;
@@ -15,11 +20,28 @@ export interface ShowcaseBoardProps {
   csrfToken: string;
 }
 
+function mapResponseStatusToErrorKey(status: number): MessageKey {
+  if (status === 429) {
+    return 'showcase.errorRateLimit';
+  }
+  if (status === 413) {
+    return 'showcase.errorTooLarge';
+  }
+  if (status === 401 || status === 403) {
+    return 'showcase.errorAuth';
+  }
+  if (status === 503) {
+    return 'showcase.errorUnavailable';
+  }
+  return 'showcase.error';
+}
+
 /**
  * Showcase board (TB-027 / BW-31):
- * Members upload PNG/JPEG/WebP screenshots (<= 5 MB, re-encoded to <= 1600 px in R2)
- * or paste YouTube/Twitch clip links. Items stay pending until staff approval; authors
- * can delete their own items, and members can report items back to the staff queue.
+ * Members upload PNG/JPEG/WebP screenshots (auto-downscaled in memory to <= 1600 px and
+ * re-encoded/metadata-stripped in R2) or paste YouTube/Twitch clip links. Items stay pending
+ * until staff approval; authors can delete their own items, and members can report items back
+ * to the staff queue.
  */
 export default function ShowcaseBoard({ locale, userId, role, csrfToken }: ShowcaseBoardProps) {
   const t = createTranslator(locale);
@@ -29,9 +51,12 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
   const [clipUrl, setClipUrl] = useState('');
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [preparingFile, setPreparingFile] = useState(false);
+  const [errorKey, setErrorKey] = useState<MessageKey | null>(null);
   const [submittedFlash, setSubmittedFlash] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const prepPromiseRef = useRef<Promise<PreparedShowcaseImage> | null>(null);
+  const prepGenRef = useRef(0);
 
   const loadItems = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -58,21 +83,78 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
     return () => controller.abort();
   }, [loadItems]);
 
+  const handleKindChange = (nextKind: ShowcaseKind) => {
+    prepGenRef.current += 1;
+    prepPromiseRef.current = null;
+    setPreparingFile(false);
+    setErrorKey(null);
+    setSubmittedFlash(false);
+    setKind(nextKind);
+  };
+
+  const handleFileChange = (ev: Event) => {
+    const input = ev.currentTarget as HTMLInputElement;
+    const selected = input.files?.[0];
+    setErrorKey(null);
+    setSubmittedFlash(false);
+    prepGenRef.current += 1;
+    const gen = prepGenRef.current;
+
+    if (!selected) {
+      prepPromiseRef.current = null;
+      setPreparingFile(false);
+      return;
+    }
+
+    // Materialize and downscale immediately while iOS Safari's PHPicker file grant is fresh.
+    setPreparingFile(true);
+    const task = prepareShowcaseImage(selected);
+    prepPromiseRef.current = task;
+    void task.then(
+      () => {
+        if (prepGenRef.current === gen) {
+          setPreparingFile(false);
+        }
+      },
+      (err: unknown) => {
+        if (prepGenRef.current !== gen) {
+          return;
+        }
+        prepPromiseRef.current = null;
+        setPreparingFile(false);
+        if (fileRef.current) {
+          fileRef.current.value = '';
+        }
+        setErrorKey(
+          err instanceof ShowcaseImagePrepError && err.reason === 'too_large'
+            ? 'showcase.errorTooLarge'
+            : 'showcase.error',
+        );
+      },
+    );
+  };
+
   const handleSubmit = async (ev: Event) => {
     ev.preventDefault();
-    setError(false);
+    setErrorKey(null);
     setSubmittedFlash(false);
     setBusy(true);
     try {
       let res: Response;
       if (kind === 'image') {
-        const file = fileRef.current?.files?.[0];
-        if (!file) {
-          setError(true);
-          return;
+        let pendingPrep = prepPromiseRef.current;
+        if (!pendingPrep) {
+          const fallbackFile = fileRef.current?.files?.[0];
+          if (!fallbackFile) {
+            setErrorKey('showcase.error');
+            return;
+          }
+          pendingPrep = prepareShowcaseImage(fallbackFile);
+          prepPromiseRef.current = pendingPrep;
         }
+        const prepared = await pendingPrep;
         const formData = new FormData();
-        formData.append('file', file);
+        formData.append('file', prepared.blob, prepared.fileName);
         formData.append('caption', caption.trim());
         res = await fetch('/api/showcase', {
           method: 'POST',
@@ -91,25 +173,32 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
         });
       }
       if (!res.ok) {
-        setError(true);
+        setErrorKey(mapResponseStatusToErrorKey(res.status));
         return;
       }
       setClipUrl('');
       setCaption('');
+      prepGenRef.current += 1;
+      prepPromiseRef.current = null;
+      setPreparingFile(false);
       if (fileRef.current) {
         fileRef.current.value = '';
       }
       setSubmittedFlash(true);
       await loadItems();
-    } catch {
-      setError(true);
+    } catch (err) {
+      setErrorKey(
+        err instanceof ShowcaseImagePrepError && err.reason === 'too_large'
+          ? 'showcase.errorTooLarge'
+          : 'showcase.error',
+      );
     } finally {
       setBusy(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    setError(false);
+    setErrorKey(null);
     setBusy(true);
     try {
       const res = await fetch(`/api/showcase/${id}`, {
@@ -117,19 +206,19 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
         headers: { Accept: 'application/json', 'X-CSRF-Token': csrfToken },
       });
       if (!res.ok) {
-        setError(true);
+        setErrorKey(mapResponseStatusToErrorKey(res.status));
         return;
       }
       await loadItems();
     } catch {
-      setError(true);
+      setErrorKey('showcase.error');
     } finally {
       setBusy(false);
     }
   };
 
   const handleReport = async (id: number) => {
-    setError(false);
+    setErrorKey(null);
     setBusy(true);
     try {
       const res = await fetch(`/api/showcase/${id}/report`, {
@@ -137,12 +226,12 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
         headers: { Accept: 'application/json', 'X-CSRF-Token': csrfToken },
       });
       if (!res.ok) {
-        setError(true);
+        setErrorKey(mapResponseStatusToErrorKey(res.status));
         return;
       }
       await loadItems();
     } catch {
-      setError(true);
+      setErrorKey('showcase.error');
     } finally {
       setBusy(false);
     }
@@ -175,7 +264,9 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
             id="showcase-kind"
             class="dash-input"
             value={kind}
-            onChange={(e) => setKind((e.currentTarget as HTMLSelectElement).value as ShowcaseKind)}
+            onChange={(e) =>
+              handleKindChange((e.currentTarget as HTMLSelectElement).value as ShowcaseKind)
+            }
           >
             <option value="clip">{t('showcase.kind.clip')}</option>
             <option value="image">{t('showcase.kind.image')}</option>
@@ -183,7 +274,7 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
         </div>
 
         {kind === 'clip' ? (
-          <div class="dash-field">
+          <div key="clip-field" class="dash-field">
             <label class="dash-label" htmlFor="showcase-clip-url">
               {t('showcase.form.urlLabel')}
             </label>
@@ -197,7 +288,7 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
             />
           </div>
         ) : (
-          <div class="dash-field">
+          <div key="image-field" class="dash-field">
             <label class="dash-label" htmlFor="showcase-file">
               {t('showcase.form.fileLabel')}
             </label>
@@ -207,6 +298,7 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
               type="file"
               class="dash-input"
               accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
               required
             />
           </div>
@@ -226,7 +318,7 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
           />
         </div>
 
-        <button type="submit" class="dash-btn dash-btn--primary" disabled={busy}>
+        <button type="submit" class="dash-btn dash-btn--primary" disabled={busy || preparingFile}>
           {t('showcase.form.submitBtn')}
         </button>
       </form>
@@ -237,9 +329,9 @@ export default function ShowcaseBoard({ locale, userId, role, csrfToken }: Showc
         </p>
       ) : null}
 
-      {error ? (
+      {errorKey ? (
         <p class="dash-error-text" role="alert">
-          {t('showcase.error')}
+          {t(errorKey)}
         </p>
       ) : null}
 

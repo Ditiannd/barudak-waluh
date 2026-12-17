@@ -99,6 +99,10 @@ function parsePngDimensions(bytes: Uint8Array): { width: number; height: number 
   };
 }
 
+function isJpegSofMarker(marker: number): boolean {
+  return marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+}
+
 function parseJpegDimensions(bytes: Uint8Array): { width: number; height: number } | null {
   let offset = 2;
   const len = bytes.byteLength;
@@ -114,6 +118,10 @@ function parseJpegDimensions(bytes: Uint8Array): { width: number; height: number
     }
     const marker = bytes[offset] ?? 0;
     offset += 1;
+    // Start of Scan (SOS) reached before any SOF frame header
+    if (marker === 0xda) {
+      return null;
+    }
     // Standalone markers without length (TEM, RST0-RST7, SOI, EOI)
     if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
       continue;
@@ -125,8 +133,8 @@ function parseJpegDimensions(bytes: Uint8Array): { width: number; height: number
     if (segmentLen < 2 || offset + segmentLen > len) {
       return null;
     }
-    // SOF0 (0xC0), SOF1 (0xC1), SOF2 (0xC2)
-    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+    // ITU T.81 Start-Of-Frame markers (SOF0..SOF15, excluding DHT 0xC4, JPG 0xC8, DAC 0xCC)
+    if (isJpegSofMarker(marker)) {
       if (offset + 7 > len) {
         return null;
       }

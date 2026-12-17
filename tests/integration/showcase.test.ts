@@ -209,6 +209,84 @@ describe('Showcase R2 uploads, re-encoding, staff approval, and T-050 media mirr
     );
     expect(svgRes.status).toBe(400);
 
+    // 2b. Failed uploads (400 dimensions_exceeded, 400 invalid clip URL, plus earlier 503 & 400 SVG)
+    // must NOT burn the member's 3/day upload quota!
+    const fdTooWide = new FormData();
+    fdTooWide.append(
+      'file',
+      new Blob([makePng(4032, 3024)], { type: 'image/png' }),
+      'IMG_5204.png',
+    );
+    const tooWideRes = await app.fetch(
+      new Request(`${SITE_ORIGIN}/api/showcase`, {
+        method: 'POST',
+        headers: {
+          Origin: SITE_ORIGIN,
+          Cookie: `__Host-session=${sessB.sessionId}`,
+          'X-CSRF-Token': sessB.csrfToken,
+        },
+        body: fdTooWide,
+      }),
+      workerEnv,
+    );
+    expect(tooWideRes.status).toBe(400);
+
+    const badClipRes = await app.fetch(
+      new Request(`${SITE_ORIGIN}/api/showcase`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: SITE_ORIGIN,
+          Cookie: `__Host-session=${sessB.sessionId}`,
+          'X-CSRF-Token': sessB.csrfToken,
+        },
+        body: JSON.stringify({ kind: 'clip', url: 'https://evil.example/not-youtube' }),
+      }),
+      workerEnv,
+    );
+    expect(badClipRes.status).toBe(400);
+
+    // Despite 4 failed attempts above, sessB still has all 3 daily showcase uploads available
+    for (let i = 0; i < 3; i++) {
+      const okAfterFailures = await app.fetch(
+        new Request(`${SITE_ORIGIN}/api/showcase`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: SITE_ORIGIN,
+            Cookie: `__Host-session=${sessB.sessionId}`,
+            'X-CSRF-Token': sessB.csrfToken,
+          },
+          body: JSON.stringify({
+            kind: 'clip',
+            url: `https://youtu.be/memberBclip${i}`,
+            caption: `Recovered ${i}`,
+          }),
+        }),
+        workerEnv,
+      );
+      expect(okAfterFailures.status).toBe(201);
+    }
+
+    const fourthBRes = await app.fetch(
+      new Request(`${SITE_ORIGIN}/api/showcase`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: SITE_ORIGIN,
+          Cookie: `__Host-session=${sessB.sessionId}`,
+          'X-CSRF-Token': sessB.csrfToken,
+        },
+        body: JSON.stringify({
+          kind: 'clip',
+          url: 'https://youtu.be/memberBclip4',
+          caption: 'Over quota',
+        }),
+      }),
+      workerEnv,
+    );
+    expect(fourthBRes.status).toBe(429);
+
     // 3. Valid PNG upload -> re-encoded to WebP under random key, stored in R2, status=pending
     const fdValid = new FormData();
     fdValid.append(
