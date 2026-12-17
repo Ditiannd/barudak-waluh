@@ -6,9 +6,9 @@ export const GUEST_NICKNAME_MAX = 20;
 export const GUEST_MESSAGE_MAX_DEFAULT = 200;
 export const GUEST_RETENTION_SECONDS = 7 * 24 * 60 * 60;
 
-/** Tightened R1/R2 guest chat limits until Staff dashboard ships in R3 (WORKFLOW.md, BARUDAK-WALUH.md §4). */
-export const GUEST_R1_COOLDOWN_SECONDS = 10;
-export const GUEST_R1_DAILY_LIMIT = 10;
+/** Production guest chat limits (`docs/BARUDAK-WALUH.md` §4). */
+export const GUEST_COOLDOWN_SECONDS = 3;
+export const GUEST_DAILY_LIMIT_DEFAULT = 20;
 export const GUEST_IP_PER_MINUTE_LIMIT = 5;
 export const GUEST_THREAD_CACHE_SECONDS = 4;
 export const GUEST_THREAD_MAX_MESSAGES = 30;

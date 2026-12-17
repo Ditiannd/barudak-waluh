@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GUEST_COOLDOWN_SECONDS,
+  GUEST_DAILY_LIMIT_DEFAULT,
+  GUEST_IP_PER_MINUTE_LIMIT,
   GUEST_POLL_MAX_PER_SESSION,
   computeGuestPollDelayMs,
   formatGuestBubbleAuthor,
@@ -9,6 +12,12 @@ import {
 } from '@barudak-waluh/shared';
 
 describe('Tanya dulu shared validation, filters, and polling schedule (TB-004 / BW-04)', () => {
+  it('exposes documented production guest-chat rate limits (3 s cooldown, 20/day default, 5/min/IP)', () => {
+    expect(GUEST_COOLDOWN_SECONDS).toBe(3);
+    expect(GUEST_DAILY_LIMIT_DEFAULT).toBe(20);
+    expect(GUEST_IP_PER_MINUTE_LIMIT).toBe(5);
+  });
+
   it('validates guest nicknames (3-20 chars) and blocks reserved words even obfuscated or spaced', () => {
     expect(validateGuestNickname('Raka 01')).toEqual({ ok: true, nickname: 'Raka 01' });
     expect(validateGuestNickname('ab')).toEqual({ ok: false, reason: 'too_short' });
