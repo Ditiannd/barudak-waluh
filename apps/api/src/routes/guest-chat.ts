@@ -1,9 +1,9 @@
 import {
   DiscordChannelMessagesListSchema,
+  GUEST_COOLDOWN_SECONDS,
+  GUEST_DAILY_LIMIT_DEFAULT,
   GUEST_IP_PER_MINUTE_LIMIT,
   GUEST_PREFIX,
-  GUEST_R1_COOLDOWN_SECONDS,
-  GUEST_R1_DAILY_LIMIT,
   GUEST_RETENTION_SECONDS,
   GUEST_THREAD_CACHE_SECONDS,
   GuestMessageRequestSchema,
@@ -482,7 +482,7 @@ export async function handlePostGuestMessage(
     });
   }
 
-  // Enforce all three R1 limits: IP/min, session cooldown (10 s), and daily cap (10/day).
+  // Enforce all three production limits: IP/min (5/min), session cooldown (3 s), and daily cap (config-driven, default 20/day).
   const ipSalt = dailyRateLimitSalt(pepper, now);
   const ipLimit = await consumeRateLimit({
     db,
@@ -518,7 +518,7 @@ export async function handlePostGuestMessage(
     identifier: sessionHash,
     salt: pepper,
     limit: 1,
-    windowSeconds: GUEST_R1_COOLDOWN_SECONDS,
+    windowSeconds: GUEST_COOLDOWN_SECONDS,
     nowSeconds: () => now,
   });
   if (!cooldownLimit.allowed) {
@@ -530,7 +530,11 @@ export async function handlePostGuestMessage(
     });
   }
 
-  const dailyCap = Math.min(options.config.limits.guestMessagesPerDay, GUEST_R1_DAILY_LIMIT);
+  const configuredDailyLimit = options.config.limits.guestMessagesPerDay;
+  const dailyCap =
+    Number.isInteger(configuredDailyLimit) && configuredDailyLimit > 0
+      ? configuredDailyLimit
+      : GUEST_DAILY_LIMIT_DEFAULT;
   const dailyLimit = await consumeRateLimit({
     db,
     namespace: 'guest_sess_day',

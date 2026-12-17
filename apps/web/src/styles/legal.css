@@ -180,3 +180,149 @@
 .status-code {
   margin-bottom: 16px;
 }
+
+/* Contact form island (F1) using Dark Red tokens only. */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.contact-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.contact-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.contact-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.contact-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--bg);
+  color: var(--tx);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.contact-input::placeholder {
+  color: var(--mu);
+}
+
+.contact-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contact-textarea {
+  min-height: 132px;
+  resize: vertical;
+}
+
+.contact-field-meta {
+  display: flex;
+  justify-content: flex-end;
+  font-size: 0.8125rem;
+  color: var(--mu);
+}
+
+.contact-turnstile-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.contact-verify-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--mu);
+}
+
+.contact-verify-status.is-ready {
+  color: var(--gt);
+}
+
+.contact-turnstile-slot {
+  min-height: 0;
+}
+
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.contact-actions .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.contact-alert {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--rt);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.contact-status-box {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--alt);
+  color: var(--tx);
+}
+
+.contact-status-box p:last-child {
+  margin-bottom: 0;
+}
+
+.contact-success-box {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--gt);
+  background-color: var(--gb);
+  color: var(--gt);
+}
+
+.contact-success-title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--gt);
+}
+
+.contact-success-body {
+  margin: 0 0 14px;
+  color: var(--gt);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 640px) {
+  .contact-field-row {
+    grid-template-columns: 1fr;
+  }
+}
