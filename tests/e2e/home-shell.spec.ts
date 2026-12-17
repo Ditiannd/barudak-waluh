@@ -63,6 +63,51 @@ async function mockPublicApis(page: Page): Promise<void> {
       }),
     });
   });
+  await page.route('**/api/feed/announcements', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        key: 'announcements',
+        items: [
+          {
+            id: '100000000000000901',
+            authorName: 'Pengelola',
+            authorAvatarUrl: null,
+            blocks: [
+              {
+                type: 'paragraph',
+                inlines: [
+                  { type: 'bold', text: 'Update malam minggu:' },
+                  { type: 'text', text: ' Mabar santai mulai jam 20.00 WIB di ' },
+                  { type: 'code', text: '#chat-su' },
+                  { type: 'text', text: ' ' },
+                  { type: 'link', label: 'Info lengkap', href: 'https://barudakwaluh.dpdns.org' },
+                ],
+              },
+              {
+                type: 'quote',
+                inlines: [{ type: 'text', text: 'Jangan lupa cek jadwal event terbaru.' }],
+              },
+            ],
+            createdAt: '2026-12-05T12:00:00.000Z',
+            editedAt: null,
+            attachments: [
+              {
+                id: '100000000000000902',
+                url: 'https://cdn.discordapp.com/attachments/100000000000000001/100000000000000902/jadwal.png',
+                filename: 'jadwal.png',
+                contentType: 'image/png',
+                isImage: true,
+              },
+            ],
+          },
+        ],
+        updatedAt: '2026-12-05T12:05:00.000Z',
+        stale: false,
+      }),
+    });
+  });
 }
 
 test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / BW-01)', () => {
@@ -715,6 +760,142 @@ test.describe('Home shell responsive layout, i18n, and reduced motion (TB-001 / 
       .analyze();
     expect(
       axeMobile.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+  });
+
+  test('renders sanitized #pengumuman announcements feed with stale, empty, error-retry, bilingual, and reduced-motion states (T-009 / D1)', async ({
+    page,
+  }) => {
+    await mockPublicApis(page);
+
+    // 1. Indonesian home page at 1440px: sanitized markdown blocks + attachment + axe WCAG 2.2 AA.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+
+    const section = page.locator('#pengumuman');
+    await section.scrollIntoViewIfNeeded();
+    await waitForMotionSettled(page);
+
+    await expect(section.locator('.announcements-heading')).toHaveText('Pengumuman terbaru');
+    await expect(section.locator('.feed-card')).toHaveCount(1);
+    await expect(section.locator('.feed-author')).toHaveText('Pengelola');
+    await expect(section.locator('.feed-body strong')).toHaveText('Update malam minggu:');
+    await expect(section.locator('.feed-inline-code')).toHaveText('#chat-su');
+    await expect(section.locator('.feed-link')).toHaveAttribute(
+      'href',
+      'https://barudakwaluh.dpdns.org',
+    );
+    await expect(section.locator('.feed-quote')).toContainText(
+      'Jangan lupa cek jadwal event terbaru.',
+    );
+    await expect(section.locator('.feed-attachment-link')).toContainText('Lampiran: jadwal.png');
+
+    const overflowDesktop = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflowDesktop).toBe(false);
+
+    const axeDesktop = await new AxeBuilder({ page })
+      .include('#pengumuman')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(
+      axeDesktop.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    // 2. Mobile 360px on /en: English copy, stale notice, zero overflow, and axe clean.
+    await page.route('**/api/feed/announcements', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          key: 'announcements',
+          items: [
+            {
+              id: '100000000000000903',
+              authorName: 'StaffTeam',
+              authorAvatarUrl: null,
+              blocks: [
+                {
+                  type: 'paragraph',
+                  inlines: [{ type: 'text', text: 'Weekend voice hangout starts at 20:00 WIB.' }],
+                },
+              ],
+              createdAt: '2026-12-05T12:00:00.000Z',
+              editedAt: null,
+              attachments: [],
+            },
+          ],
+          updatedAt: new Date(Date.now() - 10 * 60_000).toISOString(),
+          stale: true,
+        }),
+      });
+    });
+
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/en', { waitUntil: 'networkidle' });
+    await section.scrollIntoViewIfNeeded();
+    await waitForMotionSettled(page);
+
+    await expect(section.locator('.announcements-heading')).toHaveText('Latest announcements');
+    await expect(section.locator('.feed-stale-notice')).toContainText('Last updated');
+    await expect(section.locator('.feed-card')).toHaveCount(1);
+
+    const overflowMobile = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(overflowMobile).toBe(false);
+
+    const axeMobile = await new AxeBuilder({ page })
+      .include('#pengumuman')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(
+      axeMobile.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
+    ).toEqual([]);
+
+    // 3. Error state with retry recovery -> empty state, under prefers-reduced-motion: reduce.
+    let attempt = 0;
+    await page.route('**/api/feed/announcements', async (route) => {
+      attempt += 1;
+      if (attempt === 1) {
+        await route.fulfill({ status: 503, contentType: 'application/json', body: '{}' });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          key: 'announcements',
+          items: [],
+          updatedAt: '2026-12-05T12:10:00.000Z',
+          stale: false,
+        }),
+      });
+    });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/', { waitUntil: 'networkidle' });
+    await section.scrollIntoViewIfNeeded();
+
+    const opacityReduced = await section
+      .locator('[data-reveal]')
+      .evaluate((el) => Number(getComputedStyle(el).opacity));
+    expect(opacityReduced).toBe(1);
+
+    await expect(section.locator('.feed-state-text')).toContainText(
+      'Data sementara tidak tersedia.',
+    );
+    await section.locator('button', { hasText: 'Coba lagi' }).click();
+    await expect(section.locator('.feed-state-text')).toHaveText('Belum ada pengumuman terbaru.');
+
+    const axeStates = await new AxeBuilder({ page })
+      .include('#pengumuman')
+      .withTags(WCAG_TAGS)
+      .analyze();
+    expect(
+      axeStates.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical'),
     ).toEqual([]);
   });
 });

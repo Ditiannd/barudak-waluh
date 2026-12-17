@@ -153,6 +153,7 @@
   "events.empty": "No events yet. Watch for the next announcement.",
 
   "feed.heading": "Latest announcements",
+  "feed.helper": "Straight from #announcements on Discord.",
   "feed.loading": "Loading announcements...",
   "feed.empty": "No announcements yet.",
   "feed.retry": "Try again",
