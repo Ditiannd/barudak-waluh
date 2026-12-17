@@ -18,3 +18,7 @@ playwright-report/
 test-results/
 sbom.cdx.json
 backup-*.sql
+.lighthouseci/
+report_html.html
+report_json.json
+report_md.md

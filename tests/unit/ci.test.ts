@@ -76,6 +76,123 @@ describe('CI workflow security and gates', () => {
       true,
     );
   });
+
+  it('configures Lighthouse CI and OWASP ZAP baseline gates with pinned SHAs and strict rules', () => {
+    const yml = readFileSync(join(process.cwd(), '.github/workflows/ci.yml'), 'utf8');
+    expect(yml).toMatch(/preview_url:\s*\$\{\{\s*steps\.deploy\.outputs\.deployment-url\s*\}\}/);
+    expect(yml).toMatch(/uses:\s*treosh\/lighthouse-ci-action@[0-9a-f]{40}\b/);
+    expect(yml).toContain('configPath: ./lighthouserc.json');
+    expect(yml).toMatch(/uses:\s*zaproxy\/action-baseline@[0-9a-f]{40}\b/);
+    expect(yml).toContain("rules_file_name: '.zap/rules.tsv'");
+    expect(yml).toContain('fail_action: true');
+    expect(yml).toContain('allow_issue_writing: false');
+    expect(yml).toContain('http://127.0.0.1:4321');
+    expect(yml).toContain('needs.preview.outputs.preview_url');
+
+    const lhciRaw = readFileSync(join(process.cwd(), 'lighthouserc.json'), 'utf8');
+    const lhci = JSON.parse(lhciRaw) as {
+      ci: {
+        collect: {
+          startServerCommand: string;
+          url: string[];
+          numberOfRuns: number;
+        };
+        assert: {
+          assertionMatrix: Array<{
+            matchingUrlPattern: string;
+            assertions: Record<string, [string, { minScore?: number; maxNumericValue?: number }]>;
+          }>;
+        };
+      };
+    };
+
+    expect(lhci.ci.collect.startServerCommand).toContain('scripts/serve-dist.mjs');
+    expect(lhci.ci.collect.numberOfRuns).toBeGreaterThanOrEqual(1);
+    const auditedPaths = lhci.ci.collect.url.map((u) => new URL(u).pathname);
+    expect(auditedPaths).toEqual(expect.arrayContaining(['/', '/en', '/privacy', '/contact']));
+
+    const matrix = lhci.ci.assert.assertionMatrix;
+    expect(matrix).toHaveLength(2);
+    const homeMatrix = matrix.find((entry) =>
+      new RegExp(entry.matchingUrlPattern).test('http://127.0.0.1:4321/'),
+    );
+    const contentMatrix = matrix.find((entry) =>
+      new RegExp(entry.matchingUrlPattern).test('http://127.0.0.1:4321/privacy'),
+    );
+    expect(homeMatrix).toBeDefined();
+    expect(contentMatrix).toBeDefined();
+    if (!homeMatrix || !contentMatrix) {
+      throw new Error('Expected home and content assertionMatrix entries');
+    }
+
+    expect(new RegExp(homeMatrix.matchingUrlPattern).test('http://127.0.0.1:4321/en')).toBe(true);
+    expect(new RegExp(contentMatrix.matchingUrlPattern).test('http://127.0.0.1:4321/contact')).toBe(
+      true,
+    );
+
+    expect(homeMatrix.assertions['categories:performance']?.[0]).toBe('error');
+    expect(homeMatrix.assertions['categories:performance']?.[1].minScore).toBeGreaterThanOrEqual(
+      0.8,
+    );
+    expect(homeMatrix.assertions['categories:accessibility']?.[1].minScore).toBeGreaterThanOrEqual(
+      0.95,
+    );
+    expect(homeMatrix.assertions['categories:best-practices']?.[1].minScore).toBeGreaterThanOrEqual(
+      0.9,
+    );
+    expect(homeMatrix.assertions['categories:seo']?.[1].minScore).toBeGreaterThanOrEqual(0.95);
+
+    expect(contentMatrix.assertions['categories:performance']?.[0]).toBe('error');
+    expect(contentMatrix.assertions['categories:performance']?.[1].minScore).toBeGreaterThanOrEqual(
+      0.9,
+    );
+    expect(
+      contentMatrix.assertions['categories:accessibility']?.[1].minScore,
+    ).toBeGreaterThanOrEqual(0.95);
+    expect(
+      contentMatrix.assertions['categories:best-practices']?.[1].minScore,
+    ).toBeGreaterThanOrEqual(0.9);
+    expect(contentMatrix.assertions['categories:seo']?.[1].minScore).toBeGreaterThanOrEqual(0.95);
+
+    const zapRulesRaw = readFileSync(join(process.cwd(), '.zap/rules.tsv'), 'utf8');
+    const ruleLines = zapRulesRaw
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0 && !line.startsWith('#'));
+
+    const ruleMap = new Map<string, string>();
+    for (const line of ruleLines) {
+      const parts = line.split('\t');
+      expect(parts.length, `Invalid ZAP rule line: ${line}`).toBeGreaterThanOrEqual(2);
+      const id = parts[0] ?? '';
+      const action = parts[1] ?? '';
+      expect(id).toMatch(/^\d+$/);
+      expect(['FAIL', 'WARN', 'IGNORE']).toContain(action);
+      // Never silently ignore any security rule (AGENTS.md R12)
+      expect(action, `ZAP rule ${id} must not use IGNORE`).not.toBe('IGNORE');
+      ruleMap.set(id, action);
+    }
+
+    for (const enforcedRuleId of [
+      '10010',
+      '10011',
+      '10017',
+      '10020',
+      '10021',
+      '10023',
+      '10036',
+      '10037',
+      '10038',
+      '10040',
+      '10054',
+      '10055',
+      '10063',
+      '10098',
+      '90022',
+    ]) {
+      expect(ruleMap.get(enforcedRuleId), `ZAP rule ${enforcedRuleId} must be FAIL`).toBe('FAIL');
+    }
+  });
 });
 
 describe('bundle budget check', () => {

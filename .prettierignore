@@ -3,6 +3,7 @@ dist
 .astro
 .wrangler
 coverage
+.lighthouseci
 pnpm-lock.yaml
 skills
 docs

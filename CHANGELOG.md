@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **CI Gates (`docs/WORKFLOW.md` §6):** Added Lighthouse CI (`lighthouserc.json`, `lighthouse` job pinned to `treosh/lighthouse-ci-action@v12.6.2`) auditing built `apps/web/dist` routes (`/`, `/en`, `/privacy`, `/contact`) via `scripts/serve-dist.mjs` against `docs/PRD.md` §9 & `BW-17` thresholds (Performance `>= 0.80` animated home / `>= 0.90` content pages, Accessibility `>= 0.95`, Best Practices `>= 0.90`, SEO `>= 0.95`), and added OWASP ZAP baseline security scanning (`.zap/rules.tsv`, `zap-baseline` job pinned to `zaproxy/action-baseline@v0.15.0`, `fail_action: true`, `allow_issue_writing: false`) targeting the live Cloudflare `preview_url` when deployed or falling back to local `scripts/serve-dist.mjs` (updated to emit `_headers` on `404`/`405` responses too), plus CI configuration policy tests (`tests/unit/ci.test.ts`) and `docs/FACTS.md` #57.
+
 ## [1.0.0] - 2026-12-17
 
 ### Changed
