@@ -193,13 +193,15 @@ describe('Tanya dulu guest chat Worker routes and D1 persistence (TB-004 / BW-04
 
   it('rejects missing/tampered cookie (401), cross-origin POST (403), links, mentions, cooldown 429, muted 403, and closed 503', async () => {
     let now = 1_764_781_000;
+    let nextMessageId = 100000000000000810n;
     const mockFetch = vi.fn<typeof fetch>(async (url) => {
       const urlStr = String(url);
       if (urlStr.includes('turnstile/v0/siteverify')) {
         return new Response(JSON.stringify({ success: true }), { status: 200 });
       }
       if (urlStr.includes('/webhooks/')) {
-        return new Response(JSON.stringify({ id: '100000000000000811' }), { status: 200 });
+        nextMessageId += 1n;
+        return new Response(JSON.stringify({ id: nextMessageId.toString() }), { status: 200 });
       }
       return new Response(JSON.stringify([]), { status: 200 });
     });
@@ -295,8 +297,8 @@ describe('Tanya dulu guest chat Worker routes and D1 persistence (TB-004 / BW-04
     );
     expect(firstMsg.status).toBe(201);
 
-    // Immediate second message within 10s R1 cooldown returns 429 with Retry-After
-    now += 3;
+    // Immediate second message within 3 s cooldown returns 429 with Retry-After
+    now += 1;
     const fastSecond = await app.request(
       'https://barudakwaluh.netlify.app/api/guest/messages',
       {
@@ -313,6 +315,24 @@ describe('Tanya dulu guest chat Worker routes and D1 persistence (TB-004 / BW-04
     );
     expect(fastSecond.status).toBe(429);
     expect(fastSecond.headers.get('retry-after')).toBeTruthy();
+
+    // Once the 3 s cooldown elapses (+3 s total from first message), sending succeeds
+    now += 2;
+    const afterCooldown = await app.request(
+      'https://barudakwaluh.netlify.app/api/guest/messages',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://barudakwaluh.netlify.app',
+          'CF-Connecting-IP': '198.51.100.20',
+          Cookie: cookieHeader,
+        },
+        body: JSON.stringify({ content: 'Pesan setelah cooldown 3 detik' }),
+      },
+      envBindings,
+    );
+    expect(afterCooldown.status).toBe(201);
 
     // Mute session in D1 -> 403
     now += 20;
@@ -369,6 +389,94 @@ describe('Tanya dulu guest chat Worker routes and D1 persistence (TB-004 / BW-04
     expect(closedThread.status).toBe(200);
     const closedJson = (await closedThread.json()) as { closed: boolean };
     expect(closedJson.closed).toBe(true);
+  });
+
+  it('allows up to config.limits.guestMessagesPerDay (20/day) per session and rejects the 21st with 429', async () => {
+    let now = 1_764_785_000;
+    let nextMessageId = 100000000000001000n;
+    const mockFetch = vi.fn<typeof fetch>(async (url) => {
+      const urlStr = String(url);
+      if (urlStr.includes('turnstile/v0/siteverify')) {
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
+      }
+      if (urlStr.includes('/webhooks/')) {
+        nextMessageId += 1n;
+        return new Response(JSON.stringify({ id: nextMessageId.toString() }), { status: 200 });
+      }
+      return new Response(JSON.stringify([]), { status: 200 });
+    });
+
+    const app = createApp({
+      hubConfig: TEST_CONFIG,
+      fetchFn: mockFetch,
+      sleepFn: async () => {},
+      nowSeconds: () => now,
+    });
+    const envBindings = createBaseEnv();
+
+    const sessionRes = await app.request(
+      'https://barudakwaluh.netlify.app/api/guest/session',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://barudakwaluh.netlify.app',
+          'Sec-Fetch-Site': 'same-origin',
+          'CF-Connecting-IP': '198.51.100.30',
+        },
+        body: JSON.stringify({ nickname: 'Budi', turnstileToken: 'tok_valid' }),
+      },
+      envBindings,
+    );
+    expect(sessionRes.status).toBe(201);
+    const cookieHeader = extractCookiePair(sessionRes.headers.get('set-cookie'));
+
+    const dailyLimit = TEST_CONFIG.limits.guestMessagesPerDay;
+    expect(dailyLimit).toBe(20);
+
+    for (let i = 1; i <= dailyLimit; i += 1) {
+      now += 15;
+      const res = await app.request(
+        'https://barudakwaluh.netlify.app/api/guest/messages',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: 'https://barudakwaluh.netlify.app',
+            'Sec-Fetch-Site': 'same-origin',
+            'CF-Connecting-IP': '198.51.100.30',
+            Cookie: cookieHeader,
+          },
+          body: JSON.stringify({ content: `Pesan harian nomor ${i}` }),
+        },
+        envBindings,
+      );
+      expect(res.status, `message #${i} should be allowed`).toBe(201);
+    }
+
+    now += 15;
+    const overLimitRes = await app.request(
+      'https://barudakwaluh.netlify.app/api/guest/messages',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://barudakwaluh.netlify.app',
+          'Sec-Fetch-Site': 'same-origin',
+          'CF-Connecting-IP': '198.51.100.30',
+          Cookie: cookieHeader,
+        },
+        body: JSON.stringify({ content: 'Pesan ke 21 melebihi batas harian' }),
+      },
+      envBindings,
+    );
+    expect(overLimitRes.status).toBe(429);
+    expect(overLimitRes.headers.get('retry-after')).toBeTruthy();
+    const overLimitBody = (await overLimitRes.json()) as {
+      error: { code: string; message: string };
+    };
+    expect(overLimitBody.error.code).toBe('RATE_LIMITED');
+    expect(overLimitBody.error.message).toContain('Daily guest message limit');
   });
 
   it('purges guest_messages older than 7 days while keeping recent messages', async () => {

@@ -126,7 +126,7 @@ export default function AnnouncementsFeed({ feedKey, locale, timezone }: Announc
 
   if (state.status === 'loading') {
     return (
-      <div class="feed-list" aria-busy="true" aria-label={t('feed.loading')}>
+      <div class="feed-list" role="status" aria-busy="true" aria-label={t('feed.loading')}>
         <div class="feed-skeleton" />
         <div class="feed-skeleton" />
       </div>

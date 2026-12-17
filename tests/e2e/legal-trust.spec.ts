@@ -58,6 +58,14 @@ test.describe('Legal, trust, security.txt, and error pages (T-085 / PRODUCTION.m
   test('renders all legal and trust pages in id and en with zero axe violations and no overflow', async ({
     page,
   }) => {
+    await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/javascript',
+        body: 'window.turnstile={render:function(){return "stub";},reset:function(){},remove:function(){}};',
+      });
+    });
+
     for (const item of LEGAL_ROUTES) {
       for (const viewport of [
         { width: 1440, height: 900 },

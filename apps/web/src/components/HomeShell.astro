@@ -4,6 +4,7 @@ import hubConfig from '../../../../hub.config';
 import { createTranslator, type Locale } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import TeamSection from './TeamSection.astro';
+import AnnouncementsFeed from '../islands/AnnouncementsFeed';
 import BoosterWall from '../islands/BoosterWall';
 import CommunityHub from '../islands/CommunityHub';
 import EventRsvpList from '../islands/EventRsvpList';
@@ -21,6 +22,7 @@ import '../styles/guest-chat.css';
 import '../styles/chat-peek.css';
 import '../styles/community-hub.css';
 import '../styles/event-rsvp.css';
+import '../styles/feed.css';
 import '../styles/join-section.css';
 import '../styles/server-spaces.css';
 import '../styles/booster-wall.css';
@@ -42,6 +44,8 @@ const inviteUrl = hubConfig.discord.inviteUrl;
 
 const serverSpaces = hubConfig.serverSpaces ?? [];
 const teamMembers = getConsentedTeamMembers(hubConfig.team);
+const hasAnnouncements =
+  hubConfig.modules.home && /^\d{17,20}$/.test(hubConfig.channels.announcements);
 const navLinks: Array<{ href: string; label: string }> = [];
 if (serverSpaces.length > 0) {
   navLinks.push({ href: '#isi', label: t('nav.inside') });
@@ -324,6 +328,29 @@ const footerLinks = [
             locale={locale}
             timezone={hubConfig.site.timezone}
             returnPath={homeHref}
+          />
+        </div>
+      </section>
+    )}
+
+    {hasAnnouncements && (
+      <section
+        id="pengumuman"
+        class="announcements-section"
+        aria-labelledby="announcements-heading"
+      >
+        <div class="container announcements-panel" data-reveal>
+          <div class="announcements-head">
+            <h2 id="announcements-heading" class="announcements-heading">
+              {t('feed.heading')}
+            </h2>
+            <p class="announcements-helper">{t('feed.helper')}</p>
+          </div>
+          <AnnouncementsFeed
+            client:visible
+            feedKey="announcements"
+            locale={locale}
+            timezone={hubConfig.site.timezone}
           />
         </div>
       </section>
