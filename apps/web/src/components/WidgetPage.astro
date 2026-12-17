@@ -1,0 +1,92 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
+import { createTranslator, type Locale } from '../i18n';
+import WidgetHelper from '../islands/WidgetHelper';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/legal.css';
+import '../styles/widget-helper.css';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createTranslator(locale);
+const prefix = locale === 'en' ? '/en' : '';
+const homeHref = locale === 'en' ? '/en' : '/';
+const alternateHref = locale === 'en' ? '/widget' : '/en/widget';
+const alternates = { id: '/widget', en: '/en/widget' };
+
+const footerLinks = [
+  { href: `${prefix}/privacy`, label: t('footer.privacy') },
+  { href: `${prefix}/terms`, label: t('footer.rules') },
+  { href: `${prefix}/cookies`, label: t('footer.cookies') },
+  { href: `${prefix}/accessibility`, label: t('footer.accessibility') },
+  { href: `${prefix}/contact`, label: t('footer.contact') },
+] as const;
+---
+
+<BaseLayout
+  title={t('widget.pageTitle')}
+  description={t('widget.pageDesc')}
+  lang={locale}
+  alternates={alternates}
+>
+  <header class="legal-header">
+    <div class="container legal-header-inner">
+      <a class="legal-brand" href={homeHref}>
+        {PUBLIC_SITE_NAME}
+      </a>
+      <nav class="legal-nav" aria-label={t('legal.navLabel')}>
+        <a href={homeHref}>{t('legal.backHome')}</a>
+        <a href={`${prefix}/widget`} aria-current="page">
+          {t('footer.widget')}
+        </a>
+        <a class="chip" href={alternateHref} hreflang={locale === 'en' ? 'id' : 'en'}>
+          {t('legal.switchLocale')}
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="widget-main" tabindex="-1">
+    <div class="container widget-shell">
+      <div class="widget-hero">
+        <h1>{t('widget.heading')}</h1>
+        <p class="widget-intro">{t('widget.intro')}</p>
+      </div>
+
+      {hubConfig.modules.live ? (
+        <WidgetHelper
+          client:visible
+          guildId={hubConfig.discord.guildId}
+          siteName={PUBLIC_SITE_NAME}
+          inviteUrl={hubConfig.discord.inviteUrl}
+          locale={locale}
+        />
+      ) : (
+        <section class="legal-section" role="status">
+          <p>{t('widget.disabledNotice')}</p>
+        </section>
+      )}
+
+      <div class="legal-actions">
+        <a class="btn btn-secondary" href={homeHref}>
+          {t('legal.backHome')}
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="legal-footer">
+    <div class="container legal-footer-inner">
+      <div class="legal-footer-links">
+        {footerLinks.map((item) => (
+          <a href={item.href}>{item.label}</a>
+        ))}
+      </div>
+      <p class="legal-footer-copy">{t('footer.notAffiliated')}</p>
+    </div>
+  </footer>
+</BaseLayout>

@@ -1,0 +1,234 @@
+/* Official Discord widget PNG helper styles built strictly on Dark Red tokens (A2). */
+
+.widget-main {
+  padding-block: 40px 64px;
+}
+
+.widget-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.widget-hero {
+  max-width: 760px;
+}
+
+.widget-intro {
+  font-size: 1.0625rem;
+  color: var(--tx);
+  margin-bottom: 0;
+}
+
+.widget-helper {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.widget-section-heading {
+  font-size: var(--text-card);
+  margin-bottom: 12px;
+}
+
+.widget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.widget-style-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-radius: var(--radius-card);
+  background-color: var(--card);
+  border: 1px solid var(--ln);
+  box-shadow: var(--shadow-card);
+  transition:
+    translate var(--dur-fast) var(--ease-out-expo),
+    border-color var(--dur-fast) var(--ease-out-expo),
+    box-shadow var(--dur-fast) var(--ease-out-expo);
+}
+
+.widget-style-card:hover {
+  translate: 0 -4px;
+  box-shadow: var(--shadow-lift);
+}
+
+.widget-style-card.is-selected {
+  border-color: var(--rt);
+}
+
+.widget-style-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.widget-style-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.widget-style-desc {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--mu);
+}
+
+.widget-media-frame {
+  min-height: 92px;
+  padding: 16px;
+  border-radius: var(--radius-input);
+  background-color: var(--bd);
+  border: 1px solid var(--ln);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.widget-media-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.widget-media-img.is-hidden {
+  display: none;
+}
+
+.widget-media-loading {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 8px;
+  background-color: var(--cb);
+  opacity: 0.7;
+  animation: widget-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+.widget-media-error {
+  margin: 0;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--tt);
+}
+
+.widget-style-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.widget-select-btn {
+  width: 100%;
+}
+
+.widget-embed-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--radius-card);
+  background-color: var(--card);
+  border: 1px solid var(--ln);
+  box-shadow: var(--shadow-card);
+}
+
+.widget-embed-intro {
+  margin: 0;
+  color: var(--mu);
+}
+
+.widget-snippet-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.widget-snippet-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.widget-snippet-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.widget-snippet-label {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--tx);
+}
+
+.widget-snippet-box {
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background-color: var(--bg);
+  color: var(--tx);
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+
+.widget-copy-btn {
+  min-height: 44px;
+  padding: 8px 18px;
+}
+
+.widget-copy-btn.is-copied {
+  background-color: var(--gb);
+  border-color: var(--gt);
+  color: var(--gt);
+}
+
+.widget-status-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--rt);
+  background-color: var(--tn);
+  color: var(--tt);
+  font-size: 0.9375rem;
+}
+
+@keyframes widget-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .widget-media-loading {
+    animation: none;
+    opacity: 0.65;
+  }
+
+  .widget-style-card:hover {
+    translate: none;
+  }
+}

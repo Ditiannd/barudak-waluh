@@ -17,6 +17,44 @@
   gap: 16px;
 }
 
+.stage-live-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: var(--radius-input);
+  background-color: var(--b2);
+  border: 1px solid var(--rd);
+}
+
+.stage-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--rd);
+  color: var(--on-rd);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stage-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--on-rd);
+  flex-shrink: 0;
+}
+
+.stage-live-topic {
+  color: var(--bt);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .live-toolbar {
   display: flex;
   flex-wrap: wrap;
