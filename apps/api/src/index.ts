@@ -31,6 +31,7 @@ import {
   handleLeaveEventRsvp,
 } from './routes/events';
 import { FEED_CACHE_CONTROL, fetchChannelFeed } from './routes/feed';
+import { CONTENT_PAGE_CACHE_CONTROL, fetchContentPage } from './routes/content-pages';
 import { handleFormSubmission } from './routes/forms';
 import {
   GUEST_THREAD_CACHE_CONTROL,
@@ -444,6 +445,28 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       'Cache-Control': FEED_CACHE_CONTROL,
     });
   });
+
+  if (activeHubConfig.modules.home) {
+    app.get('/api/pages/:slug', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const pagePayload = await fetchContentPage({
+        request: c.req.raw,
+        rawSlug: c.req.param('slug'),
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        botToken: c.env?.DISCORD_BOT_TOKEN,
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(pagePayload, 200, {
+        'Cache-Control': CONTENT_PAGE_CACHE_CONTROL,
+      });
+    });
+  }
 
   if (activeHubConfig.modules.peek) {
     app.get('/api/peek', async (c) => {

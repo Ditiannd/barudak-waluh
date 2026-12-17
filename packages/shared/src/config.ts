@@ -135,12 +135,50 @@ export const TeamMemberSchema = z
 
 export type TeamMemberConfig = z.infer<typeof TeamMemberSchema>;
 
+const CONTENT_PAGE_SLUG_RE = /^[a-z0-9-]+$/;
+export const CONTENT_PAGE_CHANNEL_KEYS = ['rules', 'welcome', 'announcements', 'quotes'] as const;
+export const ContentPageChannelKeySchema = z.enum(CONTENT_PAGE_CHANNEL_KEYS);
+export type ContentPageChannelKey = z.infer<typeof ContentPageChannelKeySchema>;
+
+export const ContentPageSlugSchema = z
+  .string()
+  .min(1)
+  .max(40)
+  .regex(CONTENT_PAGE_SLUG_RE, 'Content page slug must match ^[a-z0-9-]+$');
+
+const LocalizedContentPageTextSchema = z
+  .object({
+    id: NonEmptyTextSchema.max(160),
+    en: NonEmptyTextSchema.max(160),
+  })
+  .strict();
+
 const SnowflakeSchema = z
   .string()
   .regex(SNOWFLAKE_RE, 'Discord ID must be a 17-20 digit snowflake string')
   .refine((value) => !ALL_ZERO_SNOWFLAKE_RE.test(value), {
     message: 'All-zero snowflake IDs are not allowed',
   });
+
+/** Config entry mapping an allow-listed `/info/:slug` page to a Discord channel (`T-022` / `D2`). */
+export const ContentPageConfigEntrySchema = z.union([
+  z
+    .object({
+      channelKey: ContentPageChannelKeySchema,
+      title: LocalizedContentPageTextSchema.optional(),
+      description: LocalizedContentPageTextSchema.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      channelId: SnowflakeSchema,
+      title: LocalizedContentPageTextSchema.optional(),
+      description: LocalizedContentPageTextSchema.optional(),
+    })
+    .strict(),
+]);
+
+export type ContentPageConfigEntry = z.infer<typeof ContentPageConfigEntrySchema>;
 
 const OptionalTodoSnowflakeSchema = z.union([z.literal(UNRESOLVED_SENTINEL), SnowflakeSchema]);
 
@@ -261,6 +299,12 @@ export const HubConfigSchema = z
       .optional(),
     serverSpaces: z.array(ServerSpaceCardSchema).max(12).optional(),
     team: z.array(TeamMemberSchema).max(20).optional(),
+    contentPages: z
+      .record(ContentPageSlugSchema, ContentPageConfigEntrySchema)
+      .refine((pages) => Object.keys(pages).length <= 20, {
+        message: 'At most 20 content pages may be configured',
+      })
+      .optional(),
     boosters: z
       .object({
         perks: z

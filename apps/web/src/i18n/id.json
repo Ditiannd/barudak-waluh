@@ -687,5 +687,25 @@
   "owner.content.historyHeading": "Riwayat perubahan terakhir",
   "owner.content.historyEmpty": "Belum ada riwayat perubahan teks.",
   "owner.content.historyResetTag": "Dikembalikan ke teks bawaan",
-  "owner.content.restoreBtn": "Pulihkan"
+  "owner.content.restoreBtn": "Pulihkan",
+
+  "contentPages.navLabel": "Navigasi halaman info channel",
+  "contentPages.defaultTitle": "Informasi server",
+  "contentPages.defaultDescription": "Konten terbaru langsung dari channel Discord resmi server.",
+  "contentPages.pageTitle": "{heading} — {siteName}",
+  "contentPages.rules.heading": "Aturan server",
+  "contentPages.rules.description": "Aturan resmi terbaru langsung dari channel #rules di Discord.",
+  "contentPages.welcome.heading": "Selamat datang",
+  "contentPages.welcome.description": "Panduan singkat untuk penghuni baru langsung dari channel #welcome di Discord.",
+  "contentPages.announcements.heading": "Pengumuman",
+  "contentPages.announcements.description": "Pengumuman terbaru langsung dari channel #announcements di Discord.",
+  "contentPages.quotes.heading": "Kutipan pilihan",
+  "contentPages.quotes.description": "Kutipan seru terbaru langsung dari channel #quote di Discord.",
+  "contentPages.loading": "Memuat konten channel...",
+  "contentPages.empty": "Belum ada pesan yang ditampilkan di halaman ini.",
+  "contentPages.retry": "Coba lagi",
+  "contentPages.edited": "Disunting",
+  "contentPages.sourceHint": "Konten diambil langsung dari channel Discord dan diperbarui otomatis.",
+  "contentPages.noJsFallback": "Aktifkan JavaScript untuk memuat konten channel terbaru, atau buka langsung di Discord.",
+  "contentPages.openDiscord": "Buka di Discord"
 }

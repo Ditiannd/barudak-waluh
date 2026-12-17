@@ -1,0 +1,20 @@
+---
+import { resolveConfiguredContentPages, type ResolvedContentPage } from '@barudak-waluh/shared';
+import hubConfig from '../../../../../hub.config';
+import InfoContentPage from '../../components/InfoContentPage.astro';
+
+export function getStaticPaths() {
+  return resolveConfiguredContentPages(hubConfig).map((page) => ({
+    params: { slug: page.slug },
+    props: { page },
+  }));
+}
+
+interface Props {
+  page: ResolvedContentPage;
+}
+
+const { page } = Astro.props;
+---
+
+<InfoContentPage page={page} locale="id" />
