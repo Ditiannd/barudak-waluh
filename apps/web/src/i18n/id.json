@@ -153,6 +153,7 @@
   "events.empty": "Belum ada event. Nantikan pengumuman berikutnya.",
 
   "feed.heading": "Pengumuman terbaru",
+  "feed.helper": "Langsung dari channel #announcements di Discord.",
   "feed.loading": "Memuat pengumuman...",
   "feed.empty": "Belum ada pengumuman terbaru.",
   "feed.retry": "Coba lagi",
