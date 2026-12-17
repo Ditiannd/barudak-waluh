@@ -218,6 +218,7 @@ export const HubConfigSchema = z
         ideas: OptionalTodoSnowflakeSchema,
         birthdays: OptionalTodoSnowflakeSchema,
         giveaways: OptionalTodoSnowflakeSchema,
+        faq: OptionalTodoSnowflakeSchema.optional(),
       })
       .strict(),
     webhooks: z

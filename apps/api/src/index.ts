@@ -30,6 +30,12 @@ import {
   handleJoinEventRsvp,
   handleLeaveEventRsvp,
 } from './routes/events';
+import {
+  EXPRESSIONS_CACHE_CONTROL,
+  FORUM_FAQ_CACHE_CONTROL,
+  fetchForumFaq,
+  fetchGuildExpressions,
+} from './routes/expressions-faq';
 import { FEED_CACHE_CONTROL, fetchChannelFeed } from './routes/feed';
 import { handleFormSubmission } from './routes/forms';
 import {
@@ -444,6 +450,44 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       'Cache-Control': FEED_CACHE_CONTROL,
     });
   });
+
+  if (activeHubConfig.modules.community || activeHubConfig.modules.home) {
+    app.get('/api/expressions', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await fetchGuildExpressions({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': EXPRESSIONS_CACHE_CONTROL,
+      });
+    });
+
+    app.get('/api/forum-faq', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await fetchForumFaq({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': FORUM_FAQ_CACHE_CONTROL,
+      });
+    });
+  }
 
   if (activeHubConfig.modules.peek) {
     app.get('/api/peek', async (c) => {

@@ -157,6 +157,8 @@ type StatusResponse = {
 | GET | /api/events | none | public, s-maxage=300 | 60/min/IP | Scheduled events |
 | GET | /api/roster | none | public, s-maxage=600 | 30/min/IP | Opted-in staff and role legend |
 | GET | /api/quotes | none | public, s-maxage=300 | 60/min/IP | Quote wall |
+| GET | /api/expressions | none | public, s-maxage=600 | 60/min/IP | Server custom emojis and stickers with copyable shortcodes (`D10`) |
+| GET | /api/forum-faq | none | public, s-maxage=300 | 60/min/IP | Active and archived public FAQ forum threads with sanitized excerpts (`D6`) |
 | POST | /api/forms/:type | Turnstile token | no-store | 5 per 10 min/IP | Relay to webhook, 202 |
 | GET | /auth/login | none | no-store | 30/min/IP | Redirect to Discord authorize with state and PKCE |
 | GET | /auth/callback | state | no-store | 30/min/IP | Exchange code, set cookie, redirect |
