@@ -142,7 +142,7 @@ export async function sendStaffAlert(
         ],
       },
       userAgentUrl: options.config.site.url,
-      appVersion: options.appVersion ?? '0.1.0',
+      appVersion: options.appVersion ?? '1.0.0',
       maxRetries: 1,
       fetchFn: options.fetchFn,
       sleepFn: options.sleepFn,

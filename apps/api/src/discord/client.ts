@@ -13,7 +13,7 @@ const DiscordWebhookMessageResponseSchema = z.object({
   id: z.string().regex(/^\d{17,20}$/),
 });
 const DEFAULT_USER_AGENT_URL = 'https://barudakwaluh.netlify.app';
-const DEFAULT_APP_VERSION = '0.1.0';
+const DEFAULT_APP_VERSION = '1.0.0';
 const DEFAULT_TIMEOUT_MS = 5_000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_MAX_RETRY_WAIT_MS = 2_000;
