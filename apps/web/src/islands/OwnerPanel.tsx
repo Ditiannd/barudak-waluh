@@ -4,10 +4,12 @@ import {
   OwnerFlagResponseSchema,
   OwnerHealthResponseSchema,
   OwnerLinksResponseSchema,
+  OwnerPageViewsResponseSchema,
   type BotRosterItem,
   type LinkClickSourceTotal,
   type OwnerFlagKey,
   type OwnerHealthResponse,
+  type OwnerPageViewsResponse,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale } from '../i18n';
 import OwnerSiteContentEditor from './OwnerSiteContentEditor';
@@ -27,11 +29,12 @@ export default function OwnerPanel({ locale, csrfToken }: OwnerPanelProps) {
   const [health, setHealth] = useState<OwnerHealthResponse | null>(null);
   const [bots, setBots] = useState<BotRosterItem[]>([]);
   const [links, setLinks] = useState<LinkClickSourceTotal[]>([]);
+  const [pageViews, setPageViews] = useState<OwnerPageViewsResponse | null>(null);
   const [ownerError, setOwnerError] = useState(false);
 
   const loadOwnerData = useCallback(async (signal?: AbortSignal) => {
     try {
-      const [healthRes, botsRes, linksRes] = await Promise.all([
+      const [healthRes, botsRes, linksRes, pageViewsRes] = await Promise.all([
         fetch('/api/owner/health', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
@@ -41,6 +44,10 @@ export default function OwnerPanel({ locale, csrfToken }: OwnerPanelProps) {
           signal: signal ?? null,
         }),
         fetch('/api/owner/links', {
+          headers: { Accept: 'application/json' },
+          signal: signal ?? null,
+        }),
+        fetch('/api/owner/pageviews', {
           headers: { Accept: 'application/json' },
           signal: signal ?? null,
         }),
@@ -61,6 +68,12 @@ export default function OwnerPanel({ locale, csrfToken }: OwnerPanelProps) {
         const parsed = OwnerLinksResponseSchema.safeParse(await linksRes.json());
         if (parsed.success) {
           setLinks(parsed.data.totals);
+        }
+      }
+      if (pageViewsRes.ok) {
+        const parsed = OwnerPageViewsResponseSchema.safeParse(await pageViewsRes.json());
+        if (parsed.success) {
+          setPageViews(parsed.data);
         }
       }
     } catch {
@@ -219,6 +232,35 @@ export default function OwnerPanel({ locale, csrfToken }: OwnerPanelProps) {
               </li>
             ))}
           </ul>
+        )}
+      </div>
+
+      <div class="dash-staff-block">
+        <h3 class="dash-field-label">{t('owner.pageviews.heading')}</h3>
+        {pageViews && pageViews.paths.length > 0 ? (
+          <>
+            <p class="dash-muted">
+              {t('owner.pageviews.summary', {
+                count7d: pageViews.total7d,
+                count30d: pageViews.total30d,
+              })}
+            </p>
+            <ul class="dash-event-list">
+              {pageViews.paths.map((item) => (
+                <li key={item.path} class="dash-event-row">
+                  <span class="dash-event-name">{item.path}</span>
+                  <span class="dash-status-tag">
+                    {t('owner.pageviews.pathCounts', {
+                      count7d: item.views7d,
+                      count30d: item.views30d,
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p class="dash-muted">{t('owner.pageviews.empty')}</p>
         )}
       </div>
     </section>

@@ -1,6 +1,7 @@
 import {
   DiscordWidgetResponseSchema,
   HOURLY_STATS_RETENTION_DAYS,
+  PAGE_VIEW_RETENTION_DAYS,
   computeRetentionCutoffDay,
   getZonedClockParts,
   resolveScheduledJobs,
@@ -22,6 +23,7 @@ import { drawDueGiveaways, purgeExpiredGiveaways } from '../routes/giveaways';
 import { purgeExpiredGuestMessages } from '../routes/guest-chat';
 import { expireStaleLfgPosts, purgeExpiredLfgPosts } from '../routes/lfg';
 import { announceMotwWinner } from '../routes/motw';
+import { purgeExpiredPageViews } from '../routes/page-views';
 import { runRaidCheck } from '../routes/raid';
 
 export interface HourlySnapshotResult {
@@ -240,6 +242,11 @@ export async function runScheduledTick(
         options.config.site.timezone,
         HOURLY_STATS_RETENTION_DAYS,
       );
+      const pageViewsCutoffDay = computeRetentionCutoffDay(
+        nowSeconds,
+        options.config.site.timezone,
+        PAGE_VIEW_RETENTION_DAYS,
+      );
       purgedHourlyStats = await runMonitoredJob({
         jobName,
         config: options.config,
@@ -251,6 +258,7 @@ export async function runScheduledTick(
         nowSeconds: () => nowSeconds,
         run: async () => {
           const purgedStats = await purgeExpiredHourlyStats(db, cutoffDay);
+          await purgeExpiredPageViews(db, pageViewsCutoffDay);
           await purgeExpiredSecurityEvents(db, nowSeconds);
           await purgeExpiredAuditLog(db, nowSeconds);
           await purgeExpiredLfgPosts(db, nowSeconds);

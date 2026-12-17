@@ -4,6 +4,8 @@ import {
   EventRsvpMutationResponseSchema,
   EventsResponseSchema,
   MyEventRsvpsResponseSchema,
+  buildEventIcs,
+  buildEventIcsFilename,
   type EventsResponse,
   type PublicScheduledEvent,
 } from '@barudak-waluh/shared';
@@ -173,6 +175,26 @@ export default function EventRsvpList({
     }
   };
 
+  const handleDownloadIcs = (event: PublicScheduledEvent) => {
+    try {
+      const siteUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+      const ics = buildEventIcs({ event, siteUrl });
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = buildEventIcsFilename(event);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 0);
+    } catch {
+      // Ignore client download errors on malformed dates or restricted environments.
+    }
+  };
+
   const loginHref = `/auth/login?return_to=${encodeURIComponent(returnPath)}`;
 
   return (
@@ -277,6 +299,16 @@ export default function EventRsvpList({
                     }}
                   >
                     {joined ? t('events.joined') : t('events.join')}
+                  </button>
+                  <button
+                    type="button"
+                    class="events-rsvp-btn events-rsvp-btn--secondary"
+                    aria-label={t('events.addToCalendarAria', { name: event.name })}
+                    onClick={() => {
+                      handleDownloadIcs(event);
+                    }}
+                  >
+                    {t('events.addToCalendar')}
                   </button>
                 </div>
               </li>

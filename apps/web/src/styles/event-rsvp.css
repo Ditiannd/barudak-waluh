@@ -196,6 +196,14 @@
   overflow-wrap: anywhere;
 }
 
+.events-rsvp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
 .events-rsvp-btn {
   display: inline-flex;
   align-items: center;
@@ -241,6 +249,17 @@
   color: var(--gt);
 }
 
+.events-rsvp-btn--secondary {
+  background-color: var(--tn);
+  border-color: var(--ln);
+  color: var(--tt);
+}
+
+.events-rsvp-btn--secondary:hover:not(:disabled) {
+  border-color: var(--rt);
+  color: var(--tx);
+}
+
 .events-rsvp-btn:disabled {
   opacity: 0.6;
   cursor: wait;
@@ -261,6 +280,8 @@
 
   .events-rsvp-actions {
     grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .events-rsvp-btn {
