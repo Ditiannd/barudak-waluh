@@ -166,7 +166,7 @@ export interface CreateAppOptions {
   reencodeImage?: ImageReencodeFn | undefined;
 }
 
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '1.0.0';
 const WORKER_PROTECTED_PREFIXES = ['/api', '/auth', '/discord', '/join', '/internal'] as const;
 
 function getEnvironmentName(envRecord: Record<string, unknown>): string {
