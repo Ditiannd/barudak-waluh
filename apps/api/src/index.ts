@@ -38,6 +38,7 @@ import {
   handleCreateGuestSession,
   handlePostGuestMessage,
 } from './routes/guest-chat';
+import { handleGetAuditLog } from './routes/audit-log';
 import { handleExecuteModAction, handleGetModActions } from './routes/moderation';
 import { BOOSTERS_CACHE_CONTROL, fetchBoosters } from './routes/boosters';
 import {
@@ -725,6 +726,26 @@ export function createApp(options: CreateAppOptions = {}): Hono<{ Bindings: Work
       'Cache-Control': 'no-store',
     });
   });
+
+  if (activeHubConfig.modules.dashboard) {
+    app.get('/api/mod/audit', async (c) => {
+      const envRecord = (c.env ?? {}) as Record<string, unknown>;
+      const payload = await handleGetAuditLog({
+        request: c.req.raw,
+        config: activeHubConfig,
+        env: envRecord,
+        db: c.env?.DB,
+        environment: getEnvironmentName(envRecord),
+        appVersion: APP_VERSION,
+        fetchFn: options.fetchFn,
+        sleepFn: options.sleepFn,
+        nowSeconds: options.nowSeconds,
+      });
+      return c.json(payload, 200, {
+        'Cache-Control': 'private, no-store',
+      });
+    });
+  }
 
   app.get('/api/staff/mod-actions', async (c) => {
     const envRecord = (c.env ?? {}) as Record<string, unknown>;

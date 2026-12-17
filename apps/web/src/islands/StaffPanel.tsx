@@ -17,6 +17,7 @@ import {
   type StaffQueueItem,
 } from '@barudak-waluh/shared';
 import { createTranslator, type Locale, type MessageKey } from '../i18n';
+import AuditLogViewer from './AuditLogViewer';
 
 export interface StaffPanelProps {
   locale: Locale;
@@ -532,6 +533,8 @@ export default function StaffPanel({ locale, role, csrfToken }: StaffPanelProps)
           ) : null}
         </div>
       </form>
+
+      <AuditLogViewer locale={locale} />
     </section>
   );
 }
