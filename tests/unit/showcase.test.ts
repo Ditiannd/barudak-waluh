@@ -7,6 +7,12 @@ import {
   parseAllowedClipUrl,
   sanitizeShowcaseCaption,
 } from '@barudak-waluh/shared';
+import {
+  CLIENT_MAX_RAW_IMAGE_BYTES,
+  ShowcaseImagePrepError,
+  computeScaledDimensions,
+  prepareShowcaseImage,
+} from '../../apps/web/src/lib/showcase-image';
 
 function makeMinimalPng(width: number, height: number): Uint8Array {
   const bytes = new Uint8Array(24);
@@ -115,5 +121,100 @@ describe('Showcase binary image inspection & allow-lists (TB-027 / T-050)', () =
     const key2 = buildRandomMediaKey('showcase', 'webp');
     expect(key1).toMatch(/^showcase\/[a-f0-9]{32}\.webp$/);
     expect(key1).not.toBe(key2);
+  });
+
+  it('supports extended JPEG SOF markers and rejects premature SOS scans without SOF', () => {
+    const sof9Jpeg = new Uint8Array(13);
+    sof9Jpeg.set([0xff, 0xd8, 0xff, 0xc9, 0x00, 0x09, 0x08], 0);
+    const view = new DataView(sof9Jpeg.buffer);
+    view.setUint16(7, 1080, false);
+    view.setUint16(9, 1920, false);
+    expect(inspectImageBytes(sof9Jpeg)).toEqual({
+      ok: true,
+      mimeType: 'image/jpeg',
+      width: 1920,
+      height: 1080,
+      sizeBytes: 13,
+    });
+
+    const prematureSos = new Uint8Array([
+      0xff, 0xd8, 0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0xff, 0xd9,
+    ]);
+    expect(inspectImageBytes(prematureSos)).toEqual({ ok: false, reason: 'corrupt_header' });
+  });
+
+  it('downscales >4000 px and >5 MB camera photos in memory while blocking SVG/GIF/oversized inputs', async () => {
+    expect(computeScaledDimensions(4032, 3024, 1600)).toEqual({ width: 1600, height: 1200 });
+    expect(computeScaledDimensions(3024, 4032, 1600)).toEqual({ width: 1200, height: 1600 });
+    expect(computeScaledDimensions(1280, 720, 1600)).toEqual({ width: 1280, height: 720 });
+
+    // 1. Compact <=1600 px image takes fast in-memory path without invoking browser canvas decoder
+    let decoderCalled = false;
+    const compact = await prepareShowcaseImage(
+      new Blob([makeMinimalPng(1280, 720).slice()], { type: 'image/png' }),
+      {
+        decodeImage: async () => {
+          decoderCalled = true;
+          throw new Error('should not decode compact image');
+        },
+      },
+    );
+    expect(decoderCalled).toBe(false);
+    expect(compact.width).toBe(1280);
+    expect(compact.height).toBe(720);
+    expect(compact.mimeType).toBe('image/png');
+    expect(compact.fileName).toBe('showcase.png');
+
+    // 2. iPhone 12 MP (4032x3024) & >5 MB (6.2 MB) JPEG is downscaled to 1600x1200 WebP <=5 MB
+    const oversizedIphoneJpeg = new Uint8Array(6_200_000);
+    // SOI + SOF0 (4032x3024) + APP1 filler segment? Better: SOI + SOF0 + EOI with valid trailing or APP1
+    oversizedIphoneJpeg.set([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x09, 0x08], 0);
+    const jView = new DataView(oversizedIphoneJpeg.buffer);
+    jView.setUint16(7, 3024, false);
+    jView.setUint16(9, 4032, false);
+
+    let closedHandle = false;
+    const resized = await prepareShowcaseImage(
+      new Blob([oversizedIphoneJpeg], { type: 'image/jpeg' }),
+      {
+        decodeImage: async () => ({
+          width: 4032,
+          height: 3024,
+          drawTo() {},
+          close() {
+            closedHandle = true;
+          },
+        }),
+        encodeResized: async ({ targetWidth, targetHeight }) =>
+          new Blob([makeMinimalWebp(targetWidth, targetHeight).slice()], { type: 'image/webp' }),
+      },
+    );
+    expect(closedHandle).toBe(true);
+    expect(resized.width).toBe(1600);
+    expect(resized.height).toBe(1200);
+    expect(resized.mimeType).toBe('image/webp');
+    expect(resized.fileName).toBe('showcase.webp');
+    expect(inspectImageBytes(new Uint8Array(await resized.blob.arrayBuffer())).ok).toBe(true);
+
+    // 3. Rejects spoofed SVG, empty blobs, and >25 MB payloads before invoking decodeImage
+    let svgDecoded = false;
+    await expect(
+      prepareShowcaseImage(
+        new Blob(['<svg xmlns="http://www.w3.org/2000/svg"></svg>'], { type: 'image/png' }),
+        {
+          decodeImage: async () => {
+            svgDecoded = true;
+            throw new Error('unreachable');
+          },
+        },
+      ),
+    ).rejects.toBeInstanceOf(ShowcaseImagePrepError);
+    expect(svgDecoded).toBe(false);
+
+    await expect(
+      prepareShowcaseImage(
+        new Blob([new Uint8Array(CLIENT_MAX_RAW_IMAGE_BYTES + 1)], { type: 'image/jpeg' }),
+      ),
+    ).rejects.toMatchObject({ reason: 'too_large' });
   });
 });

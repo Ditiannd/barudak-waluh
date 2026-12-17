@@ -34,7 +34,7 @@ import {
   type CloudflareImagesBinding,
   type ImageReencodeFn,
 } from '../lib/media-storage';
-import { consumeRateLimit } from '../lib/rate-limit';
+import { consumeRateLimit, peekRateLimit } from '../lib/rate-limit';
 
 const SNOWFLAKE_RE = /^\d{17,20}$/;
 const textEncoder = new TextEncoder();
@@ -259,16 +259,46 @@ export async function handleCreateShowcase(
     nowSeconds: () => now,
   });
 
-  const rl = await consumeRateLimit({
+  const salt = dailySalt(options.env, now);
+
+  // Short-window burst guard protects multipart parsing and IMAGES binding against rapid flooding
+  // without locking members out for 24 hours when an upload fails format/size validation.
+  const burstRl = await consumeRateLimit({
+    db: options.db,
+    namespace: 'api_showcase_create_burst',
+    identifier: authorized.user.id,
+    salt,
+    limit: 15,
+    windowSeconds: 60,
+    nowSeconds: () => now,
+  });
+  if (!burstRl.allowed) {
+    await recordSecurityEvent({
+      db: options.db,
+      kind: 'rate_limit_hit',
+      userId: authorized.user.id,
+      detail: { route: 'POST /api/showcase', scope: 'burst' },
+      nowSeconds: () => now,
+    });
+    throw new AppError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many showcase attempts, please wait a moment',
+      retryAfter: burstRl.retryAfterSeconds,
+    });
+  }
+
+  // Reject exhausted 3/day quota before reading multipart bytes or invoking Cloudflare IMAGES.
+  const dailyPrecheck = await peekRateLimit({
     db: options.db,
     namespace: 'api_showcase_create_daily',
     identifier: authorized.user.id,
-    salt: dailySalt(options.env, now),
+    salt,
     limit: SHOWCASE_DAILY_UPLOAD_LIMIT,
     windowSeconds: 86_400,
     nowSeconds: () => now,
   });
-  if (!rl.allowed) {
+  if (!dailyPrecheck.allowed) {
     await recordSecurityEvent({
       db: options.db,
       kind: 'rate_limit_hit',
@@ -280,9 +310,36 @@ export async function handleCreateShowcase(
       status: 429,
       code: 'RATE_LIMITED',
       message: 'Daily showcase limit reached (3 uploads per day)',
-      retryAfter: rl.retryAfterSeconds,
+      retryAfter: dailyPrecheck.retryAfterSeconds,
     });
   }
+
+  const consumeDailyQuotaOrThrow = async (): Promise<void> => {
+    const dailyRl = await consumeRateLimit({
+      db: options.db,
+      namespace: 'api_showcase_create_daily',
+      identifier: authorized.user.id,
+      salt,
+      limit: SHOWCASE_DAILY_UPLOAD_LIMIT,
+      windowSeconds: 86_400,
+      nowSeconds: () => now,
+    });
+    if (!dailyRl.allowed) {
+      await recordSecurityEvent({
+        db: options.db,
+        kind: 'rate_limit_hit',
+        userId: authorized.user.id,
+        detail: { route: 'POST /api/showcase' },
+        nowSeconds: () => now,
+      });
+      throw new AppError({
+        status: 429,
+        code: 'RATE_LIMITED',
+        message: 'Daily showcase limit reached (3 uploads per day)',
+        retryAfter: dailyRl.retryAfterSeconds,
+      });
+    }
+  };
 
   const contentType = (options.request.headers.get('content-type') ?? '').toLowerCase();
 
@@ -324,6 +381,8 @@ export async function handleCreateShowcase(
       images: options.imagesBinding,
       reencodeFn: options.reencodeImage,
     });
+
+    await consumeDailyQuotaOrThrow();
 
     const r2Key = buildRandomMediaKey('showcase', processed.extension);
     await storeMediaObject({
@@ -406,6 +465,8 @@ export async function handleCreateShowcase(
     });
   }
   const safeCaption = sanitizeShowcaseCaption(parsed.data.caption ?? '');
+
+  await consumeDailyQuotaOrThrow();
 
   const insertRes = await options.db
     .prepare(

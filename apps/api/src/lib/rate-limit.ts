@@ -102,6 +102,55 @@ export async function consumeRateLimit(options: RateLimitOptions): Promise<RateL
   return { allowed, count: row.count, remaining, retryAfterSeconds };
 }
 
+/**
+ * Reads the current state of a rate-limit bucket without incrementing it, allowing
+ * expensive upload pipelines to reject exhausted daily quotas up front while only
+ * charging the daily bucket after payload validation and image processing succeed.
+ */
+export async function peekRateLimit(options: RateLimitOptions): Promise<RateLimitResult> {
+  if (!options.db) {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Rate limit store is unavailable',
+      retryAfter: 10,
+    });
+  }
+
+  const now = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000);
+  const hashedId = await hashRateLimitIdentifier(options.identifier, options.salt);
+  const bucketKey = `${options.namespace}:${hashedId}`;
+
+  let row: RateLimitRow | null;
+  try {
+    row = await options.db
+      .prepare('SELECT count, window_start, expires_at FROM rate_limits WHERE bucket_key = ?1')
+      .bind(bucketKey)
+      .first<RateLimitRow>();
+  } catch {
+    throw new AppError({
+      status: 503,
+      code: 'UNAVAILABLE',
+      message: 'Rate limit store is unavailable',
+      retryAfter: 10,
+    });
+  }
+
+  if (!row || row.expires_at <= now) {
+    return {
+      allowed: true,
+      count: 0,
+      remaining: options.limit,
+      retryAfterSeconds: 0,
+    };
+  }
+
+  const allowed = row.count < options.limit;
+  const remaining = Math.max(0, options.limit - row.count);
+  const retryAfterSeconds = allowed ? 0 : Math.max(1, row.expires_at - now);
+  return { allowed, count: row.count, remaining, retryAfterSeconds };
+}
+
 /** Deletes expired rate-limit buckets to keep D1 storage compact. */
 export async function purgeExpiredRateLimits(
   db: D1Database,
