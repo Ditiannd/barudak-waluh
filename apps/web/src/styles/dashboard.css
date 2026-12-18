@@ -805,6 +805,82 @@
   color: var(--tt);
 }
 
+.dash-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.dash-audit-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.625rem;
+  align-items: end;
+}
+
+.dash-audit-skeleton {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.dash-audit-skeleton-row {
+  height: 4.5rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background: var(--alt);
+}
+
+.dash-audit-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ln);
+  background: var(--alt);
+}
+
+.dash-audit-time {
+  font-size: 0.8125rem;
+  color: var(--mu);
+}
+
+.dash-audit-meta {
+  margin: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.dash-audit-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.dash-audit-term {
+  margin: 0;
+  color: var(--mu);
+  font-weight: 600;
+}
+
+.dash-audit-val {
+  margin: 0;
+  color: var(--tx);
+  overflow-wrap: anywhere;
+}
+
+.dash-audit-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.625rem;
+  padding-top: 0.25rem;
+}
+
 .dash-confirm-box {
   display: grid;
   gap: 0.625rem;
