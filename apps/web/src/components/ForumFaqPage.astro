@@ -1,0 +1,79 @@
+---
+import { PUBLIC_SITE_NAME } from 'astro:env/client';
+import hubConfig from '../../../../hub.config';
+import { createTranslator, type Locale } from '../i18n';
+import ForumFaqBoard from '../islands/ForumFaqBoard';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/expressions-faq.css';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createTranslator(locale);
+const prefix = locale === 'en' ? '/en' : '';
+const homeHref = locale === 'en' ? '/en' : '/';
+const alternateHref = locale === 'en' ? '/faq-forum' : '/en/faq-forum';
+const alternates = { id: '/faq-forum', en: '/en/faq-forum' };
+const moduleEnabled = hubConfig.modules.community || hubConfig.modules.home;
+---
+
+<BaseLayout
+  title={t('forumFaq.pageTitle')}
+  description={t('forumFaq.pageDescription')}
+  lang={locale}
+  alternates={alternates}
+>
+  <header class="hub-sub-header">
+    <div class="container hub-sub-header-inner">
+      <a class="hub-sub-brand" href={homeHref}>
+        {PUBLIC_SITE_NAME}
+      </a>
+      <nav class="hub-sub-nav" aria-label={t('expressions.navLabel')}>
+        <a href={homeHref}>{t('expressions.navHome')}</a>
+        <a href={`${prefix}/expressions`}>{t('expressions.navExpressions')}</a>
+        <a href={`${prefix}/faq-forum`} aria-current="page">
+          {t('expressions.navForumFaq')}
+        </a>
+        <a class="chip" href={alternateHref} hreflang={locale === 'en' ? 'id' : 'en'}>
+          {t('legal.switchLocale')}
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="hub-sub-main" tabindex="-1">
+    <div class="container">
+      <section class="hub-sub-hero">
+        <h1>{t('forumFaq.heading')}</h1>
+        <p class="hub-sub-intro">{t('forumFaq.intro')}</p>
+      </section>
+
+      {moduleEnabled ? (
+        <ForumFaqBoard
+          client:visible
+          locale={locale}
+          timezone={hubConfig.site.timezone}
+          inviteUrl={hubConfig.discord.inviteUrl}
+        />
+      ) : (
+        <div class="hub-state-box" role="status">
+          <p class="hub-state-text">{t('forumFaq.moduleDisabled')}</p>
+        </div>
+      )}
+    </div>
+  </main>
+
+  <footer class="hub-sub-footer">
+    <div class="container hub-sub-footer-inner">
+      <div class="hub-sub-footer-links">
+        <a href={homeHref}>{t('expressions.navHome')}</a>
+        <a href={`${prefix}/expressions`}>{t('expressions.navExpressions')}</a>
+        <a href={`${prefix}/privacy`}>{t('footer.privacy')}</a>
+        <a href={`${prefix}/terms`}>{t('footer.rules')}</a>
+      </div>
+      <p class="hub-sub-footer-copy">{t('footer.notAffiliated')}</p>
+    </div>
+  </footer>
+</BaseLayout>
